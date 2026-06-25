@@ -8,6 +8,7 @@
     discoverSuggestions,
     type Candidate,
   } from '@the-parent-app/youtube-curator/discover';
+  import { suggest } from '@the-parent-app/suggestions/suggest';
   import { createCuratorSession, type CuratorSession } from './lib/session';
   import { createDemoClient } from './lib/demoClient';
   import DiscoveryGrid from './components/DiscoveryGrid.svelte';
@@ -18,21 +19,30 @@
 
   let session = $state<CuratorSession | null>(null);
   let entries = $state<readonly WhitelistEntry[]>([]);
-  let suggestions = $state<readonly Candidate[]>([]);
+  let pool = $state<readonly Candidate[]>([]);
+  let ranked = $state<readonly Candidate[]>([]);
   let hidden = $state<Set<string>>(new Set());
   let busy = $state(false);
   let error = $state<string | null>(null);
 
   let allowedIds = $derived(new Set(entries.map(entryId)));
-  let visibleSuggestions = $derived(suggestions.filter((c) => !hidden.has(c.id)));
 
   const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+  // Ranked suggestions, with already-approved and hidden items removed. Approved
+  // items "leave the feed" and are reviewed in the Allowed tab.
+  async function refreshSuggestions() {
+    const approvedIds = new Set(entries.map(entryId));
+    const scored = await suggest({ approvedIds, pool }, { includeApproved: false });
+    ranked = scored.map((s) => s.candidate).filter((c) => !hidden.has(c.id));
+  }
 
   onMount(async () => {
     try {
       session = await createCuratorSession({ client: createDemoClient() });
       entries = session.entries();
-      suggestions = await discoverSuggestions();
+      pool = await discoverSuggestions();
+      await refreshSuggestions();
     } catch (e) {
       error = message(e);
     }
@@ -45,6 +55,7 @@
     try {
       await session.add(entry);
       entries = session.entries();
+      await refreshSuggestions();
     } catch (e) {
       error = message(e);
     } finally {
@@ -58,6 +69,7 @@
     try {
       await session.remove(id);
       entries = session.entries();
+      await refreshSuggestions();
     } finally {
       busy = false;
     }
@@ -65,8 +77,9 @@
 
   const allowCandidate = (c: Candidate) => allowEntry(candidateToEntry(c, Date.now()));
   const removeCandidate = (c: Candidate) => removeId(entryId(candidateToEntry(c, 0)));
-  const hideCandidate = (c: Candidate) => {
+  const hideCandidate = async (c: Candidate) => {
     hidden = new Set(hidden).add(c.id);
+    await refreshSuggestions();
   };
   const pair = (): Promise<PairResponse | null> =>
     session ? session.pair() : Promise.resolve(null);
@@ -94,11 +107,12 @@
 
     <Tabs.Content value="discover">
       <p class="sub">
-        Browse and approve. Tap <strong>Allow</strong> to add it to your child's whitelist. These
-        suggestions live here, in the Parent app - never in the child's.
+        Browse and approve. Tap <strong>Allow</strong> to add it to your child's whitelist; it then
+        moves to the Allowed tab and leaves this feed. Suggestions live here, in the Parent app -
+        never in the child's.
       </p>
       <DiscoveryGrid
-        candidates={visibleSuggestions}
+        candidates={ranked}
         {allowedIds}
         onallow={allowCandidate}
         onremove={removeCandidate}

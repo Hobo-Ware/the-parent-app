@@ -5,11 +5,12 @@
  */
 import { relatedChannels } from './sources/relatedChannels';
 import { packMatches } from './sources/packMatches';
+import { browse } from './sources/browse';
 import { safetyFilter } from './safetyFilter';
 import { rank, type TaggedCandidate } from './ranker';
 import { candidateId, type ScoredCandidate, type SuggestionContext, type SuggestionSource } from './types';
 
-const SOURCES: readonly SuggestionSource[] = [packMatches, relatedChannels];
+const SOURCES: readonly SuggestionSource[] = [packMatches, relatedChannels, browse];
 
 export interface SuggestOptions {
   readonly includeApproved?: boolean;

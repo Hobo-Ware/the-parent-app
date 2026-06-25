@@ -28,20 +28,22 @@ describe('suggestions: orchestrator', () => {
     expect(result.map((s) => s.candidate.id)).not.toContain('numberblocks-s1');
   });
 
-  test('dual-source candidates outrank single-source ones', async () => {
+  test('higher-trust sources rank above plain browse results', async () => {
     const result = await suggest({ approvedIds: new Set(), pool });
     const ids = result.map((s) => s.candidate.id);
-    // numberblocks-s1 and sci-show-kids are both pack picks AND channels (two
-    // sources, score 15), so both rank above msrachel-words (pack only, 10).
+    // numberblocks-s1 and sci-show-kids are pack picks AND channels AND browse
+    // (three sources), so both rank above msrachel-words (pack + browse).
     expect(new Set(ids.slice(0, 2))).toEqual(new Set(['numberblocks-s1', 'sci-show-kids']));
     expect(ids.indexOf('msrachel-words')).toBe(2);
     const sci = result.find((s) => s.candidate.id === 'sci-show-kids');
-    expect(sci?.sources.length).toBe(2);
+    expect(sci?.sources.length).toBe(3);
   });
 
-  test('a non-channel, non-pack candidate is not suggested', async () => {
+  test('browse-only candidates still appear, ranked last', async () => {
     const result = await suggest({ approvedIds: new Set(), pool });
-    expect(result.map((s) => s.candidate.id)).not.toContain('random-vid');
+    const ids = result.map((s) => s.candidate.id);
+    expect(ids).toContain('random-vid');
+    expect(ids.at(-1)).toBe('random-vid');
   });
 
   test('includeApproved surfaces approved items again (for a combined view)', async () => {
