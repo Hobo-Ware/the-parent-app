@@ -14,5 +14,8 @@
     "@the-parent-app/core": "workspace:*",
     "@the-parent-app/sync-protocol": "workspace:*",
     "hono": "^4.6.13"
+  },
+  "devDependencies": {
+    "@the-parent-app/api-client": "workspace:*"
   }
 }
