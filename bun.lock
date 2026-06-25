@@ -77,6 +77,14 @@
         "zod": "^3.23.8",
       },
     },
+    "packages/suggestions": {
+      "name": "@the-parent-app/suggestions",
+      "version": "0.0.0",
+      "dependencies": {
+        "@the-parent-app/core": "workspace:*",
+        "@the-parent-app/youtube-curator": "workspace:*",
+      },
+    },
     "packages/sync-protocol": {
       "name": "@the-parent-app/sync-protocol",
       "version": "0.0.0",
@@ -311,6 +319,8 @@
     "@the-parent-app/core": ["@the-parent-app/core@workspace:packages/core"],
 
     "@the-parent-app/parent-web": ["@the-parent-app/parent-web@workspace:apps/parent-web"],
+
+    "@the-parent-app/suggestions": ["@the-parent-app/suggestions@workspace:packages/suggestions"],
 
     "@the-parent-app/sync-core": ["@the-parent-app/sync-core@workspace:apps/sync-core"],
 
