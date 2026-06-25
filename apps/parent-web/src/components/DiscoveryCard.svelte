@@ -1,20 +1,26 @@
 <script lang="ts">
+  import { fade } from 'svelte/transition';
   import { DropdownMenu } from 'bits-ui';
   import { type Candidate } from '@the-parent-app/youtube-curator/discover';
 
-  let { candidate, allowed, onallow, onremove, onhide }: {
+  let { candidate, allowed, leaving, ttlMs, onallow, onremove, onhide }: {
     candidate: Candidate;
     allowed: boolean;
+    leaving: boolean;
+    ttlMs: number;
     onallow: () => void;
     onremove: () => void;
     onhide: () => void;
   } = $props();
 </script>
 
-<article class="disc-card">
+<article class="disc-card" class:leaving out:fade={{ duration: 280 }}>
   <div class="disc-thumb">
     <img src={candidate.thumbnailUrl} alt="" loading="lazy" />
     <span class="disc-kind">{candidate.kind}</span>
+    {#if leaving}
+      <span class="ttl-ring" style="--ttl-ms: {ttlMs}ms"></span>
+    {/if}
   </div>
 
   <div class="disc-body">
@@ -38,6 +44,6 @@
     class={allowed ? 'disc-allow on' : 'disc-allow primary'}
     onclick={() => (allowed ? onremove() : onallow())}
   >
-    {allowed ? '✓ Allowed' : 'Allow'}
+    {allowed ? '✓ Added' : 'Allow'}
   </button>
 </article>

@@ -22,8 +22,11 @@
   let pool = $state<readonly Candidate[]>([]);
   let ranked = $state<readonly Candidate[]>([]);
   let hidden = $state<Set<string>>(new Set());
+  let leaving = $state<Set<string>>(new Set());
   let busy = $state(false);
   let error = $state<string | null>(null);
+
+  const TTL_MS = 3500;
 
   let allowedIds = $derived(new Set(entries.map(entryId)));
 
@@ -75,7 +78,29 @@
     }
   }
 
-  const allowCandidate = (c: Candidate) => allowEntry(candidateToEntry(c, Date.now()));
+  // Allowing a Discover card approves it immediately, then lets it linger with a
+  // draining TTL ring before it fades out of the feed (into the Allowed tab).
+  async function allowCandidate(c: Candidate) {
+    if (!session) return;
+    busy = true;
+    error = null;
+    try {
+      await session.add(candidateToEntry(c, Date.now()));
+      entries = session.entries();
+      leaving = new Set(leaving).add(c.id);
+      setTimeout(() => {
+        ranked = ranked.filter((x) => x.id !== c.id);
+        const next = new Set(leaving);
+        next.delete(c.id);
+        leaving = next;
+      }, TTL_MS);
+    } catch (e) {
+      error = message(e);
+    } finally {
+      busy = false;
+    }
+  }
+
   const removeCandidate = (c: Candidate) => removeId(entryId(candidateToEntry(c, 0)));
   const hideCandidate = async (c: Candidate) => {
     hidden = new Set(hidden).add(c.id);
@@ -114,6 +139,8 @@
       <DiscoveryGrid
         candidates={ranked}
         {allowedIds}
+        leavingIds={leaving}
+        ttlMs={TTL_MS}
         onallow={allowCandidate}
         onremove={removeCandidate}
         onhide={hideCandidate}

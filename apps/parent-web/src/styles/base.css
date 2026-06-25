@@ -245,6 +245,46 @@ a:focus-visible {
   color: var(--accent);
 }
 
+/* TTL ring: a draining "reverse progress" border around the thumb while an
+   approved card lingers before leaving the feed. */
+@property --ttl-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 360deg;
+}
+.ttl-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 3px;
+  pointer-events: none;
+  background: conic-gradient(from -90deg, var(--accent) var(--ttl-angle), transparent 0deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: ttl-drain var(--ttl-ms, 3500ms) linear forwards;
+}
+@keyframes ttl-drain {
+  from {
+    --ttl-angle: 360deg;
+  }
+  to {
+    --ttl-angle: 0deg;
+  }
+}
+.disc-card.leaving {
+  opacity: 0.9;
+}
+.disc-card.leaving .disc-allow {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ttl-ring {
+    display: none;
+  }
+}
+
 /* Floating surfaces (bits-ui menu + select, portaled) */
 .menu,
 .sel-content {
