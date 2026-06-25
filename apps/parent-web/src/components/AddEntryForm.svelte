@@ -1,11 +1,34 @@
 <script lang="ts">
-  import { type WhitelistEntry } from '@the-parent-app/core/entry';
-  import { draftToEntry, emptyDraft, VALUE_LABEL, type EntryDraft } from '../lib/formEntry';
+  import { Select } from 'bits-ui';
+  import { type WhitelistEntry, type WhitelistEntryKind } from '@the-parent-app/core/entry';
+  import {
+    draftToEntry,
+    emptyDraft,
+    VALUE_LABEL,
+    type EntryDraft,
+    type YouTubeTarget,
+  } from '../lib/formEntry';
 
   let { busy, onadd }: { busy: boolean; onadd: (entry: WhitelistEntry) => void } = $props();
 
   let draft = $state<EntryDraft>(emptyDraft());
   let candidate = $derived(draftToEntry(draft, Date.now()));
+
+  const KINDS: { value: WhitelistEntryKind; label: string }[] = [
+    { value: 'youtube', label: 'YouTube' },
+    { value: 'website', label: 'Website' },
+    { value: 'app', label: 'App' },
+    { value: 'domain', label: 'Domain' },
+    { value: 'contact', label: 'Contact' },
+  ];
+  const TARGETS: { value: YouTubeTarget; label: string }[] = [
+    { value: 'channel', label: 'Channel' },
+    { value: 'playlist', label: 'Playlist' },
+    { value: 'video', label: 'Video' },
+  ];
+
+  let kindLabel = $derived(KINDS.find((k) => k.value === draft.kind)?.label ?? 'Select');
+  let targetLabel = $derived(TARGETS.find((t) => t.value === draft.target)?.label ?? 'Select');
 
   function submit(event: Event) {
     event.preventDefault();
@@ -16,26 +39,47 @@
 </script>
 
 <form onsubmit={submit}>
+  <p class="sub">Advanced: add an item directly by its id or URL. Most of the time, use Discover.</p>
   <div class="row">
     <label>
       <span>Kind</span>
-      <select bind:value={draft.kind}>
-        <option value="youtube">YouTube</option>
-        <option value="website">Website</option>
-        <option value="app">App</option>
-        <option value="domain">Domain</option>
-        <option value="contact">Contact</option>
-      </select>
+      <Select.Root
+        type="single"
+        value={draft.kind}
+        onValueChange={(v) => {
+          if (v) draft.kind = v as WhitelistEntryKind;
+        }}
+      >
+        <Select.Trigger class="sel-trigger">{kindLabel}<span aria-hidden="true">▾</span></Select.Trigger>
+        <Select.Portal>
+          <Select.Content class="sel-content">
+            {#each KINDS as k (k.value)}
+              <Select.Item class="sel-item" value={k.value} label={k.label}>{k.label}</Select.Item>
+            {/each}
+          </Select.Content>
+        </Select.Portal>
+      </Select.Root>
     </label>
 
     {#if draft.kind === 'youtube'}
       <label>
         <span>Target</span>
-        <select bind:value={draft.target}>
-          <option value="channel">Channel</option>
-          <option value="playlist">Playlist</option>
-          <option value="video">Video</option>
-        </select>
+        <Select.Root
+          type="single"
+          value={draft.target}
+          onValueChange={(v) => {
+            if (v) draft.target = v as YouTubeTarget;
+          }}
+        >
+          <Select.Trigger class="sel-trigger">{targetLabel}<span aria-hidden="true">▾</span></Select.Trigger>
+          <Select.Portal>
+            <Select.Content class="sel-content">
+              {#each TARGETS as t (t.value)}
+                <Select.Item class="sel-item" value={t.value} label={t.label}>{t.label}</Select.Item>
+              {/each}
+            </Select.Content>
+          </Select.Portal>
+        </Select.Root>
       </label>
     {/if}
   </div>

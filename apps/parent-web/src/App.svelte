@@ -1,28 +1,43 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { type WhitelistEntry } from '@the-parent-app/core/entry';
+  import { Tabs } from 'bits-ui';
+  import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
   import { type PairResponse } from '@the-parent-app/sync-protocol/messages';
+  import {
+    candidateToEntry,
+    discoverSuggestions,
+    type Candidate,
+  } from '@the-parent-app/youtube-curator/discover';
   import { createCuratorSession, type CuratorSession } from './lib/session';
   import { createDemoClient } from './lib/demoClient';
+  import DiscoveryGrid from './components/DiscoveryGrid.svelte';
   import AddEntryForm from './components/AddEntryForm.svelte';
   import EntryList from './components/EntryList.svelte';
   import PairPanel from './components/PairPanel.svelte';
 
   let session = $state<CuratorSession | null>(null);
   let entries = $state<readonly WhitelistEntry[]>([]);
+  let suggestions = $state<readonly Candidate[]>([]);
+  let hidden = $state<Set<string>>(new Set());
   let busy = $state(false);
   let error = $state<string | null>(null);
+
+  let allowedIds = $derived(new Set(entries.map(entryId)));
+  let visibleSuggestions = $derived(suggestions.filter((c) => !hidden.has(c.id)));
+
+  const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
   onMount(async () => {
     try {
       session = await createCuratorSession({ client: createDemoClient() });
       entries = session.entries();
+      suggestions = await discoverSuggestions();
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = message(e);
     }
   });
 
-  async function addEntry(entry: WhitelistEntry) {
+  async function allowEntry(entry: WhitelistEntry) {
     if (!session) return;
     busy = true;
     error = null;
@@ -30,13 +45,13 @@
       await session.add(entry);
       entries = session.entries();
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = message(e);
     } finally {
       busy = false;
     }
   }
 
-  async function removeEntry(id: string) {
+  async function removeId(id: string) {
     if (!session) return;
     busy = true;
     try {
@@ -47,9 +62,13 @@
     }
   }
 
-  function pair(): Promise<PairResponse | null> {
-    return session ? session.pair() : Promise.resolve(null);
-  }
+  const allowCandidate = (c: Candidate) => allowEntry(candidateToEntry(c, Date.now()));
+  const removeCandidate = (c: Candidate) => removeId(entryId(candidateToEntry(c, 0)));
+  const hideCandidate = (c: Candidate) => {
+    hidden = new Set(hidden).add(c.id);
+  };
+  const pair = (): Promise<PairResponse | null> =>
+    session ? session.pair() : Promise.resolve(null);
 </script>
 
 <main>
@@ -62,30 +81,47 @@
     <p class="error" role="alert">{error}</p>
   {/if}
 
-  <section class="panel">
-    <h2>Allow something new</h2>
-    <AddEntryForm {busy} onadd={addEntry} />
-  </section>
+  <Tabs.Root value="discover">
+    <Tabs.List class="tablist">
+      <Tabs.Trigger value="discover" class="tab">Discover</Tabs.Trigger>
+      <Tabs.Trigger value="allowed" class="tab">Allowed ({entries.length})</Tabs.Trigger>
+      <Tabs.Trigger value="manual" class="tab">Add manually</Tabs.Trigger>
+    </Tabs.List>
 
-  <section class="panel">
-    <div class="panel-head">
-      <h2>Allowed</h2>
-      <span class="count">{entries.length}</span>
-    </div>
-    <EntryList {entries} onremove={removeEntry} />
-  </section>
+    <Tabs.Content value="discover">
+      <p class="sub">
+        Browse and approve. Tap <strong>Allow</strong> to add it to your child's whitelist. These
+        suggestions live here, in the Parent app - never in the child's.
+      </p>
+      <DiscoveryGrid
+        candidates={visibleSuggestions}
+        {allowedIds}
+        onallow={allowCandidate}
+        onremove={removeCandidate}
+        onhide={hideCandidate}
+      />
+    </Tabs.Content>
+
+    <Tabs.Content value="allowed">
+      <EntryList {entries} onremove={removeId} />
+    </Tabs.Content>
+
+    <Tabs.Content value="manual">
+      <AddEntryForm {busy} onadd={allowEntry} />
+    </Tabs.Content>
+  </Tabs.Root>
 
   <PairPanel {pair} />
 </main>
 
 <style>
   main {
-    max-width: 880px;
+    max-width: 1040px;
     margin: 0 auto;
     padding: 40px 20px 80px;
   }
   header {
-    margin-bottom: 32px;
+    margin-bottom: 28px;
   }
   h1 {
     margin: 0;
@@ -96,34 +132,6 @@
     margin: 6px 0 0;
     color: var(--ink-soft);
     font-style: italic;
-  }
-  .panel {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 22px;
-    margin-bottom: 22px;
-  }
-  .panel-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-  h2 {
-    font-size: 16px;
-    margin: 0 0 16px;
-  }
-  .panel-head h2 {
-    margin: 0;
-  }
-  .count {
-    font-size: 12px;
-    color: var(--accent);
-    background: var(--accent-soft);
-    border-radius: 999px;
-    padding: 2px 9px;
   }
   .error {
     background: #fbeae8;

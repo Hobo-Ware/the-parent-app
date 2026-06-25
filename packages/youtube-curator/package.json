@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/placeholderCandidates.ts"
+    "./discover": "./src/discover.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "test": "true"
+    "test": "bun test"
   },
   "dependencies": {
     "@the-parent-app/core": "workspace:*"
