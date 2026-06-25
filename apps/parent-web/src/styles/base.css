@@ -238,11 +238,18 @@ a:focus-visible {
 }
 .disc-allow {
   align-self: flex-start;
+  position: relative;
 }
 .disc-allow.on {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
+}
+.disc-allow.undo {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  overflow: visible;
 }
 
 /* TTL ring: a draining "reverse progress" border around the thumb while an
@@ -272,12 +279,6 @@ a:focus-visible {
   to {
     --ttl-angle: 0deg;
   }
-}
-.disc-card.leaving {
-  opacity: 0.9;
-}
-.disc-card.leaving .disc-allow {
-  pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .ttl-ring {

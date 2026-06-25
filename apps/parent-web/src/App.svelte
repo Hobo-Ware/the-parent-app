@@ -27,6 +27,7 @@
   let error = $state<string | null>(null);
 
   const TTL_MS = 3500;
+  const pending = new Map<string, ReturnType<typeof setTimeout>>();
 
   let allowedIds = $derived(new Set(entries.map(entryId)));
 
@@ -88,17 +89,32 @@
       await session.add(candidateToEntry(c, Date.now()));
       entries = session.entries();
       leaving = new Set(leaving).add(c.id);
-      setTimeout(() => {
+      const timer = setTimeout(() => {
+        pending.delete(c.id);
         ranked = ranked.filter((x) => x.id !== c.id);
         const next = new Set(leaving);
         next.delete(c.id);
         leaving = next;
       }, TTL_MS);
+      pending.set(c.id, timer);
     } catch (e) {
       error = message(e);
     } finally {
       busy = false;
     }
+  }
+
+  // Undo within the TTL window: cancel the pending removal and un-approve.
+  async function undoCandidate(c: Candidate) {
+    const timer = pending.get(c.id);
+    if (timer) clearTimeout(timer);
+    pending.delete(c.id);
+    const next = new Set(leaving);
+    next.delete(c.id);
+    leaving = next;
+    if (!session) return;
+    await session.remove(entryId(candidateToEntry(c, 0)));
+    entries = session.entries();
   }
 
   const removeCandidate = (c: Candidate) => removeId(entryId(candidateToEntry(c, 0)));
@@ -144,6 +160,7 @@
         onallow={allowCandidate}
         onremove={removeCandidate}
         onhide={hideCandidate}
+        onundo={undoCandidate}
       />
     </Tabs.Content>
 
