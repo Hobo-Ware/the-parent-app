@@ -1,0 +1,16 @@
+{
+  "name": "@the-parent-app/parent-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "true"
+  },
+  "dependencies": {
+    "@the-parent-app/core": "workspace:*",
+    "@the-parent-app/youtube-curator": "workspace:*"
+  }
+}

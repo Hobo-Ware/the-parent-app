@@ -103,7 +103,7 @@ The whitelist is the spine. Parent writes; every other surface reads. The schema
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Monorepo | **Turborepo + pnpm workspaces** | Best DX for a TS-heavy OSS repo; remote caching; low contributor friction. Nx is overkill when ~90% is TS. |
+| Monorepo | **Turborepo + Bun workspaces** | Bun is the package manager, runtime, and test runner (one fast tool, no separate Node/Vitest); Turborepo adds the cross-package task graph + caching. Nx is overkill when ~90% is TS. |
 | Mobile (Parent first, then Child/Launcher/Contacts) | **Lynx (ByteDance)**, authored in **Svelte-on-Lynx** | True native rendering (PrimJS dual-thread engine, TikTok-production-proven), web-like authoring, **supports Svelte** → unifies the UI language with the web. Consumes the same TS core. **Staged adoption (see §2.3):** pilot on the Parent app (no video/TV needs); Child player gated on resolving 2 Lynx blockers - no mature native video component yet, and **no Android TV/tvOS** (open issue #164). |
 | Mobile fallback (Child player) | **React Native (Expo)** | Documented fallback if Lynx's video + Android-TV story isn't ready by Phase 3. Mature `react-native-youtube-iframe`, Android TV, OTA via EAS. The TS core is identical either way, so this is a UI-layer swap, not a rewrite. |
 | Parent web | **SvelteKit** | Lightweight: smaller bundles, less boilerplate, faster than React/Vite. The TS domain core is framework-agnostic so nothing is lost - DOM components were never shareable with mobile anyway. Same Svelte authoring model as Lynx mobile. |
@@ -199,7 +199,7 @@ Key facts that make this frugal *and* simple:
 ```
 the-parent-app/
 ├── README.md  LICENSE  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
-├── turbo.json  pnpm-workspace.yaml  package.json  tsconfig.base.json
+├── turbo.json  package.json (Bun workspaces)  tsconfig.base.json
 ├── .changeset/   .github/workflows/   .github/ISSUE_TEMPLATE/
 │
 ├── apps/
@@ -278,8 +278,8 @@ No client-side control is unbypassable by a determined technical teen (sideloadi
 Each phase ends with a verifiable goal.
 
 ### Phase 0 - Repo Setup & Guardrails (week 1)
-**Goal:** clean-clone `pnpm turbo build lint typecheck test` green; CI enforces it.
-1. pnpm + Turborepo + `tsconfig.base.json` + shared `config` package.
+**Goal:** clean-clone `bun install && bun run check` (lint + typecheck + test + build) green; CI enforces it.
+1. Bun workspaces + Turborepo + `tsconfig.base.json` + shared `config` package.
 2. **Dependency-boundary lint** forbidding consumer apps from importing curator/YouTube/packs (codifies Principle 3 on day one).
 3. GitHub Actions (install→lint→typecheck→test→build) + branch protection.
 4. Changesets, LICENSE, CONTRIBUTING, SECURITY, threat-model + DPIA stubs.

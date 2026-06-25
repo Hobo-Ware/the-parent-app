@@ -1,0 +1,18 @@
+{
+  "name": "@the-parent-app/youtube-curator",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/placeholderCandidates.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "true"
+  },
+  "dependencies": {
+    "@the-parent-app/core": "workspace:*"
+  }
+}

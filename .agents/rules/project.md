@@ -16,8 +16,9 @@ consumable by a child until a parent explicitly curates it in. See
 
 ## Monorepo layout
 
-TypeScript-first monorepo (Turborepo + pnpm workspaces). The load-bearing asset
-is a framework-agnostic domain core that every app imports.
+TypeScript-first monorepo. **Bun** is the package manager, runtime, and test
+runner; **Turborepo** orchestrates tasks across the workspace. The load-bearing
+asset is a framework-agnostic domain core that every app imports.
 
 ```
 apps/

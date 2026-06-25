@@ -1,0 +1,15 @@
+{
+  "name": "@the-parent-app/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./eslint": "./eslint.base.mjs"
+  },
+  "scripts": {
+    "build": "true",
+    "lint": "eslint .",
+    "typecheck": "true",
+    "test": "true"
+  }
+}
