@@ -5,7 +5,12 @@
  * it is unit-tested headlessly.
  */
 import { type SyncClient } from '@the-parent-app/api-client';
-import { buildBundle, generateSigningKeyPair, signBundle } from '@the-parent-app/core/bundle';
+import {
+  buildBundle,
+  exportVerifyKey,
+  generateSigningKeyPair,
+  signBundle,
+} from '@the-parent-app/core/bundle';
 import { type WhitelistEntry } from '@the-parent-app/core/entry';
 import {
   addEntry,
@@ -14,14 +19,14 @@ import {
   removeEntry,
   type Whitelist,
 } from '@the-parent-app/core/whitelist';
-import { type PairResponse } from '@the-parent-app/sync-protocol/messages';
+import { type PairingPayload } from '@the-parent-app/core/pairing';
 
 export interface CuratorSession {
   readonly familyId: string;
   entries(): readonly WhitelistEntry[];
   add(entry: WhitelistEntry): Promise<void>;
   remove(id: string): Promise<void>;
-  pair(): Promise<PairResponse>;
+  pair(): Promise<PairingPayload>;
 }
 
 export async function createCuratorSession({
@@ -54,6 +59,10 @@ export async function createCuratorSession({
       whitelist = removeEntry(whitelist, id);
       await publish();
     },
-    pair: () => client.pairDevice({ familyId, ownerToken }),
+    async pair() {
+      const grant = await client.pairDevice({ familyId, ownerToken });
+      const publicKey = await exportVerifyKey(keys.publicKey);
+      return { ...grant, publicKey };
+    },
   };
 }

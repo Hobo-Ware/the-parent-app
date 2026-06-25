@@ -1,9 +1,8 @@
 <script lang="ts">
   import QRCode from 'qrcode';
-  import { encodePairingPayload } from '@the-parent-app/core/pairing';
-  import { type PairResponse } from '@the-parent-app/sync-protocol/messages';
+  import { encodePairingPayload, type PairingPayload } from '@the-parent-app/core/pairing';
 
-  let { pair }: { pair: () => Promise<PairResponse | null> } = $props();
+  let { pair }: { pair: () => Promise<PairingPayload | null> } = $props();
 
   let qrDataUrl = $state<string>('');
   let generating = $state(false);

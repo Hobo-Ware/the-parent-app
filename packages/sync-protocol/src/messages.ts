@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import { WhitelistBundleSchema } from '@the-parent-app/core/bundle';
-import { PairingPayloadSchema } from '@the-parent-app/core/pairing';
+import { DeviceGrantSchema } from '@the-parent-app/core/pairing';
 
 export const SignedBundleSchema = z.object({
   bundle: WhitelistBundleSchema,
@@ -19,8 +19,9 @@ export const CreateFamilyResponseSchema = z.object({
 });
 export type CreateFamilyResponse = z.infer<typeof CreateFamilyResponseSchema>;
 
-/** A successful pairing returns exactly the payload a parent encodes into a QR. */
-export const PairResponseSchema = PairingPayloadSchema;
+/** A successful pairing returns a device grant; the parent app adds its public
+ * key to form the QR payload (see core/pairing). */
+export const PairResponseSchema = DeviceGrantSchema;
 export type PairResponse = z.infer<typeof PairResponseSchema>;
 
 export const PushBundleRequestSchema = z.object({

@@ -1,16 +1,26 @@
 /**
  * Device pairing. A parent issues a short, device-bound, revocable token that
  * grants a child device read-only access to one family's whitelist. The token
- * is never a password a child manages. The QR/string encoding here is what a
- * parent app renders and a child app scans; rendering itself is UI. See
+ * is never a password a child manages.
+ *
+ * Two shapes: the server issues a DeviceGrant (no key material); the parent app
+ * augments it with the family's public verify key to form the PairingPayload
+ * that is encoded into the QR. The child needs that key to verify pulled
+ * bundles, so distributing it via the QR is what makes signing meaningful. See
  * .agents/rules/safety-compliance.md.
  */
 import { z } from 'zod';
 
-export const PairingPayloadSchema = z.object({
+export const DeviceGrantSchema = z.object({
   familyId: z.string().min(1),
   deviceToken: z.string().min(1),
   syncEndpoint: z.string().url(),
+});
+
+export type DeviceGrant = z.infer<typeof DeviceGrantSchema>;
+
+export const PairingPayloadSchema = DeviceGrantSchema.extend({
+  publicKey: z.string().min(1),
 });
 
 export type PairingPayload = z.infer<typeof PairingPayloadSchema>;
@@ -26,8 +36,8 @@ export function generateDeviceToken(): string {
   return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
-export function createPairingPayload(input: PairingPayload): PairingPayload {
-  return PairingPayloadSchema.parse(input);
+export function createDeviceGrant(input: DeviceGrant): DeviceGrant {
+  return DeviceGrantSchema.parse(input);
 }
 
 export function encodePairingPayload(payload: PairingPayload): string {

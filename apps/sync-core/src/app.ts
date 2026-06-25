@@ -5,7 +5,7 @@
  * call the store, and respond. See .agents/rules/backend.md.
  */
 import { Hono } from 'hono';
-import { generateDeviceToken, createPairingPayload } from '@the-parent-app/core/pairing';
+import { generateDeviceToken, createDeviceGrant } from '@the-parent-app/core/pairing';
 import { PushBundleRequestSchema } from '@the-parent-app/sync-protocol/messages';
 import { type Device, type Family, type FamilyStore } from './store';
 
@@ -60,7 +60,7 @@ export function createApp({ store, syncEndpoint }: AppConfig): Hono {
     const device: Device = { familyId, token: generateDeviceToken(), revoked: false };
     await store.addDevice(device);
     return c.json(
-      createPairingPayload({ familyId, deviceToken: device.token, syncEndpoint }),
+      createDeviceGrant({ familyId, deviceToken: device.token, syncEndpoint }),
       201,
     );
   });

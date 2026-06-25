@@ -3,7 +3,9 @@ import { type WhitelistEntry } from './entry';
 import { fromEntries, isEntryAllowed, listEntries } from './whitelist';
 import {
   buildBundle,
+  exportVerifyKey,
   generateSigningKeyPair,
+  importVerifyKey,
   signBundle,
   verifyBundle,
   type SignedBundle,
@@ -47,6 +49,15 @@ describe('core: signed bundle', () => {
     const attacker = await generateSigningKeyPair();
     const signed = await signBundle(bundle(), issuer.privateKey);
     expect(await verifyBundle(signed, attacker.publicKey)).toBeNull();
+  });
+
+  test('a verify key survives JWK export -> import (the pairing channel)', async () => {
+    const { privateKey, publicKey } = await generateSigningKeyPair();
+    const signed = await signBundle(bundle(), privateKey);
+    const reimported = await importVerifyKey(await exportVerifyKey(publicKey));
+    const whitelist = await verifyBundle(signed, reimported);
+    if (!whitelist) throw new Error('expected verification with the re-imported key');
+    expect(isEntryAllowed(whitelist, channel)).toBe(true);
   });
 
   test('entries are canonically ordered so signatures are reproducible', () => {

@@ -87,6 +87,23 @@ export async function generateSigningKeyPair(): Promise<CryptoKeyPair> {
   return result as unknown as CryptoKeyPair;
 }
 
+/**
+ * Export the public (verify) key as a base64url string so it can travel in a
+ * pairing QR. Raw bytes keep the type a plain string - no DOM JWK type leaks
+ * into consumers that import this source.
+ */
+export async function exportVerifyKey(publicKey: CryptoKey): Promise<string> {
+  const raw = await crypto.subtle.exportKey('raw', publicKey);
+  return toBase64Url(new Uint8Array(raw));
+}
+
+/** Re-import a public (verify) key a child received via pairing. */
+export async function importVerifyKey(encodedKey: string): Promise<CryptoKey> {
+  return crypto.subtle.importKey('raw', fromBase64Url(encodedKey), { name: 'Ed25519' }, true, [
+    'verify',
+  ]);
+}
+
 function canonicalize(value: unknown): string {
   if (Array.isArray(value)) {
     return `[${value.map(canonicalize).join(',')}]`;

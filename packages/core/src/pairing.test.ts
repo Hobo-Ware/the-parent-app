@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  createPairingPayload,
+  createDeviceGrant,
   decodePairingPayload,
   encodePairingPayload,
   generateDeviceToken,
@@ -11,6 +11,7 @@ const payload: PairingPayload = {
   familyId: 'fam-1',
   deviceToken: generateDeviceToken(),
   syncEndpoint: 'https://sync.example.com',
+  publicKey: 'cHVibGljLWtleS1iYXNlNjQ',
 };
 
 describe('core: pairing', () => {
@@ -20,7 +21,7 @@ describe('core: pairing', () => {
     for (const token of tokens) expect(token.length).toBeGreaterThanOrEqual(40);
   });
 
-  test('encode -> decode round-trips', () => {
+  test('encode -> decode round-trips the payload including the public key', () => {
     const encoded = encodePairingPayload(payload);
     expect(decodePairingPayload(encoded)).toEqual(payload);
   });
@@ -30,9 +31,9 @@ describe('core: pairing', () => {
     expect(decodePairingPayload(btoa('{"familyId":"x"}'))).toBeNull();
   });
 
-  test('createPairingPayload rejects a non-URL endpoint', () => {
+  test('createDeviceGrant rejects a non-URL endpoint', () => {
     expect(() =>
-      createPairingPayload({ ...payload, syncEndpoint: 'not-a-url' }),
+      createDeviceGrant({ familyId: 'f', deviceToken: 't', syncEndpoint: 'not-a-url' }),
     ).toThrow();
   });
 });

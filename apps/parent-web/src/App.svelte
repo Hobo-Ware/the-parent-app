@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { Tabs } from 'bits-ui';
   import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
-  import { type PairResponse } from '@the-parent-app/sync-protocol/messages';
+  import { type PairingPayload } from '@the-parent-app/core/pairing';
   import {
     candidateToEntry,
     discoverSuggestions,
@@ -122,7 +122,7 @@
     hidden = new Set(hidden).add(c.id);
     await refreshSuggestions();
   };
-  const pair = (): Promise<PairResponse | null> =>
+  const pair = (): Promise<PairingPayload | null> =>
     session ? session.pair() : Promise.resolve(null);
 </script>
 
