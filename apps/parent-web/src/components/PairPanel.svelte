@@ -67,9 +67,10 @@
   .qr {
     width: 220px;
     height: 220px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: #fff;
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-md);
+    /* QR needs a light quiet zone to scan reliably, in every theme. */
+    background: #ffffff;
     padding: 10px;
   }
   .hint {

@@ -53,13 +53,18 @@
   }
   .card {
     background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
     padding: 16px;
     display: flex;
     flex-direction: column;
     gap: 12px;
+    transition: box-shadow var(--transition), transform var(--transition);
+  }
+  .card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
   }
   .card-main {
     display: flex;

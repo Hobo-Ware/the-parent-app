@@ -14,6 +14,7 @@
   import AddEntryForm from './components/AddEntryForm.svelte';
   import EntryList from './components/EntryList.svelte';
   import PairPanel from './components/PairPanel.svelte';
+  import ThemeSwitcher from './components/ThemeSwitcher.svelte';
 
   let session = $state<CuratorSession | null>(null);
   let entries = $state<readonly WhitelistEntry[]>([]);
@@ -72,9 +73,12 @@
 </script>
 
 <main>
-  <header>
-    <h1>The Parent App</h1>
-    <p class="tagline">You can't filter the whole world. You can build one good room in it.</p>
+  <header class="topbar">
+    <div class="brand">
+      <h1>The Parent App</h1>
+      <p class="tagline">You can't filter the whole world. You can build one good room in it.</p>
+    </div>
+    <ThemeSwitcher />
   </header>
 
   {#if error}
@@ -116,28 +120,34 @@
 
 <style>
   main {
-    max-width: 1040px;
+    max-width: 1080px;
     margin: 0 auto;
-    padding: 40px 20px 80px;
+    padding: 36px 24px 96px;
   }
-  header {
-    margin-bottom: 28px;
+  .topbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
   }
   h1 {
     margin: 0;
-    font-size: 28px;
-    letter-spacing: -0.01em;
+    font-size: 30px;
+    font-weight: 700;
   }
   .tagline {
     margin: 6px 0 0;
     color: var(--ink-soft);
     font-style: italic;
+    max-width: 46ch;
   }
   .error {
-    background: #fbeae8;
+    background: var(--danger-soft);
     color: var(--danger);
-    border: 1px solid #f0cfca;
-    border-radius: 10px;
+    border: var(--border-width) solid var(--danger);
+    border-radius: var(--radius-sm);
     padding: 10px 14px;
   }
 </style>
