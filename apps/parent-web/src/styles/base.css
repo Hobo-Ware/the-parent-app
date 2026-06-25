@@ -242,35 +242,37 @@ a:focus-visible {
 }
 .disc-allow.undo {
   background: var(--accent-soft);
-  border-color: var(--accent);
+  /* The drawn ProgressBorder is the visible border; keep the box border space
+     reserved but transparent so there is no doubled edge. */
+  border-color: transparent;
   color: var(--accent);
-  overflow: hidden;
 }
 
-/* TTL bar: a clean countdown draining along the button's bottom edge while an
-   approved card waits (with Undo) before it leaves the feed. */
-.ttl-bar {
+/* TTL border: a real rounded-rect border around the Undo button that drains
+   uniformly while an approved card waits before leaving the feed. Drawn by the
+   ProgressBorder component (SVG stroke-dashoffset). */
+.pborder {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
+  /* Cover the full border-box so the drawn stroke lands on the button's edge. */
+  inset: calc(-1 * var(--border-width));
   pointer-events: none;
-  background: var(--accent);
-  transform-origin: left center;
-  animation: ttl-drain var(--ttl-ms, 2500ms) linear forwards;
+  color: var(--accent);
 }
-@keyframes ttl-drain {
+.pborder rect {
+  stroke-dasharray: 100;
+  animation: pborder-drain var(--dur, 2200ms) linear forwards;
+}
+@keyframes pborder-drain {
   from {
-    transform: scaleX(1);
+    stroke-dashoffset: 0;
   }
   to {
-    transform: scaleX(0);
+    stroke-dashoffset: 100;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ttl-bar {
-    display: none;
+  .pborder rect {
+    animation: none;
   }
 }
 

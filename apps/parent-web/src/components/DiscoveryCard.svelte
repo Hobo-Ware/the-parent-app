@@ -1,6 +1,7 @@
 <script lang="ts">
   import { DropdownMenu } from 'bits-ui';
   import { type Candidate } from '@the-parent-app/youtube-curator/discover';
+  import ProgressBorder from './ProgressBorder.svelte';
 
   let { candidate, allowed, leaving, ttlMs, onallow, onremove, onhide, onundo }: {
     candidate: Candidate;
@@ -40,7 +41,7 @@
   {#if leaving}
     <button class="disc-allow undo" onclick={onundo}>
       Undo
-      <span class="ttl-bar" style="--ttl-ms: {ttlMs}ms"></span>
+      <ProgressBorder durationMs={ttlMs} />
     </button>
   {:else if allowed}
     <button class="disc-allow on" onclick={onremove}>✓ Added</button>
