@@ -26,7 +26,7 @@
   let busy = $state(false);
   let error = $state<string | null>(null);
 
-  const TTL_MS = 2200;
+  const TTL_MS = 1650;
   const pending = new Map<string, ReturnType<typeof setTimeout>>();
 
   let allowedIds = $derived(new Set(entries.map(entryId)));
