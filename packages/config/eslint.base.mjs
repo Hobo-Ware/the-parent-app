@@ -8,6 +8,14 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    // TypeScript + svelte-check already catch undefined references; the core
+    // rule only produces false positives on browser/runtime globals.
+    rules: {
+      'no-undef': 'off',
+    },
+  },
+  {
+    files: ['**/*.{ts,tsx,mts,cts}'],
     rules: {
       // Honesty about null/undefined - see .agents/rules/code-principles.md.
       '@typescript-eslint/no-non-null-assertion': 'error',
