@@ -1,0 +1,27 @@
+import { describe, expect, test } from 'bun:test';
+import { type SignedBundleMessage } from '@the-parent-app/sync-protocol/messages';
+import { createSqliteStore } from './sqliteStore';
+
+const signed: SignedBundleMessage = {
+  bundle: { version: 1, familyId: 'f', issuedAtMs: 0, entries: [] },
+  signature: 'sig',
+};
+
+describe('sync-core: sqlite store', () => {
+  test('families, devices, and bundles round-trip', async () => {
+    const store = createSqliteStore(':memory:');
+
+    await store.createFamily({ id: 'f', ownerToken: 'owner' });
+    expect((await store.getFamily('f'))?.ownerToken).toBe('owner');
+    expect(await store.getFamily('missing')).toBeNull();
+
+    await store.addDevice({ familyId: 'f', token: 't', revoked: false });
+    expect((await store.findDevice('f', 't'))?.revoked).toBe(false);
+    await store.revokeDevice('f', 't');
+    expect((await store.findDevice('f', 't'))?.revoked).toBe(true);
+
+    await store.putBundle('f', signed);
+    expect((await store.getBundle('f'))?.bundle.familyId).toBe('f');
+    expect(await store.getBundle('missing')).toBeNull();
+  });
+});

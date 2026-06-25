@@ -30,6 +30,15 @@
         "@the-parent-app/youtube-curator": "workspace:*",
       },
     },
+    "apps/sync-core": {
+      "name": "@the-parent-app/sync-core",
+      "version": "0.0.0",
+      "dependencies": {
+        "@the-parent-app/core": "workspace:*",
+        "@the-parent-app/sync-protocol": "workspace:*",
+        "hono": "^4.6.13",
+      },
+    },
     "packages/config": {
       "name": "@the-parent-app/config",
       "version": "0.0.0",
@@ -39,6 +48,14 @@
       "version": "0.0.0",
       "dependencies": {
         "@automerge/automerge": "^2.2.8",
+        "zod": "^3.23.8",
+      },
+    },
+    "packages/sync-protocol": {
+      "name": "@the-parent-app/sync-protocol",
+      "version": "0.0.0",
+      "dependencies": {
+        "@the-parent-app/core": "workspace:*",
         "zod": "^3.23.8",
       },
     },
@@ -136,6 +153,10 @@
     "@the-parent-app/core": ["@the-parent-app/core@workspace:packages/core"],
 
     "@the-parent-app/parent-web": ["@the-parent-app/parent-web@workspace:apps/parent-web"],
+
+    "@the-parent-app/sync-core": ["@the-parent-app/sync-core@workspace:apps/sync-core"],
+
+    "@the-parent-app/sync-protocol": ["@the-parent-app/sync-protocol@workspace:packages/sync-protocol"],
 
     "@the-parent-app/youtube-curator": ["@the-parent-app/youtube-curator@workspace:packages/youtube-curator"],
 
@@ -284,6 +305,8 @@
     "graceful-fs": ["graceful-fs@4.2.11", "", {}, "sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ=="],
 
     "has-flag": ["has-flag@4.0.0", "", {}, "sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ=="],
+
+    "hono": ["hono@4.12.27", "", {}, "sha512-1yrb/+w6HWQJrUCLkJ2IF5jNIPvvFkblV5RNOYl6bV+OA6p9GLcMpHFFGTosSvHvcAUibuUukRqhlYI4z32C7Q=="],
 
     "human-id": ["human-id@4.2.0", "", { "bin": { "human-id": "dist/cli.js" } }, "sha512-K3GbkIWqyvvlpfhBPlbEvD97TtqBpAYA4kt+cn2lD2x2HuohzZCibcA2nOlnJT6exqvJLggoB5nv2dNf192nEA=="],
 
