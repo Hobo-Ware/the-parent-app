@@ -142,6 +142,7 @@
     color: var(--ink-soft);
     font-style: italic;
     max-width: 46ch;
+    text-wrap: balance;
   }
   .error {
     background: var(--danger-soft);

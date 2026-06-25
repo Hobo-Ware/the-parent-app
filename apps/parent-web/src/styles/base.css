@@ -89,31 +89,42 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-/* Theme switcher (segmented) */
-.theme-switch {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--surface-2);
-  border: var(--border-width) solid var(--line);
-  border-radius: 999px;
-}
-.theme-opt {
-  border: none;
+/* Icon button (settings affordance) */
+.icon-btn {
+  border: var(--border-width) solid transparent;
   background: none;
   color: var(--ink-soft);
-  padding: 5px 12px;
-  font-size: 13px;
-  border-radius: 999px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  display: inline-grid;
+  place-items: center;
 }
-.theme-opt:hover {
+.icon-btn:hover {
+  background: var(--surface-2);
   color: var(--ink);
-  border-color: transparent;
+  border-color: var(--line);
 }
-.theme-opt[aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-sm);
+
+/* Menu label + checked radio item (bits-ui menus) */
+.menu-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-faint);
+  padding: 6px 11px 4px;
+}
+.menu-item::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  margin-right: 8px;
+}
+.menu-item[data-state='checked'] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.menu-item[data-state='checked']::before {
+  content: '✓';
 }
 
 /* Tabs (bits-ui) */
