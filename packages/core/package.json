@@ -4,12 +4,20 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/isAllowed.ts"
+    "./entry": "./src/entry.ts",
+    "./whitelist": "./src/whitelist.ts",
+    "./bundle": "./src/bundle.ts",
+    "./pairing": "./src/pairing.ts",
+    "./crdt": "./src/crdt.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "bun test"
+  },
+  "dependencies": {
+    "@automerge/automerge": "^2.2.8",
+    "zod": "^3.23.8"
   }
 }
