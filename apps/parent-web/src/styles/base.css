@@ -176,11 +176,6 @@ a:focus-visible {
   overflow: hidden;
   background: var(--surface-2);
   box-shadow: var(--shadow-sm);
-  transition: transform var(--transition), box-shadow var(--transition);
-}
-.disc-card:hover .disc-thumb {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-md);
 }
 .disc-thumb img {
   width: 100%;
@@ -249,39 +244,32 @@ a:focus-visible {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
-  overflow: visible;
+  overflow: hidden;
 }
 
-/* TTL ring: a draining "reverse progress" border around the thumb while an
-   approved card lingers before leaving the feed. */
-@property --ttl-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 360deg;
-}
-.ttl-ring {
+/* TTL bar: a clean countdown draining along the button's bottom edge while an
+   approved card waits (with Undo) before it leaves the feed. */
+.ttl-bar {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 3px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
   pointer-events: none;
-  background: conic-gradient(from -90deg, var(--accent) var(--ttl-angle), transparent 0deg);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  animation: ttl-drain var(--ttl-ms, 3500ms) linear forwards;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: ttl-drain var(--ttl-ms, 2500ms) linear forwards;
 }
 @keyframes ttl-drain {
   from {
-    --ttl-angle: 360deg;
+    transform: scaleX(1);
   }
   to {
-    --ttl-angle: 0deg;
+    transform: scaleX(0);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ttl-ring {
+  .ttl-bar {
     display: none;
   }
 }

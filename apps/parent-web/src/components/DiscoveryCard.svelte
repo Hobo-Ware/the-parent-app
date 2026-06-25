@@ -39,8 +39,8 @@
 
   {#if leaving}
     <button class="disc-allow undo" onclick={onundo}>
-      <span class="ttl-ring" style="--ttl-ms: {ttlMs}ms"></span>
       Undo
+      <span class="ttl-bar" style="--ttl-ms: {ttlMs}ms"></span>
     </button>
   {:else if allowed}
     <button class="disc-allow on" onclick={onremove}>✓ Added</button>

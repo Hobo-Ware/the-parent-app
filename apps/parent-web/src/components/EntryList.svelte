@@ -60,11 +60,6 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    transition: box-shadow var(--transition), transform var(--transition);
-  }
-  .card:hover {
-    box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
   }
   .card-main {
     display: flex;
