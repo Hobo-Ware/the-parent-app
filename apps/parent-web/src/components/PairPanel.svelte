@@ -1,26 +1,42 @@
 <script lang="ts">
+  import QRCode from 'qrcode';
   import { encodePairingPayload } from '@the-parent-app/core/pairing';
   import { type PairResponse } from '@the-parent-app/sync-protocol/messages';
 
   let { pair }: { pair: () => Promise<PairResponse | null> } = $props();
 
-  let pairing = $state<PairResponse | null>(null);
-  let code = $derived(pairing ? encodePairingPayload(pairing) : '');
+  let qrDataUrl = $state<string>('');
+  let generating = $state(false);
 
   async function doPair() {
-    pairing = await pair();
+    generating = true;
+    try {
+      const pairing = await pair();
+      if (!pairing) return;
+      qrDataUrl = await QRCode.toDataURL(encodePairingPayload(pairing), {
+        margin: 1,
+        width: 240,
+        errorCorrectionLevel: 'M',
+      });
+    } finally {
+      generating = false;
+    }
   }
 </script>
 
 <section class="pair">
   <div class="head">
     <h2>Pair a child device</h2>
-    <button onclick={doPair}>Generate pairing code</button>
+    <button onclick={doPair} disabled={generating}>
+      {generating ? 'Generating…' : qrDataUrl ? 'New code' : 'Generate QR code'}
+    </button>
   </div>
 
-  {#if pairing}
-    <p class="hint">Enter or scan this on the child device. It grants read-only access - and you can revoke it any time.</p>
-    <code class="code">{code}</code>
+  {#if qrDataUrl}
+    <div class="qr-wrap">
+      <img class="qr" src={qrDataUrl} alt="Pairing QR code" width="220" height="220" />
+      <p class="hint">Scan this with the child device to pair it. It grants read-only access, and you can revoke it any time.</p>
+    </div>
   {/if}
 </section>
 
@@ -41,17 +57,25 @@
     font-size: 16px;
     margin: 0;
   }
+  .qr-wrap {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .qr {
+    width: 220px;
+    height: 220px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #fff;
+    padding: 10px;
+  }
   .hint {
     color: var(--ink-soft);
     font-size: 14px;
-  }
-  .code {
-    display: block;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 12px;
-    font-size: 12px;
-    word-break: break-all;
+    max-width: 280px;
+    margin: 0;
   }
 </style>
