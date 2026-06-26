@@ -397,10 +397,12 @@ a:focus-visible {
   height: calc(100vh - 56px);
   width: 240px;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 12px 8px;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  transition: width var(--transition);
 }
 .ytside.collapsed {
   width: 76px;
@@ -439,6 +441,9 @@ a:focus-visible {
 }
 .ytnav-label {
   flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ytnav-count {
   font-size: 12px;

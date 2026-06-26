@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { fade } from 'svelte/transition';
   import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
   import { type PairingPayload } from '@the-parent-app/core/pairing';
   import {
@@ -126,24 +127,28 @@
   />
 
   <main class="ytmain">
-    {#if view === 'discover'}
-      <CategoryChips active={category} onselect={(c) => (category = c)} />
-      <DiscoveryGrid
-        candidates={visible}
-        {allowedIds}
-        leavingIds={leaving}
-        ttlMs={TTL_MS}
-        onallow={allowCandidate}
-        onremove={removeCandidate}
-        onhide={hideCandidate}
-        onundo={undoCandidate}
-      />
-    {:else if view === 'allowed'}
-      <h2 class="ytheading">Allowed</h2>
-      <EntryList {entries} onremove={removeId} />
-    {:else}
-      <h2 class="ytheading">Pair a child device</h2>
-      <PairPanel {pair} />
-    {/if}
+    {#key view}
+      <div class="ytview" in:fade={{ duration: 140 }}>
+        {#if view === 'discover'}
+          <CategoryChips active={category} onselect={(c) => (category = c)} />
+          <DiscoveryGrid
+            candidates={visible}
+            {allowedIds}
+            leavingIds={leaving}
+            ttlMs={TTL_MS}
+            onallow={allowCandidate}
+            onremove={removeCandidate}
+            onhide={hideCandidate}
+            onundo={undoCandidate}
+          />
+        {:else if view === 'allowed'}
+          <h2 class="ytheading">Allowed</h2>
+          <EntryList {entries} onremove={removeId} />
+        {:else}
+          <h2 class="ytheading">Pair a child device</h2>
+          <PairPanel {pair} />
+        {/if}
+      </div>
+    {/key}
   </main>
 </div>

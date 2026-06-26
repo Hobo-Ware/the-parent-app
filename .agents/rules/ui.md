@@ -61,6 +61,24 @@ Rules:
 - Reference implementation: `apps/parent-web/src/styles/{palette,theme,base}.css`
   and `src/lib/theme.ts`.
 
+## Motion (required)
+
+Make size and content changes feel smooth, never abrupt. Content must not pop,
+snap, or jump.
+
+- **Animate layout/size changes** - sidebar collapse, panel resizes, show/hide -
+  with short eased CSS transitions on the changing property (width, height,
+  transform, opacity).
+- **Animate enter/exit/reorder** of list items and view switches with framework
+  transitions (fade / scale) and FLIP-style reordering, so neighbours glide into
+  place instead of teleporting.
+- **Keep it quick and calm:** ~120-300ms, ease-out. This is a kids-adjacent,
+  calm product - motion should feel gentle, not flashy.
+- **Always respect `prefers-reduced-motion`** - disable transitions/animations
+  (the end state must still be correct without them).
+- Reference: the parent dashboard's sidebar width transition, view crossfade,
+  and the discovery grid's scale-out + flip reorder.
+
 ## State
 
 - Keep view state minimal and derive what you can.
