@@ -10,10 +10,11 @@ const workspaceRoot = path.resolve(projectRoot, '../..');
 const config = getDefaultConfig(projectRoot);
 
 config.watchFolders = [workspaceRoot];
+// Keep hierarchical lookup ON so Metro walks bun's nested .bun store to find
+// Expo's deep transitives; add the app + root node_modules as extra roots.
 config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, 'node_modules'),
   path.resolve(workspaceRoot, 'node_modules'),
 ];
-config.resolver.disableHierarchicalLookup = true;
 
 module.exports = config;
