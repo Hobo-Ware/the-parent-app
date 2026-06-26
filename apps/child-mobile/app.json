@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "The Parent App - Child",
+    "slug": "the-parent-app-child",
+    "scheme": "tpa-child",
+    "version": "0.0.0",
+    "orientation": "default",
+    "platforms": ["ios", "android"],
+    "newArchEnabled": true,
+    "userInterfaceStyle": "automatic"
+  }
+}
