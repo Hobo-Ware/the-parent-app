@@ -16,5 +16,7 @@ config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, 'node_modules'),
   path.resolve(workspaceRoot, 'node_modules'),
 ];
+// Honor the workspace packages' "exports" maps (e.g. @the-parent-app/core/entry).
+config.resolver.unstable_enablePackageExports = true;
 
 module.exports = config;
