@@ -20,7 +20,13 @@ export interface Candidate {
   readonly thumbnailUrl: string;
   readonly avatarUrl: string;
   readonly meta: string;
+  /** YouTube-style display extras (optional; populated by real/fixture sources). */
+  readonly durationLabel?: string;
+  readonly stats?: string;
+  readonly category?: string;
 }
+
+export const CATEGORIES: readonly string[] = ['All', 'Learning', 'Music', 'Stories', 'Calm'];
 
 export function candidateToEntry(candidate: Candidate, addedAtMs: number): WhitelistEntry {
   return {
@@ -41,30 +47,40 @@ type FixtureRow = readonly [
   kind: CandidateKind,
   title: string,
   channelTitle: string,
-  meta: string,
+  category: string,
+  durationLabel: string,
+  stats: string,
 ];
 
 const ROWS: readonly FixtureRow[] = [
-  ['numberblocks-s1', 'channel', 'Numberblocks', 'Numberblocks', 'Channel · 2.1M subscribers'],
-  ['msrachel-words', 'video', 'First Words & Songs for Toddlers', 'Ms Rachel', 'Video · 18:24'],
-  ['storybots-space', 'video', 'How Do Planets Form? | StoryBots', 'StoryBots', 'Video · 4:02'],
-  ['sci-show-kids', 'channel', 'SciShow Kids', 'SciShow Kids', 'Channel · 900K subscribers'],
-  ['blippi-museum', 'video', 'Blippi Visits a Science Museum', 'Blippi', 'Video · 22:10'],
-  ['nat-geo-littles', 'playlist', 'Tiny Creatures, Big World', 'Nat Geo Kids', 'Playlist · 24 videos'],
-  ['kurzgesagt-kids', 'video', 'What Is the Sun? (for kids)', 'In a Nutshell', 'Video · 6:48'],
-  ['art-for-kids', 'channel', 'Art for Kids Hub', 'Art for Kids Hub', 'Channel · 6M subscribers'],
-  ['piano-lullaby', 'video', 'Calm Piano for Quiet Time', 'Gentle Music', 'Video · 1:02:00'],
+  ['numberblocks-s1', 'channel', 'Numberblocks', 'Numberblocks', 'Learning', '', '2.1M subscribers'],
+  ['msrachel-words', 'video', 'First Words & Songs for Toddlers', 'Ms Rachel', 'Learning', '18:24', '12M views · 2 weeks ago'],
+  ['storybots-space', 'video', 'How Do Planets Form? | StoryBots', 'StoryBots', 'Learning', '4:02', '3.4M views · 1 year ago'],
+  ['sci-show-kids', 'channel', 'SciShow Kids', 'SciShow Kids', 'Learning', '', '900K subscribers'],
+  ['blippi-museum', 'video', 'Blippi Visits a Science Museum', 'Blippi', 'Stories', '22:10', '58M views · 3 years ago'],
+  ['nat-geo-littles', 'playlist', 'Tiny Creatures, Big World', 'Nat Geo Kids', 'Stories', '', '24 videos'],
+  ['kurzgesagt-kids', 'video', 'What Is the Sun? (for kids)', 'In a Nutshell', 'Learning', '6:48', '4.1M views · 5 months ago'],
+  ['art-for-kids', 'channel', 'Art for Kids Hub', 'Art for Kids Hub', 'Stories', '', '6M subscribers'],
+  ['piano-lullaby', 'video', 'Calm Piano for Quiet Time', 'Gentle Music', 'Calm', '1:02:00', '8.9M views · 1 month ago'],
+  ['cosmic-kids-yoga', 'video', 'Cosmic Kids Yoga Adventure', 'Cosmic Kids', 'Calm', '24:30', '20M views · 4 years ago'],
+  ['nursery-rhymes', 'video', 'Twinkle Twinkle & More', 'Little Baby Bum', 'Music', '32:11', '120M views · 6 years ago'],
+  ['classic-tales', 'playlist', 'Bedtime Fairy Tales', 'Storyline Online', 'Stories', '', '18 videos'],
 ];
 
-const FIXTURES: readonly Candidate[] = ROWS.map(([id, kind, title, channelTitle, meta]) => ({
-  id,
-  kind,
-  title,
-  channelTitle,
-  meta,
-  thumbnailUrl: thumb(id),
-  avatarUrl: avatar(channelTitle),
-}));
+const FIXTURES: readonly Candidate[] = ROWS.map(
+  ([id, kind, title, channelTitle, category, durationLabel, stats]) => ({
+    id,
+    kind,
+    title,
+    channelTitle,
+    category,
+    durationLabel: durationLabel || undefined,
+    stats,
+    meta: kind,
+    thumbnailUrl: thumb(id),
+    avatarUrl: avatar(channelTitle),
+  }),
+);
 
 /** Suggestions surfaced to the parent. Fixture-backed in Phase 3. */
 export async function discoverSuggestions(): Promise<readonly Candidate[]> {

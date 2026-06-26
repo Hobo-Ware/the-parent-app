@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Tabs } from 'bits-ui';
   import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
   import { type PairingPayload } from '@the-parent-app/core/pairing';
   import {
@@ -11,11 +10,13 @@
   import { suggest } from '@the-parent-app/suggestions/suggest';
   import { createCuratorSession, type CuratorSession } from './lib/session';
   import { createDemoClient } from './lib/demoClient';
+  import TopBar from './components/TopBar.svelte';
+  import Sidebar from './components/Sidebar.svelte';
+  import { type View } from './lib/views';
+  import CategoryChips from './components/CategoryChips.svelte';
   import DiscoveryGrid from './components/DiscoveryGrid.svelte';
-  import AddEntryForm from './components/AddEntryForm.svelte';
   import EntryList from './components/EntryList.svelte';
   import PairPanel from './components/PairPanel.svelte';
-  import ThemeSwitcher from './components/ThemeSwitcher.svelte';
 
   let session = $state<CuratorSession | null>(null);
   let entries = $state<readonly WhitelistEntry[]>([]);
@@ -23,18 +24,28 @@
   let ranked = $state<readonly Candidate[]>([]);
   let hidden = $state<Set<string>>(new Set());
   let leaving = $state<Set<string>>(new Set());
-  let busy = $state(false);
   let error = $state<string | null>(null);
+
+  let view = $state<View>('discover');
+  let query = $state('');
+  let category = $state('All');
+  let sidebarCollapsed = $state(false);
 
   const TTL_MS = 1650;
   const pending = new Map<string, ReturnType<typeof setTimeout>>();
 
   let allowedIds = $derived(new Set(entries.map(entryId)));
+  let visible = $derived(
+    ranked
+      .filter((c) => category === 'All' || c.category === category)
+      .filter((c) => {
+        const q = query.trim().toLowerCase();
+        return q === '' || `${c.title} ${c.channelTitle}`.toLowerCase().includes(q);
+      }),
+  );
 
   const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-  // Ranked suggestions, with already-approved and hidden items removed. Approved
-  // items "leave the feed" and are reviewed in the Allowed tab.
   async function refreshSuggestions() {
     const approvedIds = new Set(entries.map(entryId));
     const scored = await suggest({ approvedIds, pool }, { includeApproved: false });
@@ -52,38 +63,15 @@
     }
   });
 
-  async function allowEntry(entry: WhitelistEntry) {
-    if (!session) return;
-    busy = true;
-    error = null;
-    try {
-      await session.add(entry);
-      entries = session.entries();
-      await refreshSuggestions();
-    } catch (e) {
-      error = message(e);
-    } finally {
-      busy = false;
-    }
-  }
-
   async function removeId(id: string) {
     if (!session) return;
-    busy = true;
-    try {
-      await session.remove(id);
-      entries = session.entries();
-      await refreshSuggestions();
-    } finally {
-      busy = false;
-    }
+    await session.remove(id);
+    entries = session.entries();
+    await refreshSuggestions();
   }
 
-  // Allowing a Discover card approves it immediately, then lets it linger with a
-  // draining TTL ring before it fades out of the feed (into the Allowed tab).
   async function allowCandidate(c: Candidate) {
     if (!session) return;
-    busy = true;
     error = null;
     try {
       await session.add(candidateToEntry(c, Date.now()));
@@ -99,12 +87,9 @@
       pending.set(c.id, timer);
     } catch (e) {
       error = message(e);
-    } finally {
-      busy = false;
     }
   }
 
-  // Undo within the TTL window: cancel the pending removal and un-approve.
   async function undoCandidate(c: Candidate) {
     const timer = pending.get(c.id);
     if (timer) clearTimeout(timer);
@@ -126,34 +111,25 @@
     session ? session.pair() : Promise.resolve(null);
 </script>
 
-<main>
-  <header class="topbar">
-    <div class="brand">
-      <h1>The Parent App</h1>
-      <p class="tagline">You can't filter the whole world. You can build one good room in it.</p>
-    </div>
-    <ThemeSwitcher />
-  </header>
+<TopBar {query} onsearch={(v) => (query = v)} ontoggle={() => (sidebarCollapsed = !sidebarCollapsed)} />
 
-  {#if error}
-    <p class="error" role="alert">{error}</p>
-  {/if}
+{#if error}
+  <p class="error" role="alert">{error}</p>
+{/if}
 
-  <Tabs.Root value="discover">
-    <Tabs.List class="tablist">
-      <Tabs.Trigger value="discover" class="tab">Discover</Tabs.Trigger>
-      <Tabs.Trigger value="allowed" class="tab">Allowed ({entries.length})</Tabs.Trigger>
-      <Tabs.Trigger value="manual" class="tab">Add manually</Tabs.Trigger>
-    </Tabs.List>
+<div class="ytbody">
+  <Sidebar
+    {view}
+    collapsed={sidebarCollapsed}
+    allowedCount={entries.length}
+    onnavigate={(v) => (view = v)}
+  />
 
-    <Tabs.Content value="discover">
-      <p class="sub">
-        Browse and approve. Tap <strong>Allow</strong> to add it to your child's whitelist; it then
-        moves to the Allowed tab and leaves this feed. Suggestions live here, in the Parent app -
-        never in the child's.
-      </p>
+  <main class="ytmain">
+    {#if view === 'discover'}
+      <CategoryChips active={category} onselect={(c) => (category = c)} />
       <DiscoveryGrid
-        candidates={ranked}
+        candidates={visible}
         {allowedIds}
         leavingIds={leaving}
         ttlMs={TTL_MS}
@@ -162,51 +138,12 @@
         onhide={hideCandidate}
         onundo={undoCandidate}
       />
-    </Tabs.Content>
-
-    <Tabs.Content value="allowed">
+    {:else if view === 'allowed'}
+      <h2 class="ytheading">Allowed</h2>
       <EntryList {entries} onremove={removeId} />
-    </Tabs.Content>
-
-    <Tabs.Content value="manual">
-      <AddEntryForm {busy} onadd={allowEntry} />
-    </Tabs.Content>
-  </Tabs.Root>
-
-  <PairPanel {pair} />
-</main>
-
-<style>
-  main {
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 36px 24px 96px;
-  }
-  .topbar {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-    margin-bottom: 32px;
-  }
-  h1 {
-    margin: 0;
-    font-size: 30px;
-    font-weight: 700;
-  }
-  .tagline {
-    margin: 6px 0 0;
-    color: var(--ink-soft);
-    font-style: italic;
-    max-width: 46ch;
-    text-wrap: balance;
-  }
-  .error {
-    background: var(--danger-soft);
-    color: var(--danger);
-    border: var(--border-width) solid var(--danger);
-    border-radius: var(--radius-sm);
-    padding: 10px 14px;
-  }
-</style>
+    {:else}
+      <h2 class="ytheading">Pair a child device</h2>
+      <PairPanel {pair} />
+    {/if}
+  </main>
+</div>

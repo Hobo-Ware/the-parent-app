@@ -23,7 +23,7 @@
 {#if candidates.length === 0}
   <p class="sub">No suggestions left to review. Nicely curated.</p>
 {:else}
-  <div class="disc-grid">
+  <div class="vgrid">
     {#each candidates as candidate (candidate.id)}
       <div
         class="disc-cell"

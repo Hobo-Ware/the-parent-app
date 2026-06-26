@@ -15,21 +15,34 @@
   } = $props();
 </script>
 
-<article class="disc-card">
-  <div class="disc-thumb">
+<article class="vcard">
+  <div class="vthumb">
     <img src={candidate.thumbnailUrl} alt="" loading="lazy" />
-    <span class="disc-kind">{candidate.kind}</span>
+    {#if candidate.durationLabel}
+      <span class="vdur">{candidate.durationLabel}</span>
+    {/if}
+
+    {#if leaving}
+      <button class="vallow undo" onclick={onundo}>
+        Undo
+        <ProgressBorder durationMs={ttlMs} radius={999} />
+      </button>
+    {:else if allowed}
+      <button class="vallow on" onclick={onremove}>✓ Added</button>
+    {:else}
+      <button class="vallow" onclick={onallow}>+ Allow</button>
+    {/if}
   </div>
 
-  <div class="disc-body">
-    <img class="disc-avatar" src={candidate.avatarUrl} alt="" />
-    <div class="disc-text">
-      <h3>{candidate.title}</h3>
-      <p>{candidate.channelTitle}</p>
-      <p>{candidate.meta}</p>
+  <div class="vinfo">
+    <img class="vavatar" src={candidate.avatarUrl} alt="" />
+    <div class="vtext">
+      <h3 class="vtitle">{candidate.title}</h3>
+      <p class="vchannel">{candidate.channelTitle}</p>
+      {#if candidate.stats}<p class="vstats">{candidate.stats}</p>{/if}
     </div>
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger class="disc-more" aria-label="More options">⋮</DropdownMenu.Trigger>
+      <DropdownMenu.Trigger class="vmore" aria-label="More options">⋮</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content class="menu" sideOffset={6} align="end">
           <DropdownMenu.Item class="menu-item" onSelect={onhide}>Hide from suggestions</DropdownMenu.Item>
@@ -37,15 +50,4 @@
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
   </div>
-
-  {#if leaving}
-    <button class="disc-allow undo" onclick={onundo}>
-      Undo
-      <ProgressBorder durationMs={ttlMs} />
-    </button>
-  {:else if allowed}
-    <button class="disc-allow on" onclick={onremove}>✓ Added</button>
-  {:else}
-    <button class="disc-allow primary" onclick={onallow}>Allow</button>
-  {/if}
 </article>
