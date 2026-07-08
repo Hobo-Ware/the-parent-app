@@ -11,9 +11,11 @@ import { fromEntries, type Whitelist } from '@the-parent-app/core/whitelist';
 
 const DEMO_VIDEOS: ReadonlyArray<{ id: string; title: string }> = [
   { id: 'K6DSMZ8b3LE', title: 'Counting with Numberblocks' },
-  { id: 'XqZsoesa55w', title: 'Sing-along: Animals' },
-  { id: 'eaQYM6mPkjA', title: 'How Plants Grow' },
-  { id: 'tgbNymZ7vqY', title: 'Quiet Time Piano' },
+  { id: 'XqZsoesa55w', title: 'Sing-along: Animals of the World' },
+  { id: 'eaQYM6mPkjA', title: 'How Plants Grow, Explained for Kids' },
+  { id: 'tgbNymZ7vqY', title: 'Quiet Time Piano for Calm Afternoons' },
+  { id: 'ZbZSe6N_BXs', title: 'Bedtime Fairy Tales: The Little Star' },
+  { id: 'kJQP7kiw5Fk', title: 'Cosmic Kids Yoga Adventure' },
 ];
 
 export function demoWhitelist(): Whitelist {
