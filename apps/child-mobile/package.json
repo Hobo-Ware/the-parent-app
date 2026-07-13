@@ -4,6 +4,7 @@
   "private": true,
   "main": "index.ts",
   "scripts": {
+    "emu": "${ANDROID_HOME:-$HOME/Library/Android/sdk}/emulator/emulator -avd ${AVD:-Pixel_9_Pro} > /dev/null 2>&1 &",
     "dev": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",

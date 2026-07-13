@@ -12,12 +12,18 @@ unapproved. Built on RN/Expo because Android TV is an MVP target (see
 
 ## Run it
 
-From the repo root (deps are installed by the workspace `bun install`):
+One terminal, from this folder (`apps/child-mobile`):
 
 ```bash
-bun run --filter @the-parent-app/child-mobile dev
-# then press i (iOS simulator) or a (Android emulator)
+bun run emu        # boots the Pixel_9_Pro emulator in the background
+bunx expo start    # wait for the phone to boot, then press  a
 ```
+
+Booting the phone first means `a` targets it (Expo otherwise auto-launches the
+first AVD alphabetically, e.g. the TV one). Override the AVD with
+`AVD=<name> bun run emu`. Run `bunx expo start` directly (a real TTY) rather than
+`bun run --filter ...` (piped stdin dies on Expo prompts). Add `-c` after a
+dependency change to clear Metro's cache.
 
 ## Running on bun (gotchas, already handled)
 
