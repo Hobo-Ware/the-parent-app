@@ -46,12 +46,15 @@ input, call pure functions, and shape output. They do not contain business
 rules. If a handler is growing branches of domain logic, extract it into the
 core or a pure helper.
 
-## After writing code: document new patterns
+## After writing code: keep the record current
 
-When you establish a pattern that is new or extends a convention, **update the
-rules so future-you benefits.** Triggers: you wrote 2+ similar helpers, you
-extracted shared logic, you set a naming/signature convention, or you fixed a
-recurring mistake.
+- **Progress ledger.** After a meaningful unit of work (a feature, a phase step,
+  a notable fix), add a dated line to `docs/PROGRESS.md` and tick its status. It
+  is the "where are we" companion to `docs/MASTER-PLAN.md`.
+- **Document new patterns.** When you establish a pattern that is new or extends
+  a convention, **update the rules so future-you benefits.** Triggers: you wrote
+  2+ similar helpers, you extracted shared logic, you set a naming/signature
+  convention, or you fixed a recurring mistake.
 
 - General pattern -> this file or `code-principles.md`.
 - Domain-specific -> the matching domain rule file.
