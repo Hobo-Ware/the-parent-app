@@ -33,6 +33,7 @@ export default function App() {
   const [playing, setPlaying] = useState<WhitelistEntry | null>(null);
   const [demoMode, setDemoMode] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [activePairing, setActivePairing] = useState<PairingPayload | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -44,6 +45,7 @@ export default function App() {
 
   async function connect(pairing: PairingPayload) {
     setStatus('loading');
+    setActivePairing(pairing);
     try {
       const client = createSyncClient({ baseUrl: pairing.syncEndpoint });
       const session = await createChildSession({ client, pairing });
@@ -146,6 +148,14 @@ export default function App() {
                 ? "Can't reach the family library right now."
                 : 'Ask a parent to add some videos.'}
             </Text>
+            {activePairing ? (
+              <>
+                <Text style={styles.emptyEndpoint}>{activePairing.syncEndpoint}</Text>
+                <Pressable style={styles.retry} onPress={() => connect(activePairing)}>
+                  <Text style={styles.retryText}>Retry</Text>
+                </Pressable>
+              </>
+            ) : null}
           </View>
         }
         contentContainerStyle={styles.feed}
@@ -191,6 +201,15 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 24 },
   emptyTitle: { color: C.text, fontSize: 18, fontWeight: '600', marginBottom: 6 },
   emptyText: { color: C.muted, fontSize: 15, textAlign: 'center' },
+  emptyEndpoint: { color: C.muted, fontSize: 12, marginTop: 12, opacity: 0.7 },
+  retry: {
+    marginTop: 16,
+    backgroundColor: C.surface,
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+  },
+  retryText: { color: C.text, fontSize: 14, fontWeight: '600' },
   card: { marginBottom: 22 },
   thumbWrap: { paddingHorizontal: 12 },
   thumb: { width: '100%', aspectRatio: 16 / 9, borderRadius: 12, backgroundColor: C.surface },
