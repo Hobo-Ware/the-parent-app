@@ -7,9 +7,12 @@ import { createApp } from './app';
 import { createSqliteStore } from './sqliteStore';
 
 const port = Number(process.env.PORT ?? 8787);
+// Bind all IPv4 interfaces by default so the Android emulator (10.0.2.2 -> host
+// IPv4 loopback) can reach it, not just IPv6 localhost.
+const hostname = process.env.HOST ?? '0.0.0.0';
 const syncEndpoint = process.env.SYNC_ENDPOINT ?? `http://localhost:${port}`;
 const dbPath = process.env.DB_PATH ?? 'the-parent-app.sqlite';
 
 const app = createApp({ store: createSqliteStore(dbPath), syncEndpoint });
 
-export default { port, fetch: app.fetch };
+export default { port, hostname, fetch: app.fetch };
