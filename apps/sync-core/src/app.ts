@@ -5,6 +5,7 @@
  * call the store, and respond. See .agents/rules/backend.md.
  */
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 import { generateDeviceToken, createDeviceGrant } from '@the-parent-app/core/pairing';
 import { PushBundleRequestSchema } from '@the-parent-app/sync-protocol/messages';
 import { type Device, type Family, type FamilyStore } from './store';
@@ -22,6 +23,9 @@ function bearer(authHeader: string | undefined): string | null {
 
 export function createApp({ store, syncEndpoint }: AppConfig): Hono {
   const app = new Hono();
+
+  // Allow the browser parent app (a different origin) to call the API.
+  app.use('*', cors());
 
   async function requireOwner(familyId: string, authHeader: string | undefined) {
     const family = await store.getFamily(familyId);

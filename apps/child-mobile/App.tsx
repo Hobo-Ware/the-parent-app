@@ -1,55 +1,96 @@
 /**
- * Child app (React Native / Expo) - the locked-down consumer player, styled
- * like YouTube mobile: a dark single-column feed of big thumbnails, tap to
- * play. Deliberately no search, no chips, no related rail, no shorts, no
- * autoplay into anything unapproved (per product-principles.md / ui.md). The
- * whitelist comes from the shared core (seeded here for the demo; in production
- * from createChildSession's verified pull).
+ * Child app (React Native / Expo) - the locked-down consumer player.
+ *
+ * Flow: on launch, load a stored pairing; if present, pull + verify the
+ * whitelist via createChildSession and show the approved feed; otherwise show
+ * the Pair screen (scan the parent's QR, or preview a demo feed). The feed is
+ * YouTube-mobile styled and locked: no search, no chips, no related rail, no
+ * autoplay into anything unapproved (product-principles.md / ui.md).
  */
-import { useMemo, useState } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import YoutubePlayer from 'react-native-youtube-iframe';
 import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
+import { type PairingPayload } from '@the-parent-app/core/pairing';
 import { listEntries } from '@the-parent-app/core/whitelist';
+import { createSyncClient } from '@the-parent-app/api-client';
+import { createChildSession } from '@the-parent-app/child/session';
+import { C } from './src/theme';
+import { PairScreen } from './src/PairScreen';
+import { clearPairing, getStoredPairing, savePairing } from './src/pairingStore';
 import { demoWhitelist } from './src/demoWhitelist';
 
-// YouTube-mobile dark palette. RN can't use the CSS token system, so the
-// child keeps its own small palette tuned to feel native + calm.
-const C = {
-  bg: '#0f0f0f',
-  text: '#f1f1f1',
-  muted: '#aaaaaa',
-  surface: '#212121',
-  brand: '#ff0033',
-};
+type Status = 'loading' | 'pairing' | 'feed';
 
 function thumbnailUrl(videoId: string): string {
   return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
 }
 
-function Header() {
-  return (
-    <View style={styles.header}>
-      <View style={styles.brand}>
-        <View style={styles.brandMark}>
-          <Text style={styles.brandMarkText}>▶</Text>
-        </View>
-        <Text style={styles.brandText}>The Parent App</Text>
-      </View>
-      <Text style={styles.lock} accessibilityLabel="Locked to approved videos">
-        🔒
-      </Text>
-    </View>
-  );
-}
-
 export default function App() {
-  const videos = useMemo(
-    () => listEntries(demoWhitelist()).filter((entry) => entry.kind === 'youtube'),
-    [],
-  );
+  const [status, setStatus] = useState<Status>('loading');
+  const [videos, setVideos] = useState<readonly WhitelistEntry[]>([]);
   const [playing, setPlaying] = useState<WhitelistEntry | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      const pairing = await getStoredPairing();
+      if (pairing) await connect(pairing);
+      else setStatus('pairing');
+    })();
+  }, []);
+
+  async function connect(pairing: PairingPayload) {
+    setStatus('loading');
+    try {
+      const client = createSyncClient({ baseUrl: pairing.syncEndpoint });
+      const session = await createChildSession({ client, pairing });
+      const whitelist = await session.sync();
+      setVideos(whitelist ? session.approvedVideos(whitelist) : []);
+      setSyncError(null);
+    } catch (e) {
+      setVideos([]);
+      setSyncError(e instanceof Error ? e.message : String(e));
+    }
+    setDemoMode(false);
+    setStatus('feed');
+  }
+
+  async function onPaired(pairing: PairingPayload) {
+    await savePairing(pairing);
+    await connect(pairing);
+  }
+
+  function onDemo() {
+    setVideos(listEntries(demoWhitelist()).filter((e) => e.kind === 'youtube'));
+    setDemoMode(true);
+    setSyncError(null);
+    setStatus('feed');
+  }
+
+  async function unpair() {
+    await clearPairing();
+    setVideos([]);
+    setPlaying(null);
+    setDemoMode(false);
+    setSyncError(null);
+    setStatus('pairing');
+  }
+
+  if (status === 'loading') {
+    return (
+      <View style={styles.center}>
+        <StatusBar style="light" />
+        <ActivityIndicator color={C.muted} />
+      </View>
+    );
+  }
+
+  if (status === 'pairing') {
+    return <PairScreen onPaired={onPaired} onDemo={onDemo} />;
+  }
 
   if (playing && playing.kind === 'youtube') {
     return (
@@ -78,7 +119,35 @@ export default function App() {
       <FlatList
         data={videos}
         keyExtractor={(item) => entryId(item)}
-        ListHeaderComponent={Header}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <View style={styles.brand}>
+              <View style={styles.brandMark}>
+                <Text style={styles.brandMarkText}>▶</Text>
+              </View>
+              <Text style={styles.brandText}>The Parent App</Text>
+            </View>
+            {demoMode ? (
+              <Pressable onPress={() => setStatus('pairing')}>
+                <Text style={styles.headerAction}>Demo · Pair</Text>
+              </Pressable>
+            ) : (
+              <Pressable onPress={unpair}>
+                <Text style={styles.headerAction}>🔒 Unpair</Text>
+              </Pressable>
+            )}
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>Nothing to watch yet</Text>
+            <Text style={styles.emptyText}>
+              {syncError
+                ? "Can't reach the family library right now."
+                : 'Ask a parent to add some videos.'}
+            </Text>
+          </View>
+        }
         contentContainerStyle={styles.feed}
         renderItem={({ item }) =>
           item.kind === 'youtube' ? (
@@ -104,6 +173,7 @@ export default function App() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
+  center: { flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -116,8 +186,11 @@ const styles = StyleSheet.create({
   brandMark: { backgroundColor: C.brand, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 },
   brandMarkText: { color: '#fff', fontSize: 12 },
   brandText: { color: C.text, fontSize: 18, fontWeight: '700' },
-  lock: { fontSize: 16 },
-  feed: { paddingBottom: 40 },
+  headerAction: { color: C.muted, fontSize: 14, fontWeight: '600' },
+  feed: { paddingBottom: 40, flexGrow: 1 },
+  empty: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 24 },
+  emptyTitle: { color: C.text, fontSize: 18, fontWeight: '600', marginBottom: 6 },
+  emptyText: { color: C.muted, fontSize: 15, textAlign: 'center' },
   card: { marginBottom: 22 },
   thumbWrap: { paddingHorizontal: 12 },
   thumb: { width: '100%', aspectRatio: 16 / 9, borderRadius: 12, backgroundColor: C.surface },

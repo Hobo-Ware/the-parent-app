@@ -5,6 +5,8 @@
   let { pair }: { pair: () => Promise<PairingPayload | null> } = $props();
 
   let qrDataUrl = $state<string>('');
+  let code = $state<string>('');
+  let copied = $state(false);
   let generating = $state(false);
 
   async function doPair() {
@@ -12,14 +14,17 @@
     try {
       const pairing = await pair();
       if (!pairing) return;
-      qrDataUrl = await QRCode.toDataURL(encodePairingPayload(pairing), {
-        margin: 1,
-        width: 240,
-        errorCorrectionLevel: 'M',
-      });
+      code = encodePairingPayload(pairing);
+      copied = false;
+      qrDataUrl = await QRCode.toDataURL(code, { margin: 1, width: 240, errorCorrectionLevel: 'M' });
     } finally {
       generating = false;
     }
+  }
+
+  async function copyCode() {
+    await navigator.clipboard.writeText(code);
+    copied = true;
   }
 </script>
 
@@ -34,7 +39,10 @@
   {#if qrDataUrl}
     <div class="qr-wrap">
       <img class="qr" src={qrDataUrl} alt="Pairing QR code" width="220" height="220" />
-      <p class="hint">Scan this with the child device to pair it. It grants read-only access, and you can revoke it any time.</p>
+      <div class="qr-side">
+        <p class="hint">Scan this with the child device to pair it. It grants read-only access, and you can revoke it any time.</p>
+        <button class="copy" onclick={copyCode}>{copied ? 'Copied' : 'Copy code'}</button>
+      </div>
     </div>
   {/if}
 </section>
@@ -72,10 +80,18 @@
     background: #ffffff;
     padding: 10px;
   }
+  .qr-side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 280px;
+  }
   .hint {
     color: var(--ink-soft);
     font-size: 14px;
-    max-width: 280px;
     margin: 0;
+  }
+  .copy {
+    align-self: flex-start;
   }
 </style>

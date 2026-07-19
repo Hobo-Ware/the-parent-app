@@ -5,7 +5,7 @@ you finish a meaningful unit of work, add a dated line to the Changelog and tick
 the relevant status. The authoritative plan is `docs/MASTER-PLAN.md`; this is the
 "where are we" companion.
 
-_Last updated: 2026-07-13. All work is local; nothing pushed to a remote yet._
+_Last updated: 2026-07-19. All work is local; nothing pushed to a remote yet._
 
 ## Snapshot
 
@@ -67,15 +67,21 @@ package-exports + a few explicit Expo deps - documented in
 
 ## Next steps
 
-1. Child-mobile: QR-scan pairing (`expo-camera`) -> drive the feed from
-   `createChildSession().sync()` (real verified pull), replacing demo data.
-   Closes the parent -> child loop.
-2. Parent-web + child polish from on-device review.
+1. **Parent session persistence** - persist the parent's family id, owner token,
+   and signing key (localStorage, exported key) so the family survives reloads.
+   Needed for the parent -> child loop to be durable (see `docs/local-loop.md`
+   limitation).
+2. On-device verify of the child pairing loop (`docs/local-loop.md`); polish.
 3. Android-TV pass for the child (the `Google_TV_1080p` AVD).
 4. Push to GitHub when the user is ready (currently held local).
 
 ## Changelog
 
+- **2026-07-19** - child-mobile pairing: QR-scan + paste pair screen, persisted
+  pairing, feed driven by `createChildSession().sync()` (verified pull) with a
+  demo fallback. Enablers for the real loop: sync-core CORS, parent-web
+  `VITE_SYNC_ENDPOINT` real-endpoint mode, "Copy code" on the QR panel, and
+  `docs/local-loop.md`.
 - **2026-07-13** - child-mobile restyled to a YouTube-mobile locked feed.
 - **2026-06** - parent-web YouTube-style shell (sidebar/search/chips/cards),
   theming, Undo drain-border, suggestions wired into Discover; child-mobile Expo

@@ -7,6 +7,12 @@
     "orientation": "default",
     "platforms": ["ios", "android"],
     "newArchEnabled": true,
-    "userInterfaceStyle": "automatic"
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      [
+        "expo-camera",
+        { "cameraPermission": "Allow this device to scan the pairing code from the parent app." }
+      ]
+    ]
   }
 }
