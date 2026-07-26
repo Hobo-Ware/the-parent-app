@@ -8,6 +8,7 @@
     "./whitelist": "./src/whitelist.ts",
     "./bundle": "./src/bundle.ts",
     "./pairing": "./src/pairing.ts",
+    "./curatorState": "./src/curatorState.ts",
     "./crdt": "./src/crdt.ts"
   },
   "scripts": {

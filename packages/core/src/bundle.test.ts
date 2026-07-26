@@ -3,8 +3,10 @@ import { type WhitelistEntry } from './entry';
 import { fromEntries, isEntryAllowed, listEntries } from './whitelist';
 import {
   buildBundle,
+  exportSigningKey,
   exportVerifyKey,
   generateSigningKeyPair,
+  importSigningKey,
   importVerifyKey,
   signBundle,
   verifyBundle,
@@ -57,6 +59,15 @@ describe('core: signed bundle', () => {
     const reimported = await importVerifyKey(await exportVerifyKey(publicKey));
     const whitelist = await verifyBundle(signed, reimported);
     if (!whitelist) throw new Error('expected verification with the re-imported key');
+    expect(isEntryAllowed(whitelist, channel)).toBe(true);
+  });
+
+  test('a signing key survives export -> import (a curator restart)', async () => {
+    const { privateKey, publicKey } = await generateSigningKeyPair();
+    const reimported = await importSigningKey(await exportSigningKey(privateKey));
+
+    const whitelist = await verifyBundle(await signBundle(bundle(), reimported), publicKey);
+    if (!whitelist) throw new Error('expected the re-imported signing key to still sign');
     expect(isEntryAllowed(whitelist, channel)).toBe(true);
   });
 
