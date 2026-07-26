@@ -40,9 +40,31 @@ is virtual - click **Copy code** in the parent app and paste it into "Paste
 pairing code". The child pulls the signed bundle, verifies it against the paired
 key, and shows the approved videos.
 
-## Known limitation (until parent session persistence lands)
+## Reloading the parent
 
-The parent app currently creates a fresh family + signing key on every page
-load. Do the approve + pair + child-pull in **one** parent session; reloading
-the parent invalidates the child's pairing. Persisting the parent's family and
-key across reloads is the next step to make this durable.
+The parent persists its family, owner token, and signing key in `localStorage`,
+so a reload keeps curating for the devices already paired to it - approve, pair,
+and pull no longer have to happen in one sitting.
+
+Two things follow from that:
+
+- **The Sync Core must outlive the parent's reload.** If you restart the server
+  (its default store is in-memory), the family the parent saved no longer
+  exists, so the parent discards the identity and starts a fresh family. The
+  child then needs re-pairing. Run the server with the sqlite store to avoid
+  that.
+- **Demo mode never persists.** With no `VITE_SYNC_ENDPOINT`, the parent embeds
+  its own in-memory Sync Core, which is new on every load - so every load starts
+  a new family by design.
+
+To deliberately start over, clear the `tpa-curator-state` key in the browser's
+local storage.
+
+## Security note
+
+That stored key can sign whitelists for the family, and `localStorage` is
+readable by any script on the origin. The parent dashboard ships no third-party
+scripts, which is what makes this acceptable today; moving the key into
+IndexedDB as a non-extractable `CryptoKey` is the planned hardening (it is a
+change to `apps/parent-web/src/lib/curatorStateStore.ts` alone). No client-side
+storage is safe against someone with access to the unlocked parent device.

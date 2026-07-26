@@ -8,14 +8,10 @@
  * default-deny, curate propagation, revoke, distrust, and unpaired rejection.
  */
 import { describe, expect, test } from 'bun:test';
-import { createSyncClient, type FetchLike } from '@the-parent-app/api-client';
-import { createCuratorSession } from '@the-parent-app/parent-web/session';
-import { createChildSession } from '@the-parent-app/child/session';
-import { createApp } from '@the-parent-app/sync-core/app';
-import { createMemoryStore } from '@the-parent-app/sync-core/memoryStore';
 import { exportVerifyKey, generateSigningKeyPair } from '@the-parent-app/core/bundle';
 import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
 import { isEntryAllowed } from '@the-parent-app/core/whitelist';
+import { createHarness } from './harness';
 
 const channel: WhitelistEntry = {
   kind: 'youtube',
@@ -26,16 +22,12 @@ const channel: WhitelistEntry = {
   addedBy: 'parent',
 };
 
-// One paired parent + child wired to a fresh in-memory backend.
 async function pairedLoop() {
-  const app = createApp({ store: createMemoryStore(), syncEndpoint: 'https://sync.test' });
-  const fetch: FetchLike = (input, init) => Promise.resolve(app.request(input, init));
-  const client = createSyncClient({ baseUrl: '', fetch });
-
-  const parent = await createCuratorSession({ client, now: () => 1 });
+  const harness = createHarness();
+  const parent = await harness.parent();
   const pairing = await parent.pair();
-  const child = await createChildSession({ client, pairing });
-  return { client, parent, pairing, child };
+  const child = await harness.child(pairing);
+  return { harness, parent, pairing, child };
 }
 
 describe('integration: parent -> child loop', () => {
@@ -66,26 +58,22 @@ describe('integration: parent -> child loop', () => {
   });
 
   test('distrust: a bundle signed by another key does not verify (default-deny)', async () => {
-    const { client, parent, pairing } = await pairedLoop();
+    const { harness, parent, pairing } = await pairedLoop();
     await parent.add(channel);
 
     const { publicKey } = await generateSigningKeyPair();
-    const wrongKey = await exportVerifyKey(publicKey);
-    const impostorChild = await createChildSession({
-      client,
-      pairing: { ...pairing, publicKey: wrongKey },
+    const impostorChild = await harness.child({
+      ...pairing,
+      publicKey: await exportVerifyKey(publicKey),
     });
     expect(await impostorChild.sync()).toBeNull();
   });
 
   test('unpaired: a bogus device token is rejected, never served the whitelist', async () => {
-    const { client, parent, pairing } = await pairedLoop();
+    const { harness, parent, pairing } = await pairedLoop();
     await parent.add(channel);
 
-    const unpaired = await createChildSession({
-      client,
-      pairing: { ...pairing, deviceToken: 'not-a-valid-token' },
-    });
+    const unpaired = await harness.child({ ...pairing, deviceToken: 'not-a-valid-token' });
     await expect(unpaired.sync()).rejects.toThrow();
   });
 });
