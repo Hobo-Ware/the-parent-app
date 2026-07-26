@@ -10,6 +10,7 @@
   } from '@the-parent-app/youtube-curator/discover';
   import { suggest } from '@the-parent-app/suggestions/suggest';
   import { createCuratorSession, type CuratorSession } from './lib/session';
+  import { createCuratorStateStore } from './lib/curatorStateStore';
   import { createDemoClient } from './lib/demoClient';
   import TopBar from './components/TopBar.svelte';
   import Sidebar from './components/Sidebar.svelte';
@@ -55,7 +56,10 @@
 
   onMount(async () => {
     try {
-      session = await createCuratorSession({ client: createDemoClient() });
+      session = await createCuratorSession({
+        client: createDemoClient(),
+        store: createCuratorStateStore(),
+      });
       entries = session.entries();
       pool = await discoverSuggestions();
       await refreshSuggestions();
