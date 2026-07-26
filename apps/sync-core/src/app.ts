@@ -55,6 +55,16 @@ export function createApp({ store, syncEndpoint }: AppConfig): Hono {
     return c.json({ familyId: family.id, ownerToken: family.ownerToken }, 201);
   });
 
+  // Confirm a family still exists (owner only), so a restored curator session can
+  // tell a persisted identity from a stale one instead of pushing into the void.
+  app.get('/families/:id', async (c) => {
+    const familyId = c.req.param('id');
+    const auth = await requireOwner(familyId, c.req.header('Authorization'));
+    if ('error' in auth) return c.json({ error: auth.error }, auth.status);
+
+    return c.json({ familyId });
+  });
+
   // Pair a child device (owner only). Returns the payload a parent encodes as QR.
   app.post('/families/:id/devices', async (c) => {
     const familyId = c.req.param('id');
