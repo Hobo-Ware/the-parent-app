@@ -1,0 +1,18 @@
+{
+  "name": "@the-parent-app/integration-tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@the-parent-app/api-client": "workspace:*",
+    "@the-parent-app/child": "workspace:*",
+    "@the-parent-app/core": "workspace:*",
+    "@the-parent-app/parent-web": "workspace:*",
+    "@the-parent-app/sync-core": "workspace:*"
+  }
+}

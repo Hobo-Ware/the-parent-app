@@ -5,12 +5,12 @@ you finish a meaningful unit of work, add a dated line to the Changelog and tick
 the relevant status. The authoritative plan is `docs/MASTER-PLAN.md`; this is the
 "where are we" companion.
 
-_Last updated: 2026-07-19. All work is local; nothing pushed to a remote yet._
+_Last updated: 2026-07-25. Code lives in the private repo `Hobo-Ware/the-parent-app`._
 
 ## Snapshot
 
-- **Pipeline:** `bun run check` green (44 turbo tasks). **55 tests** across the
-  headless packages/apps.
+- **Pipeline:** `bun run check` green (47 turbo tasks). **60 tests** across the
+  headless packages/apps, incl. a full parent -> child loop integration suite.
 - **Toolchain:** Bun (pm + runtime + `bun test`) + Turborepo. Web = Vite + Svelte
   5. Mobile = Expo / React Native. Backend = Hono.
 - **Verified live:** parent-web in the browser; child-mobile on an Android
@@ -51,6 +51,7 @@ _Last updated: 2026-07-19. All work is local; nothing pushed to a remote yet._
 | `apps/parent-web` | curator dashboard, YouTube-style, themed | 7 |
 | `apps/child` | child consumer brain (pair -> pull -> verify) | 3 |
 | `apps/child-mobile` | Expo locked player (on-device; CI tasks are no-ops) | on-device |
+| `tests/` | headless parent -> child loop integration (in-process Sync Core) | 5 |
 
 ## Key resolved decisions
 
@@ -72,11 +73,20 @@ package-exports + a few explicit Expo deps - documented in
    Needed for the parent -> child loop to be durable (see `docs/local-loop.md`
    limitation).
 2. On-device verify of the child pairing loop (`docs/local-loop.md`); polish.
+   The loop *logic* now has headless coverage (`tests/`), so this is UI/device
+   confidence, not contract correctness.
 3. Android-TV pass for the child (the `Google_TV_1080p` AVD).
-4. Push to GitHub when the user is ready (currently held local).
+4. ✅ Pushed to the private repo `Hobo-Ware/the-parent-app` (2026-07-25).
 
 ## Changelog
 
+- **2026-07-25** - pushed to the private repo `Hobo-Ware/the-parent-app`; added
+  a headless parent -> child loop integration suite (new `tests/` workspace)
+  that drives the real curator + child brains against an in-process Sync Core,
+  asserting default-deny, curate, revoke, distrust (wrong key), and
+  unpaired-rejection. Exposed `createCuratorSession` via a `parent-web/session`
+  export so a neutral test can wire both brains without touching a consumer
+  boundary.
 - **2026-07-19** - child-mobile pairing: QR-scan + paste pair screen, persisted
   pairing, feed driven by `createChildSession().sync()` (verified pull) with a
   demo fallback. Enablers for the real loop: sync-core CORS, parent-web

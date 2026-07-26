@@ -135,6 +135,17 @@
         "@the-parent-app/core": "workspace:*",
       },
     },
+    "tests": {
+      "name": "@the-parent-app/integration-tests",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@the-parent-app/api-client": "workspace:*",
+        "@the-parent-app/child": "workspace:*",
+        "@the-parent-app/core": "workspace:*",
+        "@the-parent-app/parent-web": "workspace:*",
+        "@the-parent-app/sync-core": "workspace:*",
+      },
+    },
   },
   "packages": {
     "@0no-co/graphql.web": ["@0no-co/graphql.web@1.3.2", "", { "peerDependencies": { "graphql": "^14.0.0 || ^15.0.0 || ^16.0.0" }, "optionalPeers": ["graphql"] }, "sha512-Q1+pRlLhE31GOY/2c9BAEnFTNxO7Awtc6fhhEDlxyCBQ2N0IhD32cPVvPChrK9mwBNSgRdW/sF1kd2e0ojHj1Q=="],
@@ -722,6 +733,8 @@
     "@the-parent-app/config": ["@the-parent-app/config@workspace:packages/config"],
 
     "@the-parent-app/core": ["@the-parent-app/core@workspace:packages/core"],
+
+    "@the-parent-app/integration-tests": ["@the-parent-app/integration-tests@workspace:tests"],
 
     "@the-parent-app/parent-web": ["@the-parent-app/parent-web@workspace:apps/parent-web"],
 
