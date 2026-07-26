@@ -31,3 +31,12 @@ a browser extension, and a backend.
   than contended single fields.
 - **No side effects here.** Network, storage, and transport live in adapters
   outside the core. The core takes data in and returns data out.
+- **Persisted state: schema + port here, adapter outside.** For anything that
+  outlives a process, the core owns a **versioned** schema, a `parse*` helper
+  that returns null instead of throwing, and the storage interface
+  (`load`/`save`). The platform implementation (localStorage, IndexedDB,
+  `AsyncStorage`, a file) lives in the app and is injected. Rationale: stored
+  blobs are untrusted input and a stale version must degrade to "absent" rather
+  than half-restore. Anti-pattern: reading storage directly from a screen, or
+  trusting a stored blob because *we* wrote it. Reference: `curatorState.ts`
+  with `apps/parent-web/src/lib/curatorStateStore.ts`.

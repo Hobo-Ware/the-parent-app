@@ -104,6 +104,24 @@ export async function importVerifyKey(encodedKey: string): Promise<CryptoKey> {
   ]);
 }
 
+/**
+ * Export the private (signing) key so a curator can persist its family identity
+ * across restarts. WebCrypto has no `raw` format for private keys, hence pkcs8.
+ * Whatever stores this holds the power to sign whitelists for the family - see
+ * .agents/rules/safety-compliance.md before choosing where it lands.
+ */
+export async function exportSigningKey(privateKey: CryptoKey): Promise<string> {
+  const pkcs8 = await crypto.subtle.exportKey('pkcs8', privateKey);
+  return toBase64Url(new Uint8Array(pkcs8));
+}
+
+/** Re-import a persisted private (signing) key. */
+export async function importSigningKey(encodedKey: string): Promise<CryptoKey> {
+  return crypto.subtle.importKey('pkcs8', fromBase64Url(encodedKey), { name: 'Ed25519' }, true, [
+    'sign',
+  ]);
+}
+
 function canonicalize(value: unknown): string {
   if (Array.isArray(value)) {
     return `[${value.map(canonicalize).join(',')}]`;
