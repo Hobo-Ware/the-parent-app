@@ -122,4 +122,21 @@ describe('sync-core: access control', () => {
     const a = app();
     expect((await a.request('/families/nope/bundle')).status).toBe(404);
   });
+
+  test('an owner can confirm its family exists; others cannot', async () => {
+    const a = app();
+    const { familyId, ownerToken } = await createFamily(a);
+
+    const ok = await a.request(`/families/${familyId}`, { headers: ownerHeaders(ownerToken) });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ familyId });
+
+    const wrongToken = await a.request(`/families/${familyId}`, {
+      headers: ownerHeaders('not-the-owner'),
+    });
+    expect(wrongToken.status).toBe(401);
+
+    expect((await a.request(`/families/${familyId}`)).status).toBe(401);
+    expect((await a.request('/families/nope')).status).toBe(404);
+  });
 });

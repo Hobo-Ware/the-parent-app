@@ -46,6 +46,28 @@ describe('api-client: createSyncClient', () => {
     expect(await client.pullBundle({ familyId: 'f', deviceToken: 'd' })).toBeNull();
   });
 
+  test('familyExists reports a live family, and a gone one without throwing', async () => {
+    const live = createSyncClient({
+      baseUrl: 'https://sync.test',
+      fetch: stub(() => Response.json({ familyId: 'f' })).fetch,
+    });
+    expect(await live.familyExists({ familyId: 'f', ownerToken: 'o' })).toBe(true);
+
+    for (const status of [401, 404]) {
+      const gone = createSyncClient({
+        baseUrl: 'https://sync.test',
+        fetch: stub(() => new Response(null, { status })).fetch,
+      });
+      expect(await gone.familyExists({ familyId: 'f', ownerToken: 'o' })).toBe(false);
+    }
+  });
+
+  test('familyExists throws on an outage, so it is never read as a lost family', async () => {
+    const { fetch } = stub(() => new Response(null, { status: 503 }));
+    const client = createSyncClient({ baseUrl: 'https://sync.test', fetch });
+    expect(client.familyExists({ familyId: 'f', ownerToken: 'o' })).rejects.toThrow('503');
+  });
+
   test('a non-OK response throws', async () => {
     const { fetch } = stub(() => new Response('nope', { status: 403 }));
     const client = createSyncClient({ baseUrl: 'https://sync.test', fetch });

@@ -23,6 +23,8 @@ export interface SyncClientConfig {
 
 export interface SyncClient {
   createFamily(): Promise<CreateFamilyResponse>;
+  /** Whether the server still knows this family and accepts the owner token. */
+  familyExists(input: { familyId: string; ownerToken: string }): Promise<boolean>;
   pairDevice(input: { familyId: string; ownerToken: string }): Promise<PairResponse>;
   revokeDevice(input: { familyId: string; ownerToken: string; token: string }): Promise<void>;
   pushBundle(input: {
@@ -50,6 +52,20 @@ export function createSyncClient({ baseUrl, fetch }: SyncClientConfig): SyncClie
     async createFamily() {
       const res = await request('/families', { method: 'POST' });
       return CreateFamilyResponseSchema.parse(await res.json());
+    },
+
+    /**
+     * Only a missing family (404) or a rejected owner token (401) count as "gone".
+     * Any other status throws, so an outage is never mistaken for a lost family -
+     * the caller would otherwise abandon a still-valid identity.
+     */
+    async familyExists({ familyId, ownerToken }) {
+      const res = await fetchImpl(`${baseUrl}/families/${familyId}`, {
+        headers: bearer(ownerToken),
+      });
+      if (res.ok) return true;
+      if (res.status === 401 || res.status === 404) return false;
+      throw new Error(`sync request failed: GET /families/${familyId} -> ${res.status}`);
     },
 
     async pairDevice({ familyId, ownerToken }) {
