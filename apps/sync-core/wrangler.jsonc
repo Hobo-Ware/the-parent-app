@@ -6,9 +6,10 @@
   "account_id": "e0a868a848871902edb69a5122dbb36f",
   "observability": { "enabled": true },
   "vars": {
-    // Overwritten with the worker's own public URL after the first deploy; it
-    // travels in the pairing payload, so the child pulls from this origin.
-    "SYNC_ENDPOINT": "https://the-parent-app-sync.workers.dev"
+    // The worker's own public URL. It travels in the pairing payload, so a child
+    // device pulls from here - if it is wrong, pairing fails on the phone with no
+    // visible cause. Verify it after any rename or route change.
+    "SYNC_ENDPOINT": "https://the-parent-app-sync.hoboware.workers.dev"
   },
   "d1_databases": [
     {
