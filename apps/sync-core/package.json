@@ -13,7 +13,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "bun test",
-    "dev": "bun run --hot src/index.ts"
+    "dev": "bun run --hot src/index.ts",
+    "deploy": "wrangler deploy",
+    "migrate:remote": "wrangler d1 migrations apply the-parent-app --remote",
+    "tail": "wrangler tail"
   },
   "dependencies": {
     "@the-parent-app/core": "workspace:*",
@@ -21,6 +24,7 @@
     "hono": "^4.6.13"
   },
   "devDependencies": {
-    "@the-parent-app/api-client": "workspace:*"
+    "@the-parent-app/api-client": "workspace:*",
+    "wrangler": "^4.42.0"
   }
 }

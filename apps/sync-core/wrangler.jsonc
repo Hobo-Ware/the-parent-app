@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "the-parent-app-sync",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-07-01",
+  "account_id": "e0a868a848871902edb69a5122dbb36f",
+  "observability": { "enabled": true },
+  "vars": {
+    // Overwritten with the worker's own public URL after the first deploy; it
+    // travels in the pairing payload, so the child pulls from this origin.
+    "SYNC_ENDPOINT": "https://the-parent-app-sync.workers.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "the-parent-app",
+      "database_id": "1193d0cd-37ad-4eb5-afc9-60ffc4bfa559"
+    }
+  ]
+}
