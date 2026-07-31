@@ -91,7 +91,8 @@ export default function App() {
   }
 
   if (status === 'pairing') {
-    return <PairScreen onPaired={onPaired} onDemo={onDemo} />;
+    // The demo feed is unapproved content, so it exists in development only.
+    return <PairScreen onPaired={onPaired} onDemo={__DEV__ ? onDemo : undefined} />;
   }
 
   if (playing && playing.kind === 'youtube') {

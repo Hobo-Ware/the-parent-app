@@ -4,7 +4,10 @@
  * verify); this just seeds a few approved videos for UI work. Reuses the shared
  * core (Principle 6) to prove it runs unchanged on React Native.
  *
- * The video ids are placeholders - swap in real approved content.
+ * WARNING: these are real, playable YouTube ids and the titles do not describe
+ * them. Nothing here was approved by a parent, so this must never be reachable
+ * from a release build - App.tsx gates the entry point on __DEV__. Do not wire it
+ * into a fallback path (product-principles.md §1).
  */
 import { type WhitelistEntry } from '@the-parent-app/core/entry';
 import { fromEntries, type Whitelist } from '@the-parent-app/core/whitelist';

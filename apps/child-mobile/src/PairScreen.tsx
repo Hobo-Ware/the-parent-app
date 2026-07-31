@@ -1,7 +1,12 @@
 /**
  * Pair screen: the child scans the QR from the parent app (or pastes the code)
  * to receive the pairing payload. Read-only pairing - no account, no login for
- * the child. A demo entry lets you preview the locked feed without a server.
+ * the child.
+ *
+ * `onDemo` is a development affordance only. Omitting it removes the entry point
+ * entirely, which is what a release build does: a demo feed is content no parent
+ * approved, and product-principles.md §1 forbids any path that makes unapproved
+ * content reachable - including "just for a preview".
  */
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -14,7 +19,7 @@ export function PairScreen({
   onDemo,
 }: {
   onPaired: (pairing: PairingPayload) => void;
-  onDemo: () => void;
+  onDemo?: () => void;
 }) {
   const [permission, requestPermission] = useCameraPermissions();
   const [code, setCode] = useState('');
@@ -72,9 +77,11 @@ export function PairScreen({
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <Pressable style={styles.demo} onPress={onDemo}>
-        <Text style={styles.demoText}>Preview demo feed</Text>
-      </Pressable>
+      {onDemo ? (
+        <Pressable style={styles.demo} onPress={onDemo}>
+          <Text style={styles.demoText}>Preview demo feed</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
