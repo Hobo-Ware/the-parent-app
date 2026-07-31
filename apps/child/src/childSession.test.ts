@@ -13,13 +13,15 @@ import { createChildSession } from './childSession';
 
 const meta = { title: 'Approved', addedAtMs: 1, addedBy: 'parent' };
 const channel: WhitelistEntry = { kind: 'youtube', target: 'channel', refId: 'abc', ...meta };
+const video: WhitelistEntry = { kind: 'youtube', target: 'video', refId: 'vid-1', ...meta };
+const playlist: WhitelistEntry = { kind: 'youtube', target: 'playlist', refId: 'pl-1', ...meta };
 const site: WhitelistEntry = { kind: 'website', urlPattern: 'https://x.com/*', ...meta };
 
 async function signedFor(privateKey: CryptoKey) {
   const bundle = buildBundle({
     familyId: 'fam-1',
     issuedAtMs: 1,
-    whitelist: fromEntries([channel, site]),
+    whitelist: fromEntries([channel, video, playlist, site]),
   });
   return signBundle(bundle, privateKey);
 }
@@ -37,7 +39,7 @@ const clientReturning = (signed: unknown): SyncClient =>
   ({ pullBundle: async () => signed }) as unknown as SyncClient;
 
 describe('child: childSession', () => {
-  test('pulls, verifies, and exposes only approved YouTube items', async () => {
+  test('pulls, verifies, and plays only approved YouTube videos', async () => {
     const { privateKey, publicKey } = await generateSigningKeyPair();
     const session = await createChildSession({
       client: clientReturning(await signedFor(privateKey)),
@@ -48,9 +50,9 @@ describe('child: childSession', () => {
     if (!whitelist) throw new Error('expected a verified whitelist');
     expect(isEntryAllowed(whitelist, channel)).toBe(true);
 
-    const videos = session.approvedVideos(whitelist);
-    expect(videos).toHaveLength(1);
-    expect(videos[0]?.kind).toBe('youtube');
+    // Containers stay out of the feed: the player takes a video id, so a channel
+    // or playlist id would render a tile that cannot play.
+    expect(session.approvedVideos(whitelist).map((entry) => entry.refId)).toEqual(['vid-1']);
   });
 
   test('a bundle signed by a different key is rejected (locked, nothing to play)', async () => {

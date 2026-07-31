@@ -13,9 +13,9 @@ import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
 import { isEntryAllowed } from '@the-parent-app/core/whitelist';
 import { createHarness } from './harness';
 
-const channel: WhitelistEntry = {
+const video: WhitelistEntry = {
   kind: 'youtube',
-  target: 'channel',
+  target: 'video',
   refId: 'abc',
   title: 'Approved',
   addedAtMs: 1,
@@ -38,28 +38,28 @@ describe('integration: parent -> child loop', () => {
 
   test('curate: an approved entry reaches the child on next sync', async () => {
     const { parent, child } = await pairedLoop();
-    await parent.add(channel);
+    await parent.add(video);
 
     const whitelist = await child.sync();
     if (!whitelist) throw new Error('expected a verified whitelist');
     expect(child.approvedVideos(whitelist)).toHaveLength(1);
-    expect(isEntryAllowed(whitelist, channel)).toBe(true);
+    expect(isEntryAllowed(whitelist, video)).toBe(true);
   });
 
   test('revoke: removing an entry drops it from the child', async () => {
     const { parent, child } = await pairedLoop();
-    await parent.add(channel);
-    await parent.remove(entryId(channel));
+    await parent.add(video);
+    await parent.remove(entryId(video));
 
     const whitelist = await child.sync();
     if (!whitelist) throw new Error('expected a verified (empty) whitelist');
     expect(child.approvedVideos(whitelist)).toHaveLength(0);
-    expect(isEntryAllowed(whitelist, channel)).toBe(false);
+    expect(isEntryAllowed(whitelist, video)).toBe(false);
   });
 
   test('distrust: a bundle signed by another key does not verify (default-deny)', async () => {
     const { harness, parent, pairing } = await pairedLoop();
-    await parent.add(channel);
+    await parent.add(video);
 
     const { publicKey } = await generateSigningKeyPair();
     const impostorChild = await harness.child({
@@ -71,7 +71,7 @@ describe('integration: parent -> child loop', () => {
 
   test('unpaired: a bogus device token is rejected, never served the whitelist', async () => {
     const { harness, parent, pairing } = await pairedLoop();
-    await parent.add(channel);
+    await parent.add(video);
 
     const unpaired = await harness.child({ ...pairing, deviceToken: 'not-a-valid-token' });
     await expect(unpaired.sync()).rejects.toThrow();

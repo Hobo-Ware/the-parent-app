@@ -11,14 +11,14 @@ import { type WhitelistEntry } from '@the-parent-app/core/entry';
 import { createHarness } from './harness';
 
 const meta = { addedAtMs: 1, addedBy: 'parent' };
-const channel: WhitelistEntry = {
+const before: WhitelistEntry = {
   kind: 'youtube',
-  target: 'channel',
+  target: 'video',
   refId: 'abc',
   title: 'Approved before the restart',
   ...meta,
 };
-const video: WhitelistEntry = {
+const after: WhitelistEntry = {
   kind: 'youtube',
   target: 'video',
   refId: 'xyz',
@@ -31,7 +31,7 @@ describe('integration: parent restart', () => {
     const harness = createHarness();
     const parent = await harness.parent();
     const pairing = await parent.pair();
-    await parent.add(channel);
+    await parent.add(before);
 
     const restarted = await harness.parent();
     expect(restarted.familyId).toBe(parent.familyId);
@@ -45,19 +45,19 @@ describe('integration: parent restart', () => {
     const pairing = await parent.pair();
     const child = await harness.child(pairing);
 
-    await parent.add(channel);
-    const before = await child.sync();
-    if (!before) throw new Error('expected the child to verify before the restart');
-    expect(child.approvedVideos(before)).toHaveLength(1);
+    await parent.add(before);
+    const firstSync = await child.sync();
+    if (!firstSync) throw new Error('expected the child to verify before the restart');
+    expect(child.approvedVideos(firstSync)).toHaveLength(1);
 
     const restarted = await harness.parent();
-    await restarted.add(video);
+    await restarted.add(after);
 
     // Same family (the device token still resolves) and same signing key (the
     // bundle still verifies against the key the child was paired with).
-    const after = await child.sync();
-    if (!after) throw new Error('the pairing did not survive the parent restart');
-    expect(child.approvedVideos(after)).toHaveLength(2);
+    const secondSync = await child.sync();
+    if (!secondSync) throw new Error('the pairing did not survive the parent restart');
+    expect(child.approvedVideos(secondSync)).toHaveLength(2);
   });
 
   test('without a store, a restart strands the child on a stale whitelist', async () => {
@@ -65,12 +65,12 @@ describe('integration: parent restart', () => {
     const parent = await harness.ephemeralParent();
     const pairing = await parent.pair();
     const child = await harness.child(pairing);
-    await parent.add(channel);
+    await parent.add(before);
 
     // A fresh family and signing key, exactly what a page reload used to do.
     const reloaded = await harness.ephemeralParent();
     expect(reloaded.familyId).not.toBe(parent.familyId);
-    await reloaded.add(video);
+    await reloaded.add(after);
 
     const stale = await child.sync();
     if (!stale) throw new Error('expected the child to still verify its old bundle');
