@@ -11,7 +11,10 @@ import { createMemoryStore } from '@the-parent-app/sync-core/memoryStore';
 export function createDemoClient(): SyncClient {
   const endpoint = import.meta.env.VITE_SYNC_ENDPOINT;
   if (endpoint) {
-    return createSyncClient({ baseUrl: endpoint });
+    return createSyncClient({
+      baseUrl: endpoint,
+      signupSecret: import.meta.env.VITE_SIGNUP_SECRET,
+    });
   }
   const app = createApp({ store: createMemoryStore(), syncEndpoint: 'https://demo.local' });
   return createSyncClient({ baseUrl: '', fetch: async (input, init) => app.request(input, init) });

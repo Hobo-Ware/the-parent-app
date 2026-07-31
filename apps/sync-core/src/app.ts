@@ -13,6 +13,12 @@ import { type Device, type Family, type FamilyStore } from './store';
 export interface AppConfig {
   readonly store: FamilyStore;
   readonly syncEndpoint: string;
+  /**
+   * Gates family creation on a public deployment - without it, anyone who finds
+   * the URL can create rows against the account's quota. Left unset for local and
+   * self-host runs, where the network is the boundary.
+   */
+  readonly signupSecret?: string;
 }
 
 function bearer(authHeader: string | undefined): string | null {
@@ -21,7 +27,7 @@ function bearer(authHeader: string | undefined): string | null {
   return scheme === 'Bearer' && token ? token : null;
 }
 
-export function createApp({ store, syncEndpoint }: AppConfig): Hono {
+export function createApp({ store, syncEndpoint, signupSecret }: AppConfig): Hono {
   const app = new Hono();
 
   // Allow the browser parent app (a different origin) to call the API.
@@ -50,6 +56,10 @@ export function createApp({ store, syncEndpoint }: AppConfig): Hono {
 
   // Create a family. Returns the owner token used to authorize curation.
   app.post('/families', async (c) => {
+    if (signupSecret && bearer(c.req.header('Authorization')) !== signupSecret) {
+      return c.json({ error: 'family creation is restricted' }, 401);
+    }
+
     const family: Family = { id: crypto.randomUUID(), ownerToken: generateDeviceToken() };
     await store.createFamily(family);
     return c.json({ familyId: family.id, ownerToken: family.ownerToken }, 201);
