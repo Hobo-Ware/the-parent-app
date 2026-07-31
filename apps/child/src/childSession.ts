@@ -16,7 +16,13 @@ import { type SyncClient } from '@the-parent-app/api-client';
 export interface ChildSession {
   /** Pull + verify the latest whitelist, or null if absent/untrusted. */
   sync(): Promise<Whitelist | null>;
-  /** The approved YouTube items to show in the grid. */
+  /**
+   * The playable items to show in the grid: approved YouTube *videos* only.
+   * A channel or playlist entry is a container, and a consumer never expands one
+   * (.agents/rules/domain-core.md) - expansion happens at curate time and lands
+   * in the whitelist as videos. Until it does, a container has nothing playable
+   * behind it, and feeding its id to the player would render a dead tile.
+   */
   approvedVideos(whitelist: Whitelist): readonly WhitelistEntry[];
 }
 
@@ -39,7 +45,9 @@ export async function createChildSession({
       return verifyBundle(signed, verifyKey);
     },
     approvedVideos(whitelist) {
-      return listEntries(whitelist).filter((entry) => entry.kind === 'youtube');
+      return listEntries(whitelist).filter(
+        (entry) => entry.kind === 'youtube' && entry.target === 'video',
+      );
     },
   };
 }
