@@ -123,6 +123,26 @@ describe('sync-core: access control', () => {
     expect((await a.request('/families/nope/bundle')).status).toBe(404);
   });
 
+  test('a signup secret gates family creation without touching the rest', async () => {
+    const guarded = createApp({ store: createMemoryStore(), syncEndpoint, signupSecret: 'shh' });
+
+    expect((await guarded.request('/families', { method: 'POST' })).status).toBe(401);
+    expect(
+      (
+        await guarded.request('/families', {
+          method: 'POST',
+          headers: ownerHeaders('wrong'),
+        })
+      ).status,
+    ).toBe(401);
+
+    const allowed = await guarded.request('/families', {
+      method: 'POST',
+      headers: ownerHeaders('shh'),
+    });
+    expect(allowed.status).toBe(201);
+  });
+
   test('an owner can confirm its family exists; others cannot', async () => {
     const a = app();
     const { familyId, ownerToken } = await createFamily(a);

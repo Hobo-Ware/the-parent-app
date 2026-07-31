@@ -19,6 +19,8 @@ export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 export interface SyncClientConfig {
   readonly baseUrl: string;
   readonly fetch?: FetchLike;
+  /** Required only when the deployment gates family creation. */
+  readonly signupSecret?: string;
 }
 
 export interface SyncClient {
@@ -37,7 +39,7 @@ export interface SyncClient {
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
-export function createSyncClient({ baseUrl, fetch }: SyncClientConfig): SyncClient {
+export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientConfig): SyncClient {
   const fetchImpl: FetchLike = fetch ?? ((input, init) => globalThis.fetch(input, init));
 
   async function request(path: string, init?: RequestInit): Promise<Response> {
@@ -50,7 +52,10 @@ export function createSyncClient({ baseUrl, fetch }: SyncClientConfig): SyncClie
 
   return {
     async createFamily() {
-      const res = await request('/families', { method: 'POST' });
+      const res = await request('/families', {
+        method: 'POST',
+        headers: signupSecret ? bearer(signupSecret) : undefined,
+      });
       return CreateFamilyResponseSchema.parse(await res.json());
     },
 
