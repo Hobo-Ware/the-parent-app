@@ -16,6 +16,7 @@ is structural: collect almost nothing.
 | --- | --- | --- | --- |
 | Whitelist entries | Core function | While the family uses the product | No third parties |
 | Device pairing token | Authorize a child device | Until revoked / rotated | No third parties |
+| Access requests (what the child asked to watch or subscribe to: YouTube id, title, channel name, thumbnail URL, status, timestamps, asking device) | Let the parent approve or deny | 30 days from creation, then deleted on the next list call | No third parties |
 | Health telemetry (anonymous) | Sync/playback reliability | Short, aggregate | No third parties |
 
 ## Principles applied
@@ -24,6 +25,20 @@ is structural: collect almost nothing.
 - No biometrics, no government identifiers, no behavioral profiling of a child.
 - Separate parental consent before any third-party sharing; no indefinite
   retention; written retention policy.
+
+## Access requests
+
+A child can search YouTube and ask for a result; the ask is stored on the sync
+server so the parent can decide on it. Its status is informational only: a
+request never grants playback, only an entry in the parent-signed bundle does.
+Only what the parent needs to recognise the item is kept (no search queries, no
+viewing history), and every request older than 30 days is deleted lazily on
+each list call, whatever its status. At most 50 pending requests per family are
+accepted, which bounds both storage and nagging.
+
+When a parent pastes a YouTube link, the sync server fetches the public oEmbed
+or channel page from youtube.com to show a preview. Only the pasted link is
+sent; nothing about the family or the child.
 
 ## Open items (TODO)
 
