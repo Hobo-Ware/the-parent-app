@@ -21,6 +21,7 @@
   "dependencies": {
     "@the-parent-app/core": "workspace:*",
     "@the-parent-app/sync-protocol": "workspace:*",
+    "@the-parent-app/youtube-curator": "workspace:*",
     "hono": "^4.6.13"
   },
   "devDependencies": {
