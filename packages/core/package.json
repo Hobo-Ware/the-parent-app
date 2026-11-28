@@ -9,7 +9,8 @@
     "./bundle": "./src/bundle.ts",
     "./pairing": "./src/pairing.ts",
     "./curatorState": "./src/curatorState.ts",
-    "./crdt": "./src/crdt.ts"
+    "./crdt": "./src/crdt.ts",
+    "./youtubeRef": "./src/youtubeRef.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
