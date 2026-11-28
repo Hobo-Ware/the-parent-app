@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./discover": "./src/discover.ts"
+    "./discover": "./src/discover.ts",
+    "./extractChannelPage": "./src/extractChannelPage.ts",
+    "./parseOEmbed": "./src/parseOEmbed.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -13,6 +15,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@the-parent-app/core": "workspace:*"
+    "@the-parent-app/core": "workspace:*",
+    "zod": "^3.23.8"
   }
 }
