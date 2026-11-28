@@ -7,8 +7,16 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { generateDeviceToken, createDeviceGrant } from '@the-parent-app/core/pairing';
-import { PushBundleRequestSchema } from '@the-parent-app/sync-protocol/messages';
+import {
+  CreateAccessRequestSchema,
+  DecideAccessRequestSchema,
+  PushBundleRequestSchema,
+  type AccessRequest,
+} from '@the-parent-app/sync-protocol/messages';
 import { type Device, type Family, type FamilyStore } from './store';
+
+const MAX_PENDING_REQUESTS = 50;
+const REQUEST_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface AppConfig {
   readonly store: FamilyStore;
@@ -19,6 +27,7 @@ export interface AppConfig {
    * self-host runs, where the network is the boundary.
    */
   readonly signupSecret?: string;
+  readonly now?: () => number;
 }
 
 function bearer(authHeader: string | undefined): string | null {
@@ -27,11 +36,16 @@ function bearer(authHeader: string | undefined): string | null {
   return scheme === 'Bearer' && token ? token : null;
 }
 
-export function createApp({ store, syncEndpoint, signupSecret }: AppConfig): Hono {
+export function createApp({
+  store,
+  syncEndpoint,
+  signupSecret,
+  now = () => Date.now(),
+}: AppConfig): Hono {
   const app = new Hono();
 
   // Allow the browser parent app (a different origin) to call the API.
-  app.use('*', cors());
+  app.use('*', cors({ origin: '*', allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }));
 
   async function requireOwner(familyId: string, authHeader: string | undefined) {
     const family = await store.getFamily(familyId);
@@ -120,6 +134,95 @@ export function createApp({ store, syncEndpoint, signupSecret }: AppConfig): Hon
 
     const signedBundle = await store.getBundle(familyId);
     return c.json({ signedBundle });
+  });
+
+  // The same signed bundle for the owner, so a newly linked parent browser can
+  // restore the whitelist without holding a device token.
+  app.get('/families/:id/bundle/owner', async (c) => {
+    const familyId = c.req.param('id');
+    const auth = await requireOwner(familyId, c.req.header('Authorization'));
+    if ('error' in auth) return c.json({ error: auth.error }, auth.status);
+
+    const signedBundle = await store.getBundle(familyId);
+    return c.json({ signedBundle });
+  });
+
+  const pruneExpiredRequests = () => store.pruneRequests(now() - REQUEST_RETENTION_MS);
+
+  // A paired device asks for something; the parent decides. Never grants playback.
+  app.post('/families/:id/requests', async (c) => {
+    const familyId = c.req.param('id');
+    const auth = await requireDevice(familyId, c.req.header('Authorization'));
+    if ('error' in auth) return c.json({ error: auth.error }, auth.status);
+
+    const parsed = CreateAccessRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: 'invalid request payload' }, 400);
+    const { target, refId } = parsed.data;
+
+    const existing = await store.findRequestByRef(familyId, target, refId);
+    if (existing) return c.json({ request: existing }, 200);
+
+    if ((await store.countPendingRequests(familyId)) >= MAX_PENDING_REQUESTS) {
+      return c.json({ error: 'too many pending requests' }, 429);
+    }
+
+    const request: AccessRequest = {
+      id: crypto.randomUUID(),
+      ...parsed.data,
+      status: 'pending',
+      createdAtMs: now(),
+    };
+    const stored = await store.createRequest({
+      familyId,
+      deviceToken: auth.device.token,
+      request,
+    });
+    return c.json({ request: stored.request }, stored.created ? 201 : 200);
+  });
+
+  app.get('/families/:id/my-requests', async (c) => {
+    const familyId = c.req.param('id');
+    const auth = await requireDevice(familyId, c.req.header('Authorization'));
+    if ('error' in auth) return c.json({ error: auth.error }, auth.status);
+
+    await pruneExpiredRequests();
+    return c.json({ requests: await store.listDeviceRequests(familyId, auth.device.token) });
+  });
+
+  app.get('/families/:id/requests', async (c) => {
+    const familyId = c.req.param('id');
+    const auth = await requireOwner(familyId, c.req.header('Authorization'));
+    if ('error' in auth) return c.json({ error: auth.error }, auth.status);
+
+    await pruneExpiredRequests();
+    return c.json({ requests: await store.listRequests(familyId) });
+  });
+
+  app.patch('/families/:id/requests/:requestId', async (c) => {
+    const familyId = c.req.param('id');
+    const auth = await requireOwner(familyId, c.req.header('Authorization'));
+    if ('error' in auth) return c.json({ error: auth.error }, auth.status);
+
+    const parsed = DecideAccessRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: 'invalid decision payload' }, 400);
+
+    const request = await store.decideRequest({
+      familyId,
+      id: c.req.param('requestId'),
+      status: parsed.data.status,
+      decidedAtMs: now(),
+    });
+    if (!request) return c.json({ error: 'request not found' }, 404);
+    return c.json({ request });
+  });
+
+  app.delete('/families/:id/requests/:requestId', async (c) => {
+    const familyId = c.req.param('id');
+    const auth = await requireOwner(familyId, c.req.header('Authorization'));
+    if ('error' in auth) return c.json({ error: auth.error }, auth.status);
+
+    await store.deleteRequest(familyId, c.req.param('requestId'));
+    return c.body(null, 204);
   });
 
   return app;
