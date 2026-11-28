@@ -13,6 +13,13 @@ import {
   SignedBundleSchema,
   type SignedBundleMessage,
 } from '@the-parent-app/sync-protocol/messages';
+import {
+  ACCESS_REQUEST_SQL,
+  insertParams,
+  toAccessRequest,
+  toAccessRequests,
+  type AccessRequestRow,
+} from './accessRequestSql';
 import { type Device, type Family, type FamilyStore } from './store';
 
 export type D1Value = string | number | null;
@@ -20,6 +27,7 @@ export type D1Value = string | number | null;
 export interface D1PreparedStatement {
   bind(...values: readonly D1Value[]): D1PreparedStatement;
   first<T>(): Promise<T | null>;
+  all<T>(): Promise<{ results: T[] }>;
   run(): Promise<unknown>;
 }
 
@@ -43,6 +51,11 @@ interface BundleRow {
 }
 
 export function createD1Store(db: D1Database): FamilyStore {
+  const requestRow = async (sql: string, ...params: D1Value[]) =>
+    toAccessRequest(await db.prepare(sql).bind(...params).first<AccessRequestRow>());
+  const requestRows = async (sql: string, ...params: D1Value[]) =>
+    toAccessRequests((await db.prepare(sql).bind(...params).all<AccessRequestRow>()).results);
+
   return {
     async createFamily(family: Family) {
       await db
@@ -96,6 +109,57 @@ export function createD1Store(db: D1Database): FamilyStore {
       if (!row) return null;
       const parsed = SignedBundleSchema.safeParse(JSON.parse(row.signed));
       return parsed.success ? parsed.data : null;
+    },
+
+    async createRequest(stored) {
+      await db
+        .prepare(ACCESS_REQUEST_SQL.insert)
+        .bind(...insertParams(stored))
+        .run();
+      const request = await requestRow(
+        ACCESS_REQUEST_SQL.findByRef,
+        stored.familyId,
+        stored.request.target,
+        stored.request.refId,
+      );
+      if (!request) throw new Error('access request vanished after insert');
+      return { request, created: request.id === stored.request.id };
+    },
+
+    async findRequestByRef(familyId, target, refId) {
+      return requestRow(ACCESS_REQUEST_SQL.findByRef, familyId, target, refId);
+    },
+
+    async countPendingRequests(familyId) {
+      const row = await db
+        .prepare(ACCESS_REQUEST_SQL.countPending)
+        .bind(familyId)
+        .first<{ n: number }>();
+      return row?.n ?? 0;
+    },
+
+    async listRequests(familyId) {
+      return requestRows(ACCESS_REQUEST_SQL.listFamily, familyId);
+    },
+
+    async listDeviceRequests(familyId, deviceToken) {
+      return requestRows(ACCESS_REQUEST_SQL.listDevice, familyId, deviceToken);
+    },
+
+    async decideRequest({ familyId, id, status, decidedAtMs }) {
+      await db
+        .prepare(ACCESS_REQUEST_SQL.decide)
+        .bind(status, decidedAtMs, familyId, id)
+        .run();
+      return requestRow(ACCESS_REQUEST_SQL.findById, familyId, id);
+    },
+
+    async deleteRequest(familyId, id) {
+      await db.prepare(ACCESS_REQUEST_SQL.delete).bind(familyId, id).run();
+    },
+
+    async pruneRequests(createdBeforeMs) {
+      await db.prepare(ACCESS_REQUEST_SQL.prune).bind(createdBeforeMs).run();
     },
   };
 }

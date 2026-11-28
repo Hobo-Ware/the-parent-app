@@ -1,12 +1,18 @@
 /** In-memory FamilyStore for tests and ephemeral local runs. */
+import { compareRequests } from '@the-parent-app/sync-protocol/compareRequests';
 import { type SignedBundleMessage } from '@the-parent-app/sync-protocol/messages';
-import { type Device, type Family, type FamilyStore } from './store';
+import { type Device, type Family, type FamilyStore, type StoredAccessRequest } from './store';
 
 export function createMemoryStore(): FamilyStore {
   const families = new Map<string, Family>();
   const devices = new Map<string, Device>();
   const bundles = new Map<string, SignedBundleMessage>();
+  const requests = new Map<string, StoredAccessRequest>();
   const deviceKey = (familyId: string, token: string) => `${familyId}:${token}`;
+  const requestKey = (familyId: string, id: string) => `${familyId}:${id}`;
+
+  const familyRequests = (familyId: string) =>
+    [...requests.values()].filter((stored) => stored.familyId === familyId);
 
   return {
     async createFamily(family) {
@@ -31,6 +37,54 @@ export function createMemoryStore(): FamilyStore {
     },
     async getBundle(familyId) {
       return bundles.get(familyId) ?? null;
+    },
+
+    async createRequest(stored) {
+      const existing = await this.findRequestByRef(
+        stored.familyId,
+        stored.request.target,
+        stored.request.refId,
+      );
+      if (existing) return { request: existing, created: false };
+      requests.set(requestKey(stored.familyId, stored.request.id), stored);
+      return { request: stored.request, created: true };
+    },
+    async findRequestByRef(familyId, target, refId) {
+      const match = familyRequests(familyId).find(
+        ({ request }) => request.target === target && request.refId === refId,
+      );
+      return match?.request ?? null;
+    },
+    async countPendingRequests(familyId) {
+      return familyRequests(familyId).filter(({ request }) => request.status === 'pending')
+        .length;
+    },
+    async listRequests(familyId) {
+      return familyRequests(familyId)
+        .map(({ request }) => request)
+        .sort(compareRequests);
+    },
+    async listDeviceRequests(familyId, deviceToken) {
+      return familyRequests(familyId)
+        .filter((stored) => stored.deviceToken === deviceToken)
+        .map(({ request }) => request)
+        .sort((a, b) => b.createdAtMs - a.createdAtMs || (a.id < b.id ? -1 : 1));
+    },
+    async decideRequest({ familyId, id, status, decidedAtMs }) {
+      const key = requestKey(familyId, id);
+      const stored = requests.get(key);
+      if (!stored) return null;
+      const request = { ...stored.request, status, decidedAtMs };
+      requests.set(key, { ...stored, request });
+      return request;
+    },
+    async deleteRequest(familyId, id) {
+      requests.delete(requestKey(familyId, id));
+    },
+    async pruneRequests(createdBeforeMs) {
+      for (const [key, stored] of requests) {
+        if (stored.request.createdAtMs < createdBeforeMs) requests.delete(key);
+      }
     },
   };
 }
