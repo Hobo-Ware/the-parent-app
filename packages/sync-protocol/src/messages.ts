@@ -33,3 +33,77 @@ export const PullBundleResponseSchema = z.object({
   signedBundle: SignedBundleSchema.nullable(),
 });
 export type PullBundleResponse = z.infer<typeof PullBundleResponseSchema>;
+
+export const AccessRequestTargetSchema = z.enum(['video', 'channel', 'playlist']);
+export type AccessRequestTarget = z.infer<typeof AccessRequestTargetSchema>;
+
+export const AccessRequestStatusSchema = z.enum(['pending', 'approved', 'denied']);
+export type AccessRequestStatus = z.infer<typeof AccessRequestStatusSchema>;
+
+const THUMBNAIL_HOSTS: ReadonlySet<string> = new Set([
+  'i.ytimg.com',
+  'yt3.ggpht.com',
+  'yt3.googleusercontent.com',
+]);
+
+function isYouTubeThumbnail(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && THUMBNAIL_HOSTS.has(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** A thumbnail is decoration: one from any other host is dropped, never rendered. */
+export const ThumbnailUrlSchema = z
+  .string()
+  .max(2048)
+  .refine(isYouTubeThumbnail)
+  .optional()
+  .catch(undefined);
+
+export const RefIdSchema = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9_-]+$/);
+
+/**
+ * A child's ask to watch or subscribe. Informational only: its status never
+ * grants playback - only an entry in the parent-signed bundle does.
+ */
+export const AccessRequestSchema = z.object({
+  id: z.string().min(1),
+  target: AccessRequestTargetSchema,
+  refId: z.string().min(1),
+  title: z.string().min(1),
+  channelTitle: z.string().optional(),
+  thumbnailUrl: z.string().optional(),
+  status: AccessRequestStatusSchema,
+  createdAtMs: z.number().int().nonnegative(),
+  decidedAtMs: z.number().int().nonnegative().optional(),
+});
+export type AccessRequest = z.infer<typeof AccessRequestSchema>;
+
+export const CreateAccessRequestSchema = z.object({
+  target: AccessRequestTargetSchema,
+  refId: RefIdSchema,
+  title: z.string().trim().min(1).max(300),
+  channelTitle: z.string().trim().min(1).max(300).optional().catch(undefined),
+  thumbnailUrl: ThumbnailUrlSchema,
+});
+export type CreateAccessRequest = z.infer<typeof CreateAccessRequestSchema>;
+
+export const AccessRequestResponseSchema = z.object({ request: AccessRequestSchema });
+export type AccessRequestResponse = z.infer<typeof AccessRequestResponseSchema>;
+
+export const AccessRequestListResponseSchema = z.object({
+  requests: z.array(AccessRequestSchema),
+});
+export type AccessRequestListResponse = z.infer<typeof AccessRequestListResponseSchema>;
+
+export const DecideAccessRequestSchema = z.object({
+  status: z.enum(['approved', 'denied']),
+});
+export type DecideAccessRequest = z.infer<typeof DecideAccessRequestSchema>;
