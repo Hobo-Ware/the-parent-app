@@ -1,45 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { readFileSync } from 'node:fs';
 import { type SignedBundleMessage } from '@the-parent-app/sync-protocol/messages';
-import { createD1Store, type D1Database, type D1Value } from './d1Store';
+import { createD1Store } from './d1Store';
+import { fakeD1 } from './fakeD1';
 
 const signed: SignedBundleMessage = {
   bundle: { version: 1, familyId: 'f', issuedAtMs: 0, entries: [] },
   signature: 'sig',
 };
-
-/**
- * D1 over local SQLite: the same statements the worker will issue, executed for
- * real, so the SQL is covered without deploying. Applying the checked-in
- * migration also proves it matches what the store expects.
- */
-function fakeD1(): D1Database {
-  const db = new Database(':memory:');
-  db.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'));
-
-  return {
-    prepare(query: string) {
-      const bound: D1Value[] = [];
-      const statement: D1PreparedStatementLike = {
-        bind(...values: readonly D1Value[]) {
-          bound.push(...values);
-          return statement;
-        },
-        first<T>() {
-          return Promise.resolve((db.query(query).get(...bound) as T | null) ?? null);
-        },
-        run() {
-          db.query(query).run(...bound);
-          return Promise.resolve(undefined);
-        },
-      };
-      return statement;
-    },
-  };
-}
-
-type D1PreparedStatementLike = ReturnType<D1Database['prepare']>;
 
 describe('sync-core: d1 store', () => {
   test('families, devices, and bundles round-trip', async () => {
