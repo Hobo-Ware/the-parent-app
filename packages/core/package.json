@@ -10,7 +10,8 @@
     "./pairing": "./src/pairing.ts",
     "./curatorState": "./src/curatorState.ts",
     "./crdt": "./src/crdt.ts",
-    "./youtubeRef": "./src/youtubeRef.ts"
+    "./youtubeRef": "./src/youtubeRef.ts",
+    "./isYouTubeShorts": "./src/isYouTubeShorts.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
