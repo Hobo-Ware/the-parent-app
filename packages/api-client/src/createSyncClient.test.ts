@@ -73,4 +73,24 @@ describe('api-client: createSyncClient', () => {
     const client = createSyncClient({ baseUrl: 'https://sync.test', fetch });
     expect(client.pullBundle({ familyId: 'f', deviceToken: 'd' })).rejects.toThrow('403');
   });
+
+  test('lookup encodes the url, parses a hit, and maps 422 to null', async () => {
+    const hit = { target: 'video', refId: 'dQw4w9WgXcQ', title: 'A video' };
+    const { fetch, calls } = stub((url) =>
+      url.includes('nothing') ? new Response(null, { status: 422 }) : Response.json(hit),
+    );
+    const client = createSyncClient({ baseUrl: 'https://sync.test', fetch });
+
+    expect(await client.lookup({ familyId: 'f', ownerToken: 'o', url: 'https://youtu.be/x?a=1&b=2' })).toEqual(hit);
+    expect(calls.at(0)?.url).toBe(
+      'https://sync.test/families/f/lookup?url=https%3A%2F%2Fyoutu.be%2Fx%3Fa%3D1%26b%3D2',
+    );
+    expect(await client.lookup({ familyId: 'f', ownerToken: 'o', url: 'nothing' })).toBeNull();
+  });
+
+  test('listRequests rejects a response that breaks the contract', async () => {
+    const { fetch } = stub(() => Response.json({ requests: [{ id: 'x' }] }));
+    const client = createSyncClient({ baseUrl: 'https://sync.test', fetch });
+    expect(client.listRequests({ familyId: 'f', ownerToken: 'o' })).rejects.toThrow();
+  });
 });
