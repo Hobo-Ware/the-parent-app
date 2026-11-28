@@ -1,8 +1,9 @@
 <script lang="ts">
   import ThemeSwitcher from './ThemeSwitcher.svelte';
 
-  let { query, onsearch, ontoggle }: {
+  let { query, showSearch, onsearch, ontoggle }: {
     query: string;
+    showSearch: boolean;
     onsearch: (value: string) => void;
     ontoggle: () => void;
   } = $props();
@@ -24,13 +25,15 @@
   </div>
 
   <div class="ytbar-center">
-    <input
-      class="ytsearch"
-      type="search"
-      placeholder="Search approved &amp; suggested"
-      value={query}
-      oninput={(e) => onsearch(e.currentTarget.value)}
-    />
+    {#if showSearch}
+      <input
+        class="ytsearch"
+        type="search"
+        placeholder="Search approved &amp; suggested"
+        value={query}
+        oninput={(e) => onsearch(e.currentTarget.value)}
+      />
+    {/if}
   </div>
 
   <div class="ytbar-right">

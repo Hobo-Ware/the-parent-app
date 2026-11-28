@@ -16,7 +16,7 @@
       if (!pairing) return;
       code = encodePairingPayload(pairing);
       copied = false;
-      qrDataUrl = await QRCode.toDataURL(code, { margin: 1, width: 240, errorCorrectionLevel: 'M' });
+      qrDataUrl = await QRCode.toDataURL(code, { margin: 4, width: 600, errorCorrectionLevel: 'M' });
     } finally {
       generating = false;
     }
@@ -38,7 +38,7 @@
 
   {#if qrDataUrl}
     <div class="qr-wrap">
-      <img class="qr" src={qrDataUrl} alt="Pairing QR code" width="220" height="220" />
+      <img class="qr" src={qrDataUrl} alt="Pairing QR code" width="300" height="300" />
       <div class="qr-side">
         <p class="hint">Scan this with the child device to pair it. It grants read-only access, and you can revoke it any time.</p>
         <button class="copy" onclick={copyCode}>{copied ? 'Copied' : 'Copy code'}</button>
@@ -72,13 +72,14 @@
     flex-wrap: wrap;
   }
   .qr {
-    width: 220px;
-    height: 220px;
+    width: min(300px, 100%);
+    height: auto;
+    aspect-ratio: 1;
     border: var(--border-width) solid var(--line);
     border-radius: var(--radius-md);
     /* QR needs a light quiet zone to scan reliably, in every theme. */
     background: #ffffff;
-    padding: 10px;
+    padding: 12px;
   }
   .qr-side {
     display: flex;
