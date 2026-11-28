@@ -96,6 +96,20 @@ Ordered for one goal: the child app on a real Android phone by end of August.
 
 ## Changelog
 
+- **2026-11-29** - access requests and a real parent dashboard. A paired
+  device can ask to watch or subscribe (`POST /families/:id/requests`,
+  idempotent per target and ref, 429 past 50 pending, 30-day lazy retention);
+  the parent lists, approves (signs a normal whitelist entry), denies, and
+  deletes them. Request status never grants playback. New owner-only
+  `GET /families/:id/lookup` resolves a pasted YouTube link (oEmbed or channel
+  page) using `core/youtubeRef` (Shorts and Mix playlists parse to null).
+  parent-web gained a Requests view (default, 20s polling while visible), an
+  "Add from YouTube link" box, a Create your family card gated by the invite
+  code, and parent links / recovery codes (`core/parentLink`) to manage the
+  family from a second browser. One worker, `the-parent-app`, now serves the
+  dashboard and the API on https://the-parent-app.hoboware.workers.dev; the old
+  `the-parent-app-sync` worker is still deployed and untouched.
+
 - **2026-07-31** - started the road to a real device. Added the managed-cloud
   target (`worker.ts` + a D1 store sharing the self-host SQL shape; D1 chosen over
   KV because pair-then-pull would race eventual consistency) and created the
