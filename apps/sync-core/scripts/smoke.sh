@@ -3,7 +3,7 @@
 #   BASE_URL=https://your-worker.workers.dev bash scripts/smoke.sh
 # It creates throwaway families; clear them from D1 afterwards if you care.
 set -uo pipefail
-U=${BASE_URL:-https://the-parent-app-sync.hoboware.workers.dev}
+U=${BASE_URL:-https://the-parent-app.hoboware.workers.dev}
 jqf() { python3 -c "import sys,json; print(json.load(sys.stdin)['$1'])"; }
 ck() { printf '%-52s %s\n' "$1" "$2"; }
 
