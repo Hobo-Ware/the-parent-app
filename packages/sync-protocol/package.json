@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./messages": "./src/messages.ts"
+    "./messages": "./src/messages.ts",
+    "./compareRequests": "./src/compareRequests.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
