@@ -4,6 +4,7 @@
  */
 import { describe, expect, test } from 'bun:test';
 import { createSyncClient, type FetchLike } from '@the-parent-app/api-client';
+import { SyncRequestError } from '@the-parent-app/api-client/SyncRequestError';
 import {
   buildBundle,
   generateSigningKeyPair,
@@ -45,5 +46,49 @@ describe('sync-core: end-to-end via api-client', () => {
     const whitelist = await verifyBundle(pulled, publicKey);
     if (!whitelist) throw new Error('child failed to verify pulled bundle');
     expect(isEntryAllowed(whitelist, channel)).toBe(true);
+  });
+
+  test('child asks, parent lists, decides, and deletes a request', async () => {
+    const app = createApp({ store: createMemoryStore(), syncEndpoint: 'https://sync.test' });
+    const fetch: FetchLike = (input, init) => app.request(input, init);
+    const client = createSyncClient({ baseUrl: '', fetch });
+    const { familyId, ownerToken } = await client.createFamily();
+    const { deviceToken } = await client.pairDevice({ familyId, ownerToken });
+    const owner = { familyId, ownerToken };
+
+    const ask = { target: 'channel', refId: 'UCabc', title: 'A channel' } as const;
+    const first = await client.createRequest({ familyId, deviceToken, request: ask });
+    expect(first.created).toBe(true);
+    const again = await client.createRequest({ familyId, deviceToken, request: ask });
+    expect(again).toEqual({ request: first.request, created: false });
+
+    expect(await client.listMyRequests({ familyId, deviceToken })).toEqual([first.request]);
+    expect(await client.listRequests(owner)).toEqual([first.request]);
+
+    const approved = await client.decideRequest({
+      ...owner,
+      requestId: first.request.id,
+      status: 'approved',
+    });
+    expect(approved.status).toBe('approved');
+
+    await client.deleteRequest({ ...owner, requestId: first.request.id });
+    expect(await client.listRequests(owner)).toEqual([]);
+    expect(await client.pullOwnerBundle(owner)).toBeNull();
+  });
+
+  test('a rejected call carries its HTTP status', async () => {
+    const app = createApp({
+      store: createMemoryStore(),
+      syncEndpoint: 'https://sync.test',
+      signupSecret: 'shh',
+    });
+    const fetch: FetchLike = (input, init) => app.request(input, init);
+    const client = createSyncClient({ baseUrl: '', fetch });
+
+    const rejected = await client.createFamily().catch((e: unknown) => e);
+    expect(rejected).toBeInstanceOf(SyncRequestError);
+    expect((rejected as SyncRequestError).status).toBe(401);
+    expect((await client.createFamily({ signupSecret: 'shh' })).familyId).toBeTruthy();
   });
 });
