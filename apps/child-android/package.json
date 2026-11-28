@@ -1,0 +1,14 @@
+{
+  "name": "@the-parent-app/child-android",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "vectors": "bun tools/generateBundleVectors.ts",
+    "dev-family": "bun tools/devFamily.ts"
+  },
+  "dependencies": {
+    "@the-parent-app/core": "workspace:*",
+    "@the-parent-app/api-client": "workspace:*"
+  }
+}
