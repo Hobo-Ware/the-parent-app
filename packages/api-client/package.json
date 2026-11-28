@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/createSyncClient.ts"
+    ".": "./src/createSyncClient.ts",
+    "./SyncRequestError": "./src/SyncRequestError.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

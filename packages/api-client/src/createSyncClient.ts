@@ -6,13 +6,19 @@
  * .agents/rules/code-principles.md.
  */
 import {
+  AccessRequestListResponseSchema,
+  AccessRequestResponseSchema,
   CreateFamilyResponseSchema,
   PairResponseSchema,
   PullBundleResponseSchema,
+  type AccessRequest,
+  type CreateAccessRequest,
   type CreateFamilyResponse,
+  type DecideAccessRequest,
   type PairResponse,
   type SignedBundleMessage,
 } from '@the-parent-app/sync-protocol/messages';
+import { SyncRequestError } from './SyncRequestError';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -23,8 +29,19 @@ export interface SyncClientConfig {
   readonly signupSecret?: string;
 }
 
+interface OwnerAuth {
+  familyId: string;
+  ownerToken: string;
+}
+
+interface DeviceAuth {
+  familyId: string;
+  deviceToken: string;
+}
+
 export interface SyncClient {
-  createFamily(): Promise<CreateFamilyResponse>;
+  /** A `signupSecret` here overrides the one the client was configured with. */
+  createFamily(input?: { signupSecret?: string }): Promise<CreateFamilyResponse>;
   /** Whether the server still knows this family and accepts the owner token. */
   familyExists(input: { familyId: string; ownerToken: string }): Promise<boolean>;
   pairDevice(input: { familyId: string; ownerToken: string }): Promise<PairResponse>;
@@ -35,6 +52,16 @@ export interface SyncClient {
     signedBundle: SignedBundleMessage;
   }): Promise<void>;
   pullBundle(input: { familyId: string; deviceToken: string }): Promise<SignedBundleMessage | null>;
+  pullOwnerBundle(input: OwnerAuth): Promise<SignedBundleMessage | null>;
+  createRequest(
+    input: DeviceAuth & { request: CreateAccessRequest },
+  ): Promise<{ request: AccessRequest; created: boolean }>;
+  listMyRequests(input: DeviceAuth): Promise<AccessRequest[]>;
+  listRequests(input: OwnerAuth): Promise<AccessRequest[]>;
+  decideRequest(
+    input: OwnerAuth & { requestId: string; status: DecideAccessRequest['status'] },
+  ): Promise<AccessRequest>;
+  deleteRequest(input: OwnerAuth & { requestId: string }): Promise<void>;
 }
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -45,16 +72,17 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
   async function request(path: string, init?: RequestInit): Promise<Response> {
     const res = await fetchImpl(`${baseUrl}${path}`, init);
     if (!res.ok) {
-      throw new Error(`sync request failed: ${init?.method ?? 'GET'} ${path} -> ${res.status}`);
+      throw new SyncRequestError({ method: init?.method ?? 'GET', path, status: res.status });
     }
     return res;
   }
 
   return {
-    async createFamily() {
+    async createFamily(input) {
+      const secret = input?.signupSecret ?? signupSecret;
       const res = await request('/families', {
         method: 'POST',
-        headers: signupSecret ? bearer(signupSecret) : undefined,
+        headers: secret ? bearer(secret) : undefined,
       });
       return CreateFamilyResponseSchema.parse(await res.json());
     },
@@ -70,7 +98,7 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
       });
       if (res.ok) return true;
       if (res.status === 401 || res.status === 404) return false;
-      throw new Error(`sync request failed: GET /families/${familyId} -> ${res.status}`);
+      throw new SyncRequestError({ method: 'GET', path: `/families/${familyId}`, status: res.status });
     },
 
     async pairDevice({ familyId, ownerToken }) {
@@ -99,6 +127,53 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
     async pullBundle({ familyId, deviceToken }) {
       const res = await request(`/families/${familyId}/bundle`, { headers: bearer(deviceToken) });
       return PullBundleResponseSchema.parse(await res.json()).signedBundle;
+    },
+
+    async pullOwnerBundle({ familyId, ownerToken }) {
+      const res = await request(`/families/${familyId}/bundle/owner`, {
+        headers: bearer(ownerToken),
+      });
+      return PullBundleResponseSchema.parse(await res.json()).signedBundle;
+    },
+
+    async createRequest({ familyId, deviceToken, request: body }) {
+      const res = await request(`/families/${familyId}/requests`, {
+        method: 'POST',
+        headers: { ...bearer(deviceToken), 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const created = res.status === 201;
+      return { request: AccessRequestResponseSchema.parse(await res.json()).request, created };
+    },
+
+    async listMyRequests({ familyId, deviceToken }) {
+      const res = await request(`/families/${familyId}/my-requests`, {
+        headers: bearer(deviceToken),
+      });
+      return AccessRequestListResponseSchema.parse(await res.json()).requests;
+    },
+
+    async listRequests({ familyId, ownerToken }) {
+      const res = await request(`/families/${familyId}/requests`, {
+        headers: bearer(ownerToken),
+      });
+      return AccessRequestListResponseSchema.parse(await res.json()).requests;
+    },
+
+    async decideRequest({ familyId, ownerToken, requestId, status }) {
+      const res = await request(`/families/${familyId}/requests/${encodeURIComponent(requestId)}`, {
+        method: 'PATCH',
+        headers: { ...bearer(ownerToken), 'content-type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      return AccessRequestResponseSchema.parse(await res.json()).request;
+    },
+
+    async deleteRequest({ familyId, ownerToken, requestId }) {
+      await request(`/families/${familyId}/requests/${encodeURIComponent(requestId)}`, {
+        method: 'DELETE',
+        headers: bearer(ownerToken),
+      });
     },
   };
 }
