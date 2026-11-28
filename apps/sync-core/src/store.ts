@@ -4,7 +4,12 @@
  * (tests), bun:sqlite (self-host), or a Cloudflare binding (managed cloud). See
  * .agents/rules/backend.md.
  */
-import { type SignedBundleMessage } from '@the-parent-app/sync-protocol/messages';
+import {
+  type AccessRequest,
+  type AccessRequestStatus,
+  type AccessRequestTarget,
+  type SignedBundleMessage,
+} from '@the-parent-app/sync-protocol/messages';
 
 export interface Family {
   readonly id: string;
@@ -17,6 +22,13 @@ export interface Device {
   readonly revoked: boolean;
 }
 
+/** The device that asked is stored for `my-requests` scoping, never sent back. */
+export interface StoredAccessRequest {
+  readonly familyId: string;
+  readonly deviceToken: string;
+  readonly request: AccessRequest;
+}
+
 export interface FamilyStore {
   createFamily(family: Family): Promise<void>;
   getFamily(id: string): Promise<Family | null>;
@@ -25,4 +37,27 @@ export interface FamilyStore {
   revokeDevice(familyId: string, token: string): Promise<void>;
   putBundle(familyId: string, signed: SignedBundleMessage): Promise<void>;
   getBundle(familyId: string): Promise<SignedBundleMessage | null>;
+
+  /** Keeps the existing request when the family already has one for (target, refId). */
+  createRequest(
+    stored: StoredAccessRequest,
+  ): Promise<{ readonly request: AccessRequest; readonly created: boolean }>;
+  findRequestByRef(
+    familyId: string,
+    target: AccessRequestTarget,
+    refId: string,
+  ): Promise<AccessRequest | null>;
+  countPendingRequests(familyId: string): Promise<number>;
+  /** Pending first, then newest first. */
+  listRequests(familyId: string): Promise<readonly AccessRequest[]>;
+  /** Newest first. */
+  listDeviceRequests(familyId: string, deviceToken: string): Promise<readonly AccessRequest[]>;
+  decideRequest(input: {
+    familyId: string;
+    id: string;
+    status: AccessRequestStatus;
+    decidedAtMs: number;
+  }): Promise<AccessRequest | null>;
+  deleteRequest(familyId: string, id: string): Promise<void>;
+  pruneRequests(createdBeforeMs: number): Promise<void>;
 }
