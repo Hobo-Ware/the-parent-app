@@ -13,6 +13,7 @@ import {
   PushBundleRequestSchema,
   type AccessRequest,
 } from '@the-parent-app/sync-protocol/messages';
+import { lookupYouTube, type UpstreamFetch } from './lookupYouTube';
 import { type Device, type Family, type FamilyStore } from './store';
 
 const MAX_PENDING_REQUESTS = 50;
@@ -28,6 +29,7 @@ export interface AppConfig {
    */
   readonly signupSecret?: string;
   readonly now?: () => number;
+  readonly fetchUpstream?: UpstreamFetch;
 }
 
 function bearer(authHeader: string | undefined): string | null {
@@ -41,6 +43,7 @@ export function createApp({
   syncEndpoint,
   signupSecret,
   now = () => Date.now(),
+  fetchUpstream = (url, init) => fetch(url, init),
 }: AppConfig): Hono {
   const app = new Hono();
 
@@ -223,6 +226,19 @@ export function createApp({
 
     await store.deleteRequest(familyId, c.req.param('requestId'));
     return c.body(null, 204);
+  });
+
+  app.get('/families/:id/lookup', async (c) => {
+    const familyId = c.req.param('id');
+    const auth = await requireOwner(familyId, c.req.header('Authorization'));
+    if ('error' in auth) return c.json({ error: auth.error }, auth.status);
+
+    const url = c.req.query('url');
+    if (!url) return c.json({ error: 'url is required' }, 400);
+
+    const found = await lookupYouTube({ fetch: fetchUpstream, url });
+    if (!found) return c.json({ error: 'nothing could be resolved from that link' }, 422);
+    return c.json(found);
   });
 
   return app;

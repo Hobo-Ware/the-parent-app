@@ -107,3 +107,12 @@ export const DecideAccessRequestSchema = z.object({
   status: z.enum(['approved', 'denied']),
 });
 export type DecideAccessRequest = z.infer<typeof DecideAccessRequestSchema>;
+
+export const LookupResponseSchema = z.object({
+  target: AccessRequestTargetSchema,
+  refId: RefIdSchema,
+  title: z.string().min(1),
+  channelTitle: z.string().optional(),
+  thumbnailUrl: ThumbnailUrlSchema,
+});
+export type LookupResponse = z.infer<typeof LookupResponseSchema>;

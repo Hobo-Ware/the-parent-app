@@ -9,12 +9,14 @@ import {
   AccessRequestListResponseSchema,
   AccessRequestResponseSchema,
   CreateFamilyResponseSchema,
+  LookupResponseSchema,
   PairResponseSchema,
   PullBundleResponseSchema,
   type AccessRequest,
   type CreateAccessRequest,
   type CreateFamilyResponse,
   type DecideAccessRequest,
+  type LookupResponse,
   type PairResponse,
   type SignedBundleMessage,
 } from '@the-parent-app/sync-protocol/messages';
@@ -62,6 +64,8 @@ export interface SyncClient {
     input: OwnerAuth & { requestId: string; status: DecideAccessRequest['status'] },
   ): Promise<AccessRequest>;
   deleteRequest(input: OwnerAuth & { requestId: string }): Promise<void>;
+  /** Null when the server could not resolve the link (422). */
+  lookup(input: OwnerAuth & { url: string }): Promise<LookupResponse | null>;
 }
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -174,6 +178,14 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
         method: 'DELETE',
         headers: bearer(ownerToken),
       });
+    },
+
+    async lookup({ familyId, ownerToken, url }) {
+      const path = `/families/${familyId}/lookup?url=${encodeURIComponent(url)}`;
+      const res = await fetchImpl(`${baseUrl}${path}`, { headers: bearer(ownerToken) });
+      if (res.status === 422) return null;
+      if (!res.ok) throw new SyncRequestError({ method: 'GET', path, status: res.status });
+      return LookupResponseSchema.parse(await res.json());
     },
   };
 }
