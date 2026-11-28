@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
 import { type CuratorState, type CuratorStateStore } from '@the-parent-app/core/curatorState';
-import { createCuratorSession } from './session';
+import { adoptParentLink, createCuratorSession, restoreCuratorSession } from './session';
 import { createDemoClient } from './demoClient';
 
 const channel: WhitelistEntry = {
@@ -105,5 +105,68 @@ describe('parent-web: curator session', () => {
 
     const restarted = await createCuratorSession({ client, store, now: fixedNow });
     expect(restarted.familyId).not.toBe(first.familyId);
+  });
+
+  test('restoring with nothing saved yields null and never creates a family', async () => {
+    const client = createDemoClient();
+    expect(await restoreCuratorSession({ client, store: fakeStore() })).toBeNull();
+  });
+
+  test('a parent link adopts the family, its key, and its signed whitelist', async () => {
+    const client = createDemoClient();
+    const first = await createCuratorSession({ client, store: fakeStore(), now: fixedNow });
+    await first.add(channel);
+    const firstPairing = await first.pair();
+
+    const secondStore = fakeStore();
+    const adopted = await adoptParentLink({
+      client,
+      store: secondStore,
+      link: await first.parentLink(),
+      now: fixedNow,
+    });
+    if (!adopted.ok) throw new Error(`adopt failed: ${adopted.reason}`);
+
+    expect(adopted.session.familyId).toBe(first.familyId);
+    expect(adopted.session.entries().map(entryId)).toEqual(['yt:channel:abc']);
+    expect((await adopted.session.pair()).publicKey).toBe(firstPairing.publicKey);
+    expect(secondStore.peek()?.familyId).toBe(first.familyId);
+  });
+
+  test('a parent link with a different key or an unknown family is refused', async () => {
+    const client = createDemoClient();
+    const first = await createCuratorSession({ client, now: fixedNow });
+    await first.add(channel);
+    const other = await createCuratorSession({ client, now: fixedNow });
+    const link = await first.parentLink();
+    const otherLink = await other.parentLink();
+
+    const wrongKey = await adoptParentLink({
+      client,
+      link: { ...link, signingKey: otherLink.signingKey, verifyKey: otherLink.verifyKey },
+    });
+    expect(wrongKey).toEqual({ ok: false, reason: 'bad-bundle' });
+
+    const brokenKey = await adoptParentLink({ client, link: { ...link, verifyKey: 'nope' } });
+    expect(brokenKey).toEqual({ ok: false, reason: 'bad-keys' });
+
+    const gone = await adoptParentLink({ client, link: { ...link, ownerToken: 'stolen' } });
+    expect(gone).toEqual({ ok: false, reason: 'unknown-family' });
+  });
+
+  test('requests flow through the owner session', async () => {
+    const client = createDemoClient();
+    const session = await createCuratorSession({ client, now: fixedNow });
+    const { deviceToken } = await session.pair();
+    const { request } = await client.createRequest({
+      familyId: session.familyId,
+      deviceToken,
+      request: { target: 'video', refId: 'dQw4w9WgXcQ', title: 'A video' },
+    });
+
+    expect((await session.listRequests()).map((r) => r.id)).toEqual([request.id]);
+    expect((await session.decideRequest(request.id, 'approved')).status).toBe('approved');
+    await session.deleteRequest(request.id);
+    expect(await session.listRequests()).toEqual([]);
   });
 });
