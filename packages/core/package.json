@@ -9,6 +9,7 @@
     "./bundle": "./src/bundle.ts",
     "./pairing": "./src/pairing.ts",
     "./curatorState": "./src/curatorState.ts",
+    "./parentLink": "./src/parentLink.ts",
     "./crdt": "./src/crdt.ts",
     "./youtubeRef": "./src/youtubeRef.ts",
     "./isYouTubeShorts": "./src/isYouTubeShorts.ts"
