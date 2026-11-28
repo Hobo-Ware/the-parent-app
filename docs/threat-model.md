@@ -29,3 +29,16 @@
 
 - Default-deny enforced in `@the-parent-app/core` with invariant tests.
 - Curator/consumer dependency boundary enforced by lint (CI-gated).
+- Access requests from a child device are informational only. Approval adds a
+  whitelist entry that the parent's browser signs; the server-side status never
+  widens what a child can play.
+
+## Parent links and recovery codes
+
+A parent link (`#parent=...`) or recovery code carries the family id, the owner
+token, and the signing key. Whoever holds one can rewrite the child's
+whitelist, so the UI warns before showing it. It travels in the URL fragment,
+which browsers never send to the server, and the page strips it from the
+address bar once read. Trade-off: there is no account to recover, so a parent
+who loses every browser and the recovery code must create a new family and
+pair each child device again.
