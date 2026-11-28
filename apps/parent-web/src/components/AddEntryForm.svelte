@@ -9,9 +9,14 @@
     type YouTubeTarget,
   } from '../lib/formEntry';
 
-  let { busy, onadd }: { busy: boolean; onadd: (entry: WhitelistEntry) => void } = $props();
+  let { busy, onadd, initial }: {
+    busy: boolean;
+    onadd: (entry: WhitelistEntry) => void;
+    initial?: Partial<EntryDraft>;
+  } = $props();
 
-  let draft = $state<EntryDraft>(emptyDraft());
+  const startDraft = (): EntryDraft => ({ ...emptyDraft(), ...initial });
+  let draft = $state<EntryDraft>(startDraft());
   let candidate = $derived(draftToEntry(draft, Date.now()));
 
   const KINDS: { value: WhitelistEntryKind; label: string }[] = [
@@ -34,12 +39,12 @@
     event.preventDefault();
     if (!candidate) return;
     onadd(candidate);
-    draft = emptyDraft();
+    draft = startDraft();
   }
 </script>
 
 <form onsubmit={submit}>
-  <p class="sub">Advanced: add an item directly by its id or URL. Most of the time, use Discover.</p>
+  <p class="sub">Add an item by hand with its id and the title your child will see.</p>
   <div class="row">
     <label>
       <span>Kind</span>

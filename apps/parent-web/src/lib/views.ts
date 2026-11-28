@@ -1,1 +1,1 @@
-export type View = 'discover' | 'allowed' | 'pair';
+export type View = 'requests' | 'discover' | 'allowed' | 'pair';
