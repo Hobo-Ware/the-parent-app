@@ -8,7 +8,16 @@ import {
   SignedBundleSchema,
   type SignedBundleMessage,
 } from '@the-parent-app/sync-protocol/messages';
+import {
+  ACCESS_REQUEST_SQL,
+  insertParams,
+  toAccessRequest,
+  toAccessRequests,
+  type AccessRequestRow,
+} from './accessRequestSql';
 import { type Device, type Family, type FamilyStore } from './store';
+
+type Param = string | number | null;
 
 export function createSqliteStore(path: string): FamilyStore {
   const db = new Database(path);
@@ -18,6 +27,18 @@ export function createSqliteStore(path: string): FamilyStore {
     'CREATE TABLE IF NOT EXISTS devices (family_id TEXT, token TEXT, revoked INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (family_id, token))',
   );
   db.run('CREATE TABLE IF NOT EXISTS bundles (family_id TEXT PRIMARY KEY, signed TEXT NOT NULL)');
+  db.run(
+    "CREATE TABLE IF NOT EXISTS access_requests (id TEXT PRIMARY KEY, family_id TEXT NOT NULL, device_token TEXT NOT NULL, target TEXT NOT NULL, ref_id TEXT NOT NULL, title TEXT NOT NULL, channel_title TEXT, thumbnail_url TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at_ms INTEGER NOT NULL, decided_at_ms INTEGER, UNIQUE (family_id, target, ref_id))",
+  );
+  db.run(
+    'CREATE INDEX IF NOT EXISTS access_requests_device ON access_requests (family_id, device_token)',
+  );
+  db.run('CREATE INDEX IF NOT EXISTS access_requests_created ON access_requests (created_at_ms)');
+
+  const requestRow = (sql: string, ...params: Param[]) =>
+    toAccessRequest(db.query<AccessRequestRow, Param[]>(sql).get(...params));
+  const requestRows = (sql: string, ...params: Param[]) =>
+    toAccessRequests(db.query<AccessRequestRow, Param[]>(sql).all(...params));
 
   return {
     async createFamily(family: Family) {
@@ -64,6 +85,43 @@ export function createSqliteStore(path: string): FamilyStore {
       if (!row) return null;
       const parsed = SignedBundleSchema.safeParse(JSON.parse(row.signed));
       return parsed.success ? parsed.data : null;
+    },
+
+    async createRequest(stored) {
+      db.run(ACCESS_REQUEST_SQL.insert, [...insertParams(stored)]);
+      const request = requestRow(
+        ACCESS_REQUEST_SQL.findByRef,
+        stored.familyId,
+        stored.request.target,
+        stored.request.refId,
+      );
+      if (!request) throw new Error('access request vanished after insert');
+      return { request, created: request.id === stored.request.id };
+    },
+    async findRequestByRef(familyId, target, refId) {
+      return requestRow(ACCESS_REQUEST_SQL.findByRef, familyId, target, refId);
+    },
+    async countPendingRequests(familyId) {
+      const row = db
+        .query<{ n: number }, [string]>(ACCESS_REQUEST_SQL.countPending)
+        .get(familyId);
+      return row?.n ?? 0;
+    },
+    async listRequests(familyId) {
+      return requestRows(ACCESS_REQUEST_SQL.listFamily, familyId);
+    },
+    async listDeviceRequests(familyId, deviceToken) {
+      return requestRows(ACCESS_REQUEST_SQL.listDevice, familyId, deviceToken);
+    },
+    async decideRequest({ familyId, id, status, decidedAtMs }) {
+      db.run(ACCESS_REQUEST_SQL.decide, [status, decidedAtMs, familyId, id]);
+      return requestRow(ACCESS_REQUEST_SQL.findById, familyId, id);
+    },
+    async deleteRequest(familyId, id) {
+      db.run(ACCESS_REQUEST_SQL.delete, [familyId, id]);
+    },
+    async pruneRequests(createdBeforeMs) {
+      db.run(ACCESS_REQUEST_SQL.prune, [createdBeforeMs]);
     },
   };
 }
