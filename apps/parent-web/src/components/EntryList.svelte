@@ -5,12 +5,14 @@
   import { cubicOut } from 'svelte/easing';
   import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
   import { entryThumbnail } from '../lib/entryThumbnail';
+  import { type ThumbnailMap } from '../lib/lookedUpThumbnails';
   import { fadeIn } from '../lib/fadeIn';
   import { timeAgo } from '../lib/timeAgo';
   import { TARGET_LABEL } from '../lib/targetLabel';
 
-  let { entries, nowMs, onremove }: {
+  let { entries, thumbnails, nowMs, onremove }: {
     entries: readonly WhitelistEntry[];
+    thumbnails: ThumbnailMap;
     nowMs: number;
     onremove: (id: string) => void;
   } = $props();
@@ -36,15 +38,18 @@
 {:else}
   <ul class="hlist">
     {#each newestFirst as entry (entryId(entry))}
-      {@const thumb = entryThumbnail(entry)}
+      {@const videoThumb = entryThumbnail(entry)}
+      {@const avatar = videoThumb ? null : (thumbnails[entryId(entry)] ?? null)}
       <li
         class="hrow"
         animate:flip={{ duration: 240, easing: cubicOut }}
         out:scale={{ duration: 180, start: 0.96, easing: cubicOut }}
       >
         <div class="hthumb">
-          {#if thumb}
-            <img use:fadeIn src={thumb} alt="" loading="lazy" referrerpolicy="no-referrer" />
+          {#if videoThumb}
+            <img use:fadeIn src={videoThumb} alt="" loading="lazy" referrerpolicy="no-referrer" />
+          {:else if avatar}
+            <img use:fadeIn class="avatar big" src={avatar} alt="" loading="lazy" referrerpolicy="no-referrer" />
           {:else}
             <span class="avatar big" aria-hidden="true">{entry.title.slice(0, 1)}</span>
           {/if}

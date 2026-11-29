@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
   import { type PairingPayload } from '@the-parent-app/core/pairing';
@@ -23,7 +23,13 @@
   } from './lib/passkeys';
   import TopBar from './components/TopBar.svelte';
   import Sidebar from './components/Sidebar.svelte';
-  import { type View } from './lib/views';
+  import { viewFromPath, viewPath, type View } from './lib/views';
+  import {
+    lookUpMissingThumbnails,
+    readThumbnails,
+    type ThumbnailMap,
+    type ThumbnailStorage,
+  } from './lib/lookedUpThumbnails';
   import { parseWorkerMessage, WORKER_MESSAGE } from './lib/workerMessage';
   import EntryList from './components/EntryList.svelte';
   import PairPanel from './components/PairPanel.svelte';
@@ -63,7 +69,35 @@
   let undoIds = $state<ReadonlySet<string>>(new Set());
   let nowMs = $state(Date.now());
 
-  let view = $state<View>('requests');
+  let view = $state<View>(viewFromPath(location.pathname));
+
+  function navigate(next: View) {
+    view = next;
+    const path = viewPath(next);
+    if (location.pathname !== path) history.pushState(null, '', path);
+  }
+
+  const onPopState = () => (view = viewFromPath(location.pathname));
+
+  const THUMBNAILS_KEY = 'tpa-thumbnails';
+  const thumbnailStorage: ThumbnailStorage = {
+    read: () => {
+      try {
+        return localStorage.getItem(THUMBNAILS_KEY);
+      } catch {
+        return null;
+      }
+    },
+    write: (value) => {
+      try {
+        localStorage.setItem(THUMBNAILS_KEY, value);
+      } catch {
+        // storage unavailable (private mode); pictures are looked up again next visit
+      }
+    },
+  };
+  let thumbnails = $state<ThumbnailMap>(readThumbnails(thumbnailStorage));
+  const lookedUp = new Set<string>();
   let sidebarCollapsed = $state(false);
 
   const POLL_MS = 20_000;
@@ -111,7 +145,7 @@
   function onWorkerMessage(event: MessageEvent) {
     const type = parseWorkerMessage(event.data);
     if (!type || !session) return;
-    if (type === WORKER_MESSAGE.showRequests) view = 'requests';
+    if (type === WORKER_MESSAGE.showRequests) navigate('requests');
     void refreshRequests();
   }
 
@@ -170,6 +204,7 @@
   onMount(() => {
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('focus', onFocus);
+    window.addEventListener('popstate', onPopState);
     navigator.serviceWorker?.addEventListener('message', onWorkerMessage);
     void passkeySupport.then((supported) => (canUsePasskeys = supported));
     const hash = location.hash;
@@ -187,6 +222,7 @@
     if (pollTimer) clearInterval(pollTimer);
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('focus', onFocus);
+    window.removeEventListener('popstate', onPopState);
     navigator.serviceWorker?.removeEventListener('message', onWorkerMessage);
   });
 
@@ -328,6 +364,19 @@
     return session.parentLink();
   };
   const lookup = (url: string) => (session ? session.lookup(url) : Promise.resolve(null));
+
+  $effect(() => {
+    if (view !== 'allowed' || !session) return;
+    const pending = entries.filter((entry) => !lookedUp.has(entryId(entry)));
+    if (pending.length === 0) return;
+    pending.forEach((entry) => lookedUp.add(entryId(entry)));
+    const known = untrack(() => thumbnails);
+    void lookUpMissingThumbnails({ entries: pending, known, lookup }).then((found) => {
+      if (Object.keys(found).length === 0) return;
+      thumbnails = { ...thumbnails, ...found };
+      thumbnailStorage.write(JSON.stringify(thumbnails));
+    });
+  });
   const addPasskeyHere = async (): Promise<string> => {
     try {
       const added = await addPasskey({ client, link: await parentLink() });
@@ -361,7 +410,7 @@
   <p class="visually-hidden" aria-live="polite">Loading your family</p>
   {#if returning}
     <div class="ytbody" aria-hidden="true">
-      <Sidebar view="requests" collapsed={sidebarCollapsed} pendingCount={0} allowedCount={0} onnavigate={() => {}} />
+      <Sidebar {view} collapsed={sidebarCollapsed} pendingCount={0} allowedCount={0} onnavigate={() => {}} />
       <main class="ytmain">
         <RequestsView
           requests={[]}
@@ -408,7 +457,7 @@
       collapsed={sidebarCollapsed}
       {pendingCount}
       allowedCount={entries.length}
-      onnavigate={(v) => (view = v)}
+      onnavigate={navigate}
     />
 
     <main class="ytmain">
@@ -429,11 +478,11 @@
               onundo={undoRemove}
             />
           {:else if view === 'allowed'}
-            <h2 class="ytheading">Allowed</h2>
+            <div class="vhead"><h2 class="ytheading">Allowed</h2></div>
             <AddFromLink {lookup} {allowedIds} onallow={addEntry} />
-            <EntryList {entries} {nowMs} onremove={removeId} />
+            <EntryList {entries} {thumbnails} {nowMs} onremove={removeId} />
           {:else}
-            <h2 class="ytheading">Pair a child device</h2>
+            <div class="vhead"><h2 class="ytheading">Pair a child device</h2></div>
             <PairPanel {pair} />
             <ParentLinkPanel {parentLink} {canUsePasskeys} onaddpasskey={addPasskeyHere} />
           {/if}
