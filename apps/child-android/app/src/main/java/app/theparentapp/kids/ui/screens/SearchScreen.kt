@@ -33,12 +33,27 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
@@ -62,6 +77,9 @@ import app.theparentapp.kids.ui.videoCardSkeletons
 import app.theparentapp.kids.youtube.ChannelSummary
 import app.theparentapp.kids.youtube.SearchHit
 import app.theparentapp.kids.youtube.YouTubeRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -76,19 +94,36 @@ data class SearchUi(
     val loading: Boolean = false,
     val failed: Boolean = false,
     val nextPage: Page? = null,
+    val editing: Boolean = false,
+    val suggestions: List<String> = emptyList(),
 )
 
 class SearchViewModel(private val youtube: YouTubeRepository) : ViewModel() {
     private val _ui = MutableStateFlow(SearchUi())
     val ui = _ui.asStateFlow()
 
+    private var suggestJob: Job? = null
+
     fun edit(query: String) {
-        _ui.value = _ui.value.copy(query = query)
+        _ui.value = _ui.value.copy(query = query, editing = true)
+        suggestJob?.cancel()
+        val delayMs = suggestionDelayMs(query)
+        if (delayMs == null) {
+            _ui.value = _ui.value.copy(suggestions = emptyList())
+            return
+        }
+        suggestJob = viewModelScope.launch {
+            delay(delayMs)
+            val found = runCatching { youtube.suggestions(query.trim()) }
+            ensureActive()
+            _ui.value = _ui.value.copy(suggestions = found.getOrDefault(emptyList()))
+        }
     }
 
     fun submit() {
         val query = _ui.value.query.trim()
         if (query.isEmpty()) return
+        suggestJob?.cancel()
         _ui.value = SearchUi(query = _ui.value.query, submitted = query, loading = true)
         viewModelScope.launch {
             _ui.value = runCatching { youtube.search(query) }.fold(
@@ -135,9 +170,28 @@ fun SearchScreen(vm: AppViewModel, onBack: () -> Unit, onWatch: (String) -> Unit
     val t = Kids.tokens
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    var field by remember { mutableStateOf(TextFieldValue(ui.query, TextRange(ui.query.length))) }
+    var fieldLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val listState = rememberLazyListState()
     val nearEnd by remember { derivedStateOf { (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= listState.layoutInfo.totalItemsCount - 3 } }
     whitelistAware(vm)
+
+    val atEnd = field.selection.collapsed && field.selection.end == field.text.length
+    val ghost = if (ui.editing && atEnd) ghostText(field.text, ui.suggestions) else ""
+    val ghostColor = t.inkSoft.copy(alpha = 0.7f)
+    val ghostTransformation = remember(ghost, ghostColor) { GhostTextTransformation(ghost, ghostColor) }
+    fun onField(value: TextFieldValue) {
+        val changed = value.text != field.text
+        field = value
+        if (changed) searchVm.edit(value.text)
+    }
+    fun fill(text: String) = onField(TextFieldValue(text, TextRange(text.length)))
+    fun acceptGhost() = fill(field.text + ghost)
+    fun searchFor(text: String) {
+        fill(text)
+        keyboard?.hide()
+        searchVm.submit()
+    }
 
     LaunchedEffect(Unit) { if (ui.submitted.isEmpty()) focus.requestFocus() }
     LaunchedEffect(nearEnd, ui.hits.size) { if (nearEnd && ui.hits.isNotEmpty()) searchVm.loadMore() }
@@ -150,32 +204,53 @@ fun SearchScreen(vm: AppViewModel, onBack: () -> Unit, onWatch: (String) -> Unit
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicTextField(
-                    value = ui.query,
-                    onValueChange = searchVm::edit,
+                    value = field,
+                    onValueChange = ::onField,
                     singleLine = true,
+                    visualTransformation = ghostTransformation,
+                    onTextLayout = { fieldLayout = it },
                     textStyle = TextStyle(color = t.ink, fontSize = 16.sp),
                     cursorBrush = SolidColor(t.accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); searchVm.submit() }),
-                    modifier = Modifier.weight(1f).focusRequester(focus),
+                    modifier = Modifier.weight(1f).focusRequester(focus)
+                        .onPreviewKeyEvent { event ->
+                            val accepts = ghost.isNotEmpty() && event.type == KeyEventType.KeyDown && (event.key == Key.Tab || event.key == Key.DirectionRight)
+                            if (accepts) acceptGhost()
+                            accepts
+                        }
+                        .pointerInput(ghost) {
+                            if (ghost.isEmpty()) return@pointerInput
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
+                                val layout = fieldLayout ?: return@awaitEachGesture
+                                val typedEnd = layout.getHorizontalPosition(field.text.length, usePrimaryDirection = true)
+                                if (up.position.x > typedEnd) {
+                                    up.consume()
+                                    acceptGhost()
+                                }
+                            }
+                        },
                     decorationBox = { inner ->
                         Box(contentAlignment = Alignment.CenterStart) {
-                            if (ui.query.isEmpty()) Text("Search", color = t.inkSoft, fontSize = 16.sp)
+                            if (field.text.isEmpty()) Text("Search", color = t.inkSoft, fontSize = 16.sp)
                             inner()
                         }
                     },
                 )
-                if (ui.query.isNotEmpty()) {
-                    Icon(Icons.Filled.Close, contentDescription = "Clear", tint = t.ink, modifier = Modifier.size(20.dp).clickable { searchVm.edit(""); focus.requestFocus() })
+                if (field.text.isNotEmpty()) {
+                    Icon(Icons.Filled.Close, contentDescription = "Clear", tint = t.ink, modifier = Modifier.size(20.dp).clickable { fill(""); focus.requestFocus() })
                 }
             }
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(50)).background(t.surface2).clickable { keyboard?.hide(); searchVm.submit() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(50)).background(t.surface2).clickable { keyboard?.hide(); searchFor(field.text) }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.Search, contentDescription = "Search", tint = t.ink)
             }
         }
 
         when {
+            ui.editing && ui.suggestions.isNotEmpty() -> SuggestionList(field.text, ui.suggestions, onSearch = ::searchFor, onFill = ::fill)
             ui.submitted.isEmpty() -> SearchIntro("Search for videos and channels you like. When you find one, ask a parent and they can say yes.")
             ui.blockedQuery -> SearchHint("Let's search for something else.")
             ui.failed -> SearchHint("Search didn't work. Check the internet and try again.")

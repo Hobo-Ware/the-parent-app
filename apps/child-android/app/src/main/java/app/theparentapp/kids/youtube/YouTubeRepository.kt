@@ -134,6 +134,11 @@ class YouTubeRepository(private val store: LocalStore, private val http: OkHttpC
         toSearchPage(info.relatedItems, info.nextPage)
     }
 
+    suspend fun suggestions(query: String): List<String> = withContext(Dispatchers.IO) {
+        if (query.isBlank() || Blocklist.isBlocked(query)) return@withContext emptyList()
+        service.suggestionExtractor.suggestionList(query).filter { it.isNotBlank() }.distinct().take(MAX_SUGGESTIONS)
+    }
+
     suspend fun moreSearch(query: String, page: Page): SearchPage = withContext(Dispatchers.IO) {
         val handler = service.searchQHFactory.fromQuery(query, emptyList(), "")
         val more = SearchInfo.getMoreItems(service, handler, page)
@@ -220,6 +225,7 @@ class YouTubeRepository(private val store: LocalStore, private val http: OkHttpC
     private fun saveChannelMeta() = store.write(CHANNEL_META, json.encodeToString(channelMetaSerializer, channelMeta.toMap()))
 
     private companion object {
+        const val MAX_SUGGESTIONS = 10
         const val FEED = "feed.json"
         const val VIDEO_META = "video-meta.json"
         const val CHANNEL_META = "channel-meta.json"
