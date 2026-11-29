@@ -11,11 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material3.Icon
@@ -32,45 +33,37 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.theparentapp.kids.ui.AppViewModel
 import app.theparentapp.kids.ui.Avatar
+import app.theparentapp.kids.ui.CardAction
+import app.theparentapp.kids.ui.CollapsingTopBar
 import app.theparentapp.kids.ui.EmptyState
-import app.theparentapp.kids.ui.Format
 import app.theparentapp.kids.ui.Kids
 import app.theparentapp.kids.ui.PillButton
+import app.theparentapp.kids.ui.VideoCard
+import app.theparentapp.kids.ui.subscriptionFeed
+import app.theparentapp.kids.ui.videoCardSkeletons
 
 @Composable
-fun SubscriptionsScreen(vm: AppViewModel, onSearch: () -> Unit, onChannel: (String) -> Unit, onPlaylist: (String) -> Unit) {
+fun SubscriptionsScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit, onChannel: (String) -> Unit, onPlaylist: (String) -> Unit) {
     val t = Kids.tokens
     val channels by vm.channels.collectAsState()
     val whitelist by vm.whitelist.collectAsState()
+    val feed by vm.feed.collectAsState()
+    val videos = subscriptionFeed(feed.videos, channels)
+    val listState = rememberLazyListState()
 
-    Column(Modifier.fillMaxSize().background(t.bg)) {
-        KidsTopBar(onSearch)
-        LazyColumn(Modifier.fillMaxSize()) {
+    CollapsingTopBar(listState = listState, header = { KidsTopBar(onSearch) }) { padding ->
+        LazyColumn(Modifier.fillMaxSize().background(t.bg), state = listState, contentPadding = padding) {
             if (channels.isNotEmpty()) {
                 item {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(channels, key = { it.id }) { channel ->
                             Column(
-                                Modifier.widthIn(max = 72.dp).clickable { onChannel(channel.id) },
+                                Modifier.width(72.dp).clickable { onChannel(channel.id) },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Avatar(channel.avatarUrl, channel.name, 60.dp)
-                                Text(channel.name, color = t.inkSoft, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                                Avatar(channel.avatarUrl, channel.name, 56.dp)
+                                Text(channel.name, color = t.ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                             }
-                        }
-                    }
-                }
-                item { SectionTitle("Channels") }
-                items(channels, key = { "row-${it.id}" }) { channel ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { onChannel(channel.id) }.padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Avatar(channel.avatarUrl, channel.name, 44.dp)
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(channel.name, color = t.ink, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Format.subscribers(channel.subscriberCount)?.let { Text(it, color = t.inkSoft, fontSize = 12.sp) }
                         }
                     }
                 }
@@ -88,8 +81,20 @@ fun SubscriptionsScreen(vm: AppViewModel, onSearch: () -> Unit, onChannel: (Stri
                     }
                 }
             }
-            if (channels.isEmpty() && whitelist.playlists.isEmpty()) {
-                item {
+            when {
+                videos.isNotEmpty() -> {
+                    item { Spacer(Modifier.height(8.dp)) }
+                    items(videos, key = { it.id }) { video ->
+                        VideoCard(
+                            video = video,
+                            onClick = { onWatch(video.id) },
+                            onChannelClick = video.channelId?.let { id -> { onChannel(id) } },
+                            actions = listOf(CardAction("Download") { vm.download(video) }),
+                        )
+                    }
+                }
+                channels.isNotEmpty() && feed.loading -> videoCardSkeletons()
+                channels.isEmpty() && whitelist.playlists.isEmpty() -> item {
                     EmptyState(
                         title = "No subscriptions yet",
                         body = "Find a channel you like and tap Ask to subscribe. A parent will check it.",
