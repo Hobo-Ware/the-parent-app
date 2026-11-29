@@ -1,6 +1,7 @@
 <script lang="ts">
-  let { initialCode, notice, busy, oncreate, onrestore }: {
+  let { initialCode, inviteRequired, notice, busy, oncreate, onrestore }: {
     initialCode: string;
+    inviteRequired: boolean;
     notice: string | null;
     busy: boolean;
     oncreate: (inviteCode: string) => void;
@@ -11,9 +12,11 @@
   let inviteCode = $state(startingCode());
   let recovery = $state('');
 
+  const canCreate = $derived(!busy && (!inviteRequired || inviteCode.trim() !== ''));
+
   function create(event: Event) {
     event.preventDefault();
-    if (inviteCode.trim()) oncreate(inviteCode.trim());
+    if (canCreate) oncreate(inviteCode.trim());
   }
 
   function restore(event: Event) {
@@ -23,39 +26,52 @@
 </script>
 
 <section class="setup">
+  <header class="intro">
+    <h1>Welcome to The Parent App</h1>
+    <p class="sub">Your child sees nothing until you approve it. Pick how you want to start.</p>
+  </header>
+
+  {#if notice}<p class="notice" role="alert">{notice}</p>{/if}
+
   <div class="setup-card">
-    <h1>Create your family</h1>
+    <h2>Start a new family</h2>
     <p class="sub">
-      Your child sees nothing until you approve it. Start by creating your family with the invite
-      code you were given.
+      First time here? Create your family, then pair your child's phone with a QR code. No account
+      or email needed.
     </p>
-    {#if notice}<p class="notice" role="alert">{notice}</p>{/if}
     <form onsubmit={create}>
-      <label>
-        <span>Family invite code</span>
-        <input
-          bind:value={inviteCode}
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-          placeholder="Paste your invite code"
-        />
-      </label>
-      <button class="primary" type="submit" disabled={busy || !inviteCode.trim()}>
-        {busy ? 'Creating…' : 'Create family'}
+      {#if inviteRequired}
+        <label>
+          <span>Invite code</span>
+          <input
+            id="invite-code"
+            bind:value={inviteCode}
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="Paste the invite code you were given"
+          />
+        </label>
+      {/if}
+      <button class="primary" type="submit" disabled={!canCreate}>
+        {busy ? 'Setting up your family…' : 'Create my family'}
       </button>
     </form>
   </div>
 
+  <p class="or" aria-hidden="true">or</p>
+
   <div class="setup-card">
-    <h2>Already have a family?</h2>
+    <h2>Join your family</h2>
     <p class="sub">
-      Open the parent link from your other device, or paste a parent link or recovery code here.
+      Already set it up on another computer or phone? Paste the parent link or recovery code you
+      saved there.
     </p>
     <form onsubmit={restore}>
       <label>
         <span>Parent link or recovery code</span>
         <input
+          id="recovery-code"
           bind:value={recovery}
           autocomplete="off"
           autocapitalize="off"
@@ -63,7 +79,7 @@
           placeholder="Paste it here"
         />
       </label>
-      <button type="submit" disabled={busy || !recovery.trim()}>Use this family</button>
+      <button type="submit" disabled={busy || !recovery.trim()}>Join family</button>
     </form>
   </div>
 </section>
@@ -77,6 +93,10 @@
     flex-direction: column;
     gap: var(--gap);
   }
+  .intro h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+  }
   .setup-card {
     background: var(--surface);
     border: var(--border-width) solid var(--line);
@@ -84,15 +104,23 @@
     box-shadow: var(--shadow-md);
     padding: 24px;
   }
-  h1,
   h2 {
     margin: 0 0 8px;
+    font-size: 18px;
   }
-  h1 {
-    font-size: 22px;
+  .or {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--ink-soft);
   }
-  h2 {
-    font-size: 17px;
+  .or::before,
+  .or::after {
+    content: '';
+    flex: 1;
+    border-top: var(--border-width) solid var(--line);
   }
   form {
     display: flex;
