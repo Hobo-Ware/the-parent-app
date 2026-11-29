@@ -1,11 +1,13 @@
 <script lang="ts">
-  let { initialCode, inviteRequired, notice, busy, oncreate, onrestore }: {
+  let { initialCode, inviteRequired, canUsePasskeys, notice, busy, oncreate, onrestore, onpasskey }: {
     initialCode: string;
     inviteRequired: boolean;
+    canUsePasskeys: boolean;
     notice: string | null;
     busy: boolean;
     oncreate: (inviteCode: string) => void;
     onrestore: (recovery: string) => void;
+    onpasskey: () => void;
   } = $props();
 
   const startingCode = () => initialCode;
@@ -64,9 +66,14 @@
   <div class="setup-card">
     <h2>Join your family</h2>
     <p class="sub">
-      Already set it up on another computer or phone? Paste the parent link or recovery code you
-      saved there.
+      Already set it up on another computer or phone? Sign in with your passkey, or paste the parent
+      link or recovery code you saved there.
     </p>
+    {#if canUsePasskeys}
+      <button class="primary passkey" type="button" onclick={onpasskey} disabled={busy}>
+        Sign in with passkey
+      </button>
+    {/if}
     <form onsubmit={restore}>
       <label>
         <span>Parent link or recovery code</span>
@@ -138,5 +145,8 @@
   }
   button {
     align-self: flex-start;
+  }
+  .passkey {
+    margin-bottom: 16px;
   }
 </style>
