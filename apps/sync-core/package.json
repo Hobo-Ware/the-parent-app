@@ -20,6 +20,7 @@
     "tail": "wrangler tail"
   },
   "dependencies": {
+    "@simplewebauthn/server": "^14.1.0",
     "@the-parent-app/core": "workspace:*",
     "@the-parent-app/sync-protocol": "workspace:*",
     "@the-parent-app/youtube-curator": "workspace:*",

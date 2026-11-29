@@ -1,6 +1,7 @@
 import { meetsSignupProof } from '@the-parent-app/core/signupProof';
+import { type ChallengeSigner } from './challengeSigner';
 
-const CHALLENGE_TTL_MS = 10 * 60 * 1000;
+const PURPOSE = 'signup';
 
 export interface SignupChallenger {
   issue(nowMs: number): Promise<string>;
@@ -8,57 +9,19 @@ export interface SignupChallenger {
   redeem(input: { challenge: string; nonce: number; nowMs: number }): Promise<string | null>;
 }
 
-const toBase64Url = (bytes: ArrayBuffer) =>
-  btoa(String.fromCharCode(...new Uint8Array(bytes)))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '');
-
-function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
-  try {
-    const binary = atob(text.replaceAll('-', '+').replaceAll('_', '/'));
-    return Uint8Array.from(binary, (char) => char.charCodeAt(0));
-  } catch {
-    return null;
-  }
-}
-
 export function createSignupChallenger({
-  secret,
+  signer,
   bits,
 }: {
-  secret: string;
+  signer: ChallengeSigner;
   bits: number;
 }): SignupChallenger {
-  const key = crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify'],
-  );
-  const encode = (text: string) => new TextEncoder().encode(text);
-
   return {
-    async issue(nowMs) {
-      const body = `${crypto.randomUUID()}.${nowMs + CHALLENGE_TTL_MS}`;
-      const signature = await crypto.subtle.sign('HMAC', await key, encode(body));
-      return `${body}.${toBase64Url(signature)}`;
-    },
+    issue: (nowMs) => signer.issue(PURPOSE, nowMs),
 
     async redeem({ challenge, nonce, nowMs }) {
-      const [id, expiresAt, signature] = challenge.split('.');
-      if (!id || !expiresAt || !signature) return null;
-      if (!(Number(expiresAt) > nowMs)) return null;
-      const signatureBytes = fromBase64Url(signature);
-      if (!signatureBytes) return null;
-      const signed = await crypto.subtle.verify(
-        'HMAC',
-        await key,
-        signatureBytes,
-        encode(`${id}.${expiresAt}`),
-      );
-      if (!signed) return null;
+      const id = await signer.verify(challenge, PURPOSE, nowMs);
+      if (!id) return null;
       return (await meetsSignupProof({ challenge, nonce, bits })) ? id : null;
     },
   };
