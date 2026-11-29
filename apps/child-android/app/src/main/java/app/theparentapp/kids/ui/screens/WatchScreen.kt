@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -166,32 +167,45 @@ private fun PlayingDetails(vm: AppViewModel, state: WatchUi.Playing, onChannel: 
             }
             Spacer(Modifier.weight(1f))
             if (vm.whitelist.collectAsState().value.isChannelApproved(video.channelId)) {
-                PillButton("Subscribed", onClick = { video.channelId?.let(onChannel) }, icon = { Icon(Icons.Filled.Check, null, tint = t.ink, modifier = Modifier.size(16.dp)) })
+                WatchPill("Subscribed", onClick = { video.channelId?.let(onChannel) }, icon = { Icon(Icons.Filled.Check, null, tint = t.ink, modifier = Modifier.size(18.dp)) })
             }
         }
         Spacer(Modifier.height(12.dp))
-        LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 when {
-                    state.offline || download?.state == DownloadState.Done -> PillButton(
+                    state.offline || download?.state == DownloadState.Done -> WatchPill(
                         "Downloaded",
                         onClick = {},
-                        icon = { Icon(Icons.Outlined.DownloadDone, null, tint = t.ink, modifier = Modifier.size(18.dp)) },
+                        icon = { Icon(Icons.Outlined.DownloadDone, null, tint = t.ink, modifier = Modifier.size(24.dp)) },
                     )
-                    download != null && download.state != DownloadState.Failed -> PillButton(
+                    download != null && download.state != DownloadState.Failed -> WatchPill(
                         "Downloading ${(download.progress * 100).toInt()}%",
                         onClick = {},
-                        icon = { CircularProgressIndicator(progress = { download.progress }, color = t.accent, strokeWidth = 2.dp, modifier = Modifier.size(16.dp)) },
+                        icon = { CircularProgressIndicator(progress = { download.progress }, color = t.accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp)) },
                     )
-                    else -> PillButton(
+                    else -> WatchPill(
                         if (download?.state == DownloadState.Failed) "Retry download" else "Download",
                         onClick = { vm.download(video) },
-                        icon = { Icon(Icons.Outlined.Download, null, tint = t.ink, modifier = Modifier.size(18.dp)) },
+                        icon = { Icon(Icons.Outlined.Download, null, tint = t.ink, modifier = Modifier.size(24.dp)) },
                     )
                 }
             }
         }
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun WatchPill(label: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    val t = Kids.tokens
+    Row(
+        Modifier.height(36.dp).clip(RoundedCornerShape(50)).background(t.surface2).clickable(onClick = onClick).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        icon()
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = t.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
