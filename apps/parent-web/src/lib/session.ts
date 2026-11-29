@@ -1,5 +1,5 @@
 /**
- * Curator session logic, kept out of the Svelte components (which stay thin per
+ * Curator session logic, kept out of the UI components (which stay thin per
  * .agents/rules/ui.md). It owns the whitelist + signing key, and every change
  * re-signs and pushes the bundle to the Sync Core. Pure of any UI framework, so
  * it is unit-tested headlessly.

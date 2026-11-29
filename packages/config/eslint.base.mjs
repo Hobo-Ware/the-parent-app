@@ -8,7 +8,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    // TypeScript + svelte-check already catch undefined references; the core
+    // TypeScript already catches undefined references; the core
     // rule only produces false positives on browser/runtime globals.
     rules: {
       'no-undef': 'off',

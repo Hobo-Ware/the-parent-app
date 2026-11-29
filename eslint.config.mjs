@@ -1,6 +1,4 @@
 import base from '@the-parent-app/config/eslint';
-import svelte from 'eslint-plugin-svelte';
-import tseslint from 'typescript-eslint';
 
 // Default-deny boundary (product-principles.md §3): consumer (child) surfaces
 // must never import curator-only packages - discovery, suggestions, ranking,
@@ -12,13 +10,6 @@ const CURATOR_ONLY = [
 
 export default [
   ...base,
-  ...svelte.configs['flat/recommended'],
-  {
-    files: ['**/*.svelte', '**/*.svelte.ts'],
-    languageOptions: {
-      parserOptions: { parser: tseslint.parser },
-    },
-  },
   {
     files: ['apps/child*/**', 'apps/kid-launcher/**'],
     rules: {

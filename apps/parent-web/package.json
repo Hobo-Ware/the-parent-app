@@ -9,27 +9,24 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "svelte-check --tsconfig ./tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
-    "test": "bun test"
+    "test": "bun test --conditions browser"
   },
   "dependencies": {
     "@fontsource-variable/roboto": "5.2.5",
+    "@kobalte/core": "0.13.14",
     "@simplewebauthn/browser": "^14.0.0",
     "@the-parent-app/api-client": "workspace:*",
     "@the-parent-app/core": "workspace:*",
     "@the-parent-app/sync-core": "workspace:*",
     "@the-parent-app/sync-protocol": "workspace:*",
-    "bits-ui": "^2.18.1",
     "qrcode": "^1.5.4",
-    "svelte": "^5.15.0"
+    "solid-js": "1.9.20"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^5.0.3",
     "@types/qrcode": "^1.5.6",
-    "eslint-plugin-svelte": "^2.46.1",
-    "svelte-check": "^4.1.4",
-    "svelte-eslint-parser": "^0.43.0",
-    "vite": "^6.0.7"
+    "vite": "^6.0.7",
+    "vite-plugin-solid": "^2.11.17"
   }
 }
