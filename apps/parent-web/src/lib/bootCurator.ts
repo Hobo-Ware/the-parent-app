@@ -60,15 +60,21 @@ export async function bootCurator(deps: BootDeps & { hash: string }): Promise<Bo
     : { kind: 'setup' };
 }
 
+function createFamilyError(e: unknown): string {
+  if (!(e instanceof SyncRequestError)) return 'Could not reach the server. Try again in a moment.';
+  if (e.status === 401) return 'That invite code was not accepted. Check it and try again.';
+  if (e.status === 429) return 'Too many new families from this network. Try again in a minute.';
+  if (e.status === 403 || e.status === 409) return 'The sign-up check failed. Try again.';
+  return 'Could not reach the server. Try again in a moment.';
+}
+
 export async function createFamily(
-  deps: BootDeps & { inviteCode: string },
+  deps: BootDeps & { inviteCode?: string },
 ): Promise<{ session: CuratorSession } | { error: string }> {
   try {
-    return { session: await createCuratorSession({ ...deps, signupSecret: deps.inviteCode }) };
+    const signupSecret = deps.inviteCode || undefined;
+    return { session: await createCuratorSession({ ...deps, signupSecret }) };
   } catch (e) {
-    if (e instanceof SyncRequestError && e.status === 401) {
-      return { error: 'That invite code was not accepted. Check it and try again.' };
-    }
-    return { error: 'Could not reach the server. Try again in a moment.' };
+    return { error: createFamilyError(e) };
   }
 }

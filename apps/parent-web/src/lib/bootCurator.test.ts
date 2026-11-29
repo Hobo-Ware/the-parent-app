@@ -23,6 +23,7 @@ function guardedClient() {
     store: createMemoryStore(),
     syncEndpoint: 'https://sync.test',
     signupSecret: 'invite',
+    signupProofBits: 4,
   });
   return createSyncClient({ baseUrl: '', fetch: async (input, init) => app.request(input, init) });
 }
