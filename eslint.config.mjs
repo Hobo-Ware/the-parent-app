@@ -21,7 +21,7 @@ export default [
     },
   },
   {
-    files: ['apps/child/**', 'apps/kid-launcher/**'],
+    files: ['apps/child*/**', 'apps/kid-launcher/**'],
     rules: {
       'no-restricted-imports': [
         'error',
