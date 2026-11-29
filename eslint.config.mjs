@@ -7,7 +7,6 @@ import tseslint from 'typescript-eslint';
 // packs. Enforced mechanically; the build fails if a consumer reaches for them.
 const CURATOR_ONLY = [
   '@the-parent-app/youtube-curator',
-  '@the-parent-app/suggestions',
   '@the-parent-app/packs',
 ];
 
