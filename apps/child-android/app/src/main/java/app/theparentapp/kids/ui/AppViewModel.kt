@@ -5,7 +5,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.theparentapp.kids.KidsApp
 import app.theparentapp.kids.sync.AccessRequest
+import app.theparentapp.kids.downloads.DownloadState
+import app.theparentapp.kids.player.PlaybackController
+import app.theparentapp.kids.player.WatchUi
 import app.theparentapp.kids.sync.NewAccessRequest
+import app.theparentapp.kids.sync.SyncStatus
 import app.theparentapp.kids.trust.Whitelist
 import app.theparentapp.kids.youtube.Access
 import app.theparentapp.kids.youtube.ChannelSummary
@@ -33,6 +37,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _feed = MutableStateFlow(FeedState(graph.youtube.cachedFeed(), loading = true))
     val feed: StateFlow<FeedState> = _feed.asStateFlow()
+
+    val playback = PlaybackController(application, graph, viewModelScope, this::upNext)
 
     private val _channels = MutableStateFlow(channelSummaries())
     val channels: StateFlow<List<ChannelSummary>> = _channels.asStateFlow()
@@ -92,6 +98,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun upNext(current: WatchUi.Playing): List<VideoSummary> =
+        if (current.offline || status.value == SyncStatus.Offline) downloadedUpNext(current.video) else feedUpNext(current.video)
+
+    private fun downloadedUpNext(current: VideoSummary): List<VideoSummary> =
+        downloads.value.filter { it.state == DownloadState.Done && it.video.id != current.id }.map { it.video }
+
+    private fun feedUpNext(current: VideoSummary): List<VideoSummary> {
+        val feed = feed.value.videos.filter { it.id != current.id }
+        val sameChannel = feed.filter { it.channelId != null && it.channelId == current.channelId }
+        return (sameChannel + feed).distinctBy { it.id }.take(UP_NEXT_LIMIT)
+    }
+
     fun isPlayable(videoId: String, channelId: String?): Boolean =
         PlaybackGate.access(videoId, channelId, whitelist.value, graph.youtube.approvedPlaylistVideoIds()) == Access.Approved
 
@@ -118,6 +136,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _feed.value = FeedState(emptyList(), loading = false)
     }
 
+    override fun onCleared() {
+        playback.release()
+    }
+
     private fun channelSummaries(): List<ChannelSummary> =
         whitelist.value.channels.map { approved ->
             graph.youtube.cachedChannel(approved.refId) ?: ChannelSummary(approved.refId, approved.title)
@@ -126,5 +148,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private companion object {
         const val FAST_POLL_MS = 15_000L
         const val SLOW_POLL_MS = 60_000L
+        const val UP_NEXT_LIMIT = 20
     }
 }
