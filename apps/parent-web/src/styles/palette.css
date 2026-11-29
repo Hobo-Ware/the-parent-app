@@ -1,38 +1,41 @@
 /**
  * Primitive palette. Raw values only - never referenced directly by components.
- * Semantic tokens in theme.css map these per theme. Inspired by the shade/accent
- * scale structure in trakt-web's style system.
+ * Semantic tokens in theme.css map these per theme. The neutrals, blue and red
+ * follow YouTube's own web palette so the dashboard feels like YouTube.
  */
 :root {
   --neutral-0: #ffffff;
-  --neutral-25: #fafaf8;
-  --neutral-50: #f6f5f2;
-  --neutral-100: #eeece7;
-  --neutral-200: #e0ddd5;
-  --neutral-300: #cbc7bd;
-  --neutral-400: #a8a399;
-  --neutral-500: #837e74;
-  --neutral-600: #635f57;
-  --neutral-700: #494640;
-  --neutral-800: #2f2d29;
-  --neutral-850: #242220;
-  --neutral-900: #1a1917;
-  --neutral-950: #121110;
-  --neutral-1000: #0a0a09;
+  --neutral-25: #f9f9f9;
+  --neutral-50: #f2f2f2;
+  --neutral-100: #e5e5e5;
+  --neutral-200: #d9d9d9;
+  --neutral-300: #c6c6c6;
+  --neutral-350: #f1f1f1;
+  --neutral-400: #aaaaaa;
+  --neutral-500: #909090;
+  --neutral-550: #717171;
+  --neutral-600: #606060;
+  --neutral-700: #3f3f3f;
+  --neutral-750: #303030;
+  --neutral-800: #272727;
+  --neutral-850: #212121;
+  --neutral-900: #0f0f0f;
+  --neutral-1000: #000000;
 
-  /* Accent: calm spruce green - the colour of "allowed". */
-  --green-50: #e7f0ec;
-  --green-100: #cfe2d9;
-  --green-300: #7fb6a2;
-  --green-500: #2f6f5e;
-  --green-600: #275d4f;
-  --green-700: #1f4a3f;
-  --green-900: #102820;
+  --blue-50: #def1ff;
+  --blue-300: #3ea6ff;
+  --blue-400: #65b8ff;
+  --blue-500: #065fd4;
+  --blue-700: #0347a6;
+  --blue-900: #002a66;
 
-  /* Danger */
-  --red-50: #fbeae8;
-  --red-100: #f3cfca;
-  --red-500: #9a3b34;
-  --red-600: #82302a;
-  --red-700: #5e211d;
+  --red-brand: #ff0033;
+  --red-100: #ffb4ab;
+  --red-500: #cc0000;
+  --red-700: #8c0000;
+  --red-50: #fdecea;
+
+  --green-300: #6dd58c;
+  --green-600: #1e7d32;
+  --green-800: #0d4f1c;
 }

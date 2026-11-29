@@ -14,6 +14,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@fontsource-variable/roboto": "5.2.5",
     "@simplewebauthn/browser": "^14.0.0",
     "@the-parent-app/api-client": "workspace:*",
     "@the-parent-app/core": "workspace:*",
