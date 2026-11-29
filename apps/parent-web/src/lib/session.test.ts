@@ -60,6 +60,16 @@ describe('parent-web: curator session', () => {
     expect(session.entries()).toHaveLength(0);
   });
 
+  test('should add many entries with one signed bundle', async () => {
+    const client = createTestClient();
+    let pushes = 0;
+    const counting = { ...client, pushBundle: (input: Parameters<typeof client.pushBundle>[0]) => (pushes++, client.pushBundle(input)) };
+    const session = await createCuratorSession({ client: counting, now: fixedNow });
+    await session.addMany([channel, { ...channel, refId: 'def', title: 'Second' }]);
+    expect(session.entries().map(entryId).sort()).toEqual(['yt:channel:abc', 'yt:channel:def']);
+    expect(pushes).toBe(1);
+  });
+
   test('pairing a device returns a token and the sync endpoint', async () => {
     const session = await createCuratorSession({ client: createTestClient(), now: fixedNow });
     const pairing = await session.pair();

@@ -48,6 +48,7 @@ export interface CuratorSession {
   readonly familyId: string;
   entries(): readonly WhitelistEntry[];
   add(entry: WhitelistEntry): Promise<void>;
+  addMany(entries: readonly WhitelistEntry[]): Promise<void>;
   remove(id: string): Promise<void>;
   pair(): Promise<PairingPayload>;
   parentLink(): Promise<ParentLink>;
@@ -159,6 +160,12 @@ async function openSession(
     entries: () => listEntries(whitelist),
     async add(entry) {
       whitelist = addEntry(whitelist, entry);
+      await publish();
+      await persist();
+    },
+    async addMany(entries) {
+      if (entries.length === 0) return;
+      whitelist = entries.reduce(addEntry, whitelist);
       await publish();
       await persist();
     },

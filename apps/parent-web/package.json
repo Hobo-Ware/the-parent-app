@@ -18,6 +18,7 @@
     "@simplewebauthn/browser": "^14.0.0",
     "@the-parent-app/api-client": "workspace:*",
     "@the-parent-app/core": "workspace:*",
+    "@the-parent-app/packs": "workspace:*",
     "@the-parent-app/sync-core": "workspace:*",
     "@the-parent-app/sync-protocol": "workspace:*",
     "bits-ui": "^2.18.1",

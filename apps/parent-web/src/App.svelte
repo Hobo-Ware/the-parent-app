@@ -5,6 +5,11 @@
   import { type PairingPayload } from '@the-parent-app/core/pairing';
   import { type ParentLink } from '@the-parent-app/core/parentLink';
   import { type AccessRequest } from '@the-parent-app/sync-protocol/messages';
+  import { BLOCK_LISTS } from '@the-parent-app/packs/blockLists';
+  import { STARTER_PACKS, type StarterChannel } from '@the-parent-app/packs/starterPacks';
+  import { blockedRequests } from './lib/blockedRequests';
+  import { createBlockListStore } from './lib/blockListStore';
+  import { starterEntry } from './lib/starterEntry';
   import { browserPush } from './lib/browserPush';
   import { type InstallApp } from './lib/installApp';
   import { createPushController, type PushController } from './lib/pushNotifications';
@@ -39,6 +44,7 @@
   import SetupCard from './components/SetupCard.svelte';
   import PasskeyOfferCard from './components/PasskeyOfferCard.svelte';
   import ConfirmReplaceCard from './components/ConfirmReplaceCard.svelte';
+  import PackagesView from './components/PackagesView.svelte';
 
   let { installApp }: { installApp: InstallApp } = $props();
 
@@ -97,6 +103,28 @@
     },
   };
   let thumbnails = $state<ThumbnailMap>(readThumbnails(thumbnailStorage));
+
+  const blockListStore = createBlockListStore({
+    storage: {
+      read: () => {
+        try {
+          return localStorage.getItem('tpa-block-lists');
+        } catch {
+          return null;
+        }
+      },
+      write: (value) => {
+        try {
+          localStorage.setItem('tpa-block-lists', value);
+        } catch {
+          // storage unavailable (private mode); the switches reset next visit
+        }
+      },
+    },
+    knownIds: BLOCK_LISTS.map((list) => list.id),
+  });
+  let activeBlockIds = $state<ReadonlySet<string>>(blockListStore.load());
+  const declining = new Set<string>();
   const lookedUp = new Set<string>();
   let sidebarCollapsed = $state(false);
 
@@ -121,6 +149,7 @@
       requests = await session.listRequests();
       nowMs = Date.now();
       requestsState = 'ready';
+      void declineBlocked();
     } catch (e) {
       if (requestsState === 'loading') requestsState = 'failed';
       else error = `Could not load requests. ${message(e)}`;
@@ -316,6 +345,69 @@
     nowMs = Date.now();
   }
 
+  async function declineBlocked() {
+    if (!session) return;
+    const current = session;
+    const lists = BLOCK_LISTS.filter((list) => activeBlockIds.has(list.id));
+    const found = blockedRequests({ requests, lists }).filter((r) => !declining.has(r.id));
+    for (const request of found) {
+      declining.add(request.id);
+      try {
+        replaceRequest(await current.decideRequest(request.id, 'denied'));
+      } catch {
+        // tried again on the next refresh
+      } finally {
+        declining.delete(request.id);
+      }
+    }
+  }
+
+  function setBlockList(id: string, on: boolean) {
+    const next = new Set(activeBlockIds);
+    if (on) next.add(id);
+    else next.delete(id);
+    activeBlockIds = next;
+    blockListStore.save(next);
+    if (on) void declineBlocked();
+  }
+
+  async function addStarterChannels(packId: string, channels: readonly StarterChannel[]) {
+    if (!session) return;
+    const current = session;
+    markBusy(packId, true);
+    error = null;
+    try {
+      const added = channels.map((channel) => starterEntry(channel, Date.now()));
+      await current.addMany(added);
+      entries = current.entries();
+      const avatars = Object.fromEntries(
+        channels.map((channel) => [entryId(starterEntry(channel, 0)), channel.avatarUrl]),
+      );
+      Object.keys(avatars).forEach((id) => lookedUp.add(id));
+      thumbnails = { ...thumbnails, ...avatars };
+      thumbnailStorage.write(JSON.stringify(thumbnails));
+    } catch (e) {
+      error = message(e);
+    } finally {
+      markBusy(packId, false);
+    }
+  }
+
+  async function removeStarterChannel(packId: string, channel: StarterChannel) {
+    if (!session) return;
+    const current = session;
+    markBusy(packId, true);
+    error = null;
+    try {
+      await current.remove(entryId(starterEntry(channel, 0)));
+      entries = current.entries();
+    } catch (e) {
+      error = message(e);
+    } finally {
+      markBusy(packId, false);
+    }
+  }
+
   const approve = (request: AccessRequest) =>
     withRequest(request, async (s) => {
       await s.add(requestToEntry(request, Date.now()));
@@ -480,7 +572,18 @@
           {:else if view === 'allowed'}
             <div class="vhead"><h2 class="ytheading">Allowed</h2></div>
             <AddFromLink {lookup} {allowedIds} onallow={addEntry} />
-            <EntryList {entries} {thumbnails} {nowMs} onremove={removeId} />
+            <EntryList {entries} {thumbnails} {nowMs} onremove={removeId} onbrowse={() => navigate('packages')} />
+          {:else if view === 'packages'}
+            <PackagesView
+              packs={STARTER_PACKS}
+              blockLists={BLOCK_LISTS}
+              {allowedIds}
+              {activeBlockIds}
+              {busyIds}
+              onadd={addStarterChannels}
+              onremove={removeStarterChannel}
+              onblock={setBlockList}
+            />
           {:else}
             <div class="vhead"><h2 class="ytheading">Pair a child device</h2></div>
             <PairPanel {pair} />
