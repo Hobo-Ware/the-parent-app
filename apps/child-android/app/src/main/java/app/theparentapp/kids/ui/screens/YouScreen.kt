@@ -6,16 +6,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
@@ -41,23 +45,23 @@ import app.theparentapp.kids.sync.AccessRequest
 import app.theparentapp.kids.sync.SyncStatus
 import app.theparentapp.kids.ui.AppViewModel
 import app.theparentapp.kids.ui.Avatar
+import app.theparentapp.kids.ui.CollapsingTopBar
 import app.theparentapp.kids.ui.Kids
 import app.theparentapp.kids.ui.StatusPill
 import coil3.compose.AsyncImage
 
 @Composable
-fun YouScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit, onChannel: (String) -> Unit) {
+fun YouScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit, onChannel: (String) -> Unit, onDownloads: () -> Unit) {
     val t = Kids.tokens
     val requests by vm.requests.collectAsState()
     val status by vm.status.collectAsState()
+    val downloads by vm.downloads.collectAsState()
     var confirmUnpair by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
 
-    Column(Modifier.fillMaxSize().background(t.bg)) {
-        KidsTopBar(onSearch)
-        LazyColumn(Modifier.fillMaxSize()) {
-            item {
-                Text("Your requests", color = t.ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-            }
+    CollapsingTopBar(listState = listState, header = { KidsTopBar(onSearch) }) { padding ->
+        LazyColumn(Modifier.fillMaxSize().background(t.bg), state = listState, contentPadding = padding) {
+            item { SectionHeading("Your requests") }
             if (requests.isEmpty()) {
                 item {
                     Text(
@@ -78,8 +82,19 @@ fun YouScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit,
                 }
             }
             item {
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(16.dp))
                 Box(Modifier.fillMaxWidth().height(1.dp).background(t.line))
+                Spacer(Modifier.height(8.dp))
+                SettingRow(
+                    icon = { Icon(Icons.Outlined.Download, null, tint = t.ink) },
+                    title = "Downloads",
+                    subtitle = when (downloads.size) {
+                        0 -> "No downloads yet"
+                        1 -> "1 video"
+                        else -> "${downloads.size} videos"
+                    },
+                    onClick = onDownloads,
+                )
                 SettingRow(
                     icon = { Icon(Icons.Outlined.Refresh, null, tint = t.ink) },
                     title = "Check for new videos",
@@ -101,7 +116,7 @@ fun YouScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit,
                     "Version ${BuildConfig.VERSION_NAME}",
                     color = t.inkSoft,
                     fontSize = 12.sp,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 16.dp),
                 )
             }
         }
@@ -119,24 +134,30 @@ fun YouScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit,
 }
 
 @Composable
+private fun SectionHeading(text: String) {
+    Text(text, color = Kids.tokens.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp))
+}
+
+@Composable
 private fun RequestRow(request: AccessRequest, onClick: () -> Unit) {
     val t = Kids.tokens
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.Top) {
         if (request.target == "channel") {
-            Avatar(request.thumbnailUrl, request.title, 56.dp)
-            Spacer(Modifier.width(48.dp))
+            Box(Modifier.width(120.dp).aspectRatio(16f / 9f), contentAlignment = Alignment.Center) {
+                Avatar(request.thumbnailUrl, request.title, 56.dp)
+            }
         } else {
             AsyncImage(
                 model = request.thumbnailUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.width(104.dp).height(58.dp).clip(RoundedCornerShape(8.dp)).background(t.surface2),
+                modifier = Modifier.width(120.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(t.surface2),
             )
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(request.title, color = t.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(if (request.target == "channel") "Channel" else request.channelTitle.orEmpty(), color = t.inkSoft, fontSize = 12.sp, maxLines = 1)
+            Text(request.title, color = t.ink, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(if (request.target == "channel") "Channel" else request.channelTitle.orEmpty(), color = t.inkSoft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             StatusPill(requestStatusText(request).orEmpty())
         }
@@ -146,11 +167,11 @@ private fun RequestRow(request: AccessRequest, onClick: () -> Unit) {
 @Composable
 private fun SettingRow(icon: @Composable () -> Unit, title: String, subtitle: String, onClick: () -> Unit) {
     val t = Kids.tokens
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.size(24.dp)) { icon() }
-        Spacer(Modifier.width(20.dp))
+        Spacer(Modifier.width(24.dp))
         Column {
-            Text(title, color = t.ink, fontSize = 15.sp)
+            Text(title, color = t.ink, fontSize = 16.sp)
             Text(subtitle, color = t.inkSoft, fontSize = 12.sp)
         }
     }

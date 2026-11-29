@@ -103,9 +103,9 @@ fun KidsRoot(vm: AppViewModel) {
                     val channel: (String) -> Unit = { id -> nav.navigate("channel/$id") }
                     val search: () -> Unit = { nav.navigate("search") }
                     composable("home") { HomeScreen(vm, search, watch, channel) }
-                    composable("subscriptions") { SubscriptionsScreen(vm, search, channel) { id -> nav.navigate("playlist/$id") } }
+                    composable("subscriptions") { SubscriptionsScreen(vm, search, watch, channel) { id -> nav.navigate("playlist/$id") } }
                     composable("downloads") { DownloadsScreen(vm, search, watch) }
-                    composable("you") { YouScreen(vm, search, watch, channel) }
+                    composable("you") { YouScreen(vm, search, watch, channel, onDownloads = { openTab(nav, "downloads") }) }
                     composable("search") { SearchScreen(vm, onBack = { nav.popBackStack() }, onWatch = watch, onChannel = channel) }
                     composable("channel/{id}") { back ->
                         ChannelScreen(vm, back.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSearch = search, onWatch = watch)
@@ -130,6 +130,14 @@ fun KidsRoot(vm: AppViewModel) {
     }
 }
 
+private fun openTab(nav: NavHostController, route: String) {
+    nav.navigate(route) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
 @Composable
 private fun BottomBar(vm: AppViewModel, nav: NavHostController, route: String?) {
     val t = Kids.tokens
@@ -142,11 +150,7 @@ private fun BottomBar(vm: AppViewModel, nav: NavHostController, route: String?) 
             NavigationBarItem(
                 selected = selected,
                 onClick = {
-                    nav.navigate(tab.route) {
-                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                    openTab(nav, tab.route)
                 },
                 icon = {
                     BadgedBox(badge = { if (tab.route == "you" && pending > 0) Badge(containerColor = t.accent) { Text("$pending") } }) {
