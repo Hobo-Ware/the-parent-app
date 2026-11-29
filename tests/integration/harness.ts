@@ -5,7 +5,7 @@
  * and the same persisted identity.
  */
 import { createSyncClient, type FetchLike, type SyncClient } from '@the-parent-app/api-client';
-import { createChildSession, type ChildSession } from '@the-parent-app/child/session';
+import { createChildSession, type ChildSession } from './childSession';
 import { createCuratorSession, type CuratorSession } from '@the-parent-app/parent-web/session';
 import { createApp } from '@the-parent-app/sync-core/app';
 import { createMemoryStore } from '@the-parent-app/sync-core/memoryStore';
