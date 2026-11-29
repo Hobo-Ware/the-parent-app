@@ -7,6 +7,7 @@ import {
   type FamilyStore,
   type StoredAccessRequest,
   type StoredPasskey,
+  type StoredPushSubscription,
 } from './store';
 
 export function createMemoryStore(): FamilyStore {
@@ -15,8 +16,10 @@ export function createMemoryStore(): FamilyStore {
   const bundles = new Map<string, SignedBundleMessage>();
   const requests = new Map<string, StoredAccessRequest>();
   const passkeys = new Map<string, StoredPasskey>();
+  const pushSubscriptions = new Map<string, StoredPushSubscription>();
   const deviceKey = (familyId: string, token: string) => `${familyId}:${token}`;
   const requestKey = (familyId: string, id: string) => `${familyId}:${id}`;
+  const pushKey = (familyId: string, endpoint: string) => `${familyId}:${endpoint}`;
 
   const familyRequests = (familyId: string) =>
     [...requests.values()].filter((stored) => stored.familyId === familyId);
@@ -109,6 +112,20 @@ export function createMemoryStore(): FamilyStore {
     async updatePasskeyCounter(credentialId, counter) {
       const passkey = passkeys.get(credentialId);
       if (passkey) passkeys.set(credentialId, { ...passkey, counter });
+    },
+    async addPushSubscription(subscription) {
+      pushSubscriptions.set(pushKey(subscription.familyId, subscription.endpoint), subscription);
+    },
+    async listPushSubscriptions(familyId) {
+      return [...pushSubscriptions.values()]
+        .filter((subscription) => subscription.familyId === familyId)
+        .sort(
+          (a, b) =>
+            a.createdAtMs - b.createdAtMs || (a.endpoint < b.endpoint ? -1 : a.endpoint > b.endpoint ? 1 : 0),
+        );
+    },
+    async deletePushSubscription(familyId, endpoint) {
+      pushSubscriptions.delete(pushKey(familyId, endpoint));
     },
   };
 }

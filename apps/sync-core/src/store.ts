@@ -34,6 +34,16 @@ export interface StoredPasskey {
   readonly createdAtMs: number;
 }
 
+export interface StoredPushSubscription {
+  readonly familyId: string;
+  readonly endpoint: string;
+  /** The browser's P-256 public key, base64url. */
+  readonly p256dh: string;
+  /** The browser's 16-byte auth secret, base64url. */
+  readonly auth: string;
+  readonly createdAtMs: number;
+}
+
 /** The device that asked is stored for `my-requests` scoping, never sent back. */
 export interface StoredAccessRequest {
   readonly familyId: string;
@@ -77,4 +87,10 @@ export interface FamilyStore {
   findPasskey(credentialId: string): Promise<StoredPasskey | null>;
   listPasskeyIds(familyId: string): Promise<readonly string[]>;
   updatePasskeyCounter(credentialId: string, counter: number): Promise<void>;
+
+  /** Replaces the family's subscription for the same endpoint. */
+  addPushSubscription(subscription: StoredPushSubscription): Promise<void>;
+  /** Oldest first. */
+  listPushSubscriptions(familyId: string): Promise<readonly StoredPushSubscription[]>;
+  deletePushSubscription(familyId: string, endpoint: string): Promise<void>;
 }
