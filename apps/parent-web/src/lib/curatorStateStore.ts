@@ -15,6 +15,14 @@ import {
 
 const STORAGE_KEY = 'tpa-curator-state';
 
+export function hasStoredCuratorState(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function createCuratorStateStore(): CuratorStateStore {
   return {
     load(): Promise<ReturnType<typeof parseCuratorState>> {

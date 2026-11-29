@@ -85,6 +85,12 @@ Ordered for one goal: the child app on a real Android phone by end of August.
 
 ## Changelog
 
+- **2026-11-29** - parent dashboard restyled like YouTube: YouTube's greys,
+  pill buttons, bundled Roboto, red logo and loading line, video cards with the
+  actions pinned to the bottom, and list rows for History and Allowed. Every
+  screen shows a skeleton at its final size while it loads, the QR code has a
+  fixed box, and thumbnails fade in; layout shift reads 0 on every screen at
+  390 and 1280 px, light and dark.
 - **2026-11-29** - passkey sign-in for parents. After creating a family the
   parent can add a passkey; on another device "Sign in with passkey" brings the
   family back. The parent link is sealed with a key derived from the passkey

@@ -1,91 +1,82 @@
 <script lang="ts">
+  import { DropdownMenu } from 'bits-ui';
+  import { flip } from 'svelte/animate';
+  import { scale } from 'svelte/transition';
+  import { cubicOut } from 'svelte/easing';
   import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
+  import { entryThumbnail } from '../lib/entryThumbnail';
+  import { fadeIn } from '../lib/fadeIn';
+  import { timeAgo } from '../lib/timeAgo';
+  import { TARGET_LABEL } from '../lib/targetLabel';
 
-  let { entries, onremove }: {
+  let { entries, nowMs, onremove }: {
     entries: readonly WhitelistEntry[];
+    nowMs: number;
     onremove: (id: string) => void;
   } = $props();
+
+  const KIND_LABEL: Record<Exclude<WhitelistEntry['kind'], 'youtube'>, string> = {
+    website: 'Website',
+    app: 'App',
+    contact: 'Contact',
+    domain: 'Domain',
+  };
+
+  const kindLabel = (entry: WhitelistEntry) =>
+    entry.kind === 'youtube' ? TARGET_LABEL[entry.target] : KIND_LABEL[entry.kind];
+
+  let newestFirst = $derived([...entries].sort((a, b) => b.addedAtMs - a.addedAtMs));
 </script>
 
 {#if entries.length === 0}
-  <div class="empty">
-    <p class="lead">The room is quiet. Nothing is allowed yet - and that is the point.</p>
-    <p class="hint">Add a channel, a site, or an app above. Only what you let in will ever reach your child.</p>
+  <div class="empty-note">
+    <p class="lead">Nothing is allowed yet</p>
+    <p class="sub">Paste a YouTube link above, or approve a request. Only what you let in ever reaches your child.</p>
   </div>
 {:else}
-  <ul class="grid">
-    {#each entries as entry (entryId(entry))}
-      <li class="card">
-        <div class="card-main">
-          <span class="kind">{entry.kind}</span>
-          <span class="title">{entry.title}</span>
-          <code class="id">{entryId(entry)}</code>
+  <ul class="hlist">
+    {#each newestFirst as entry (entryId(entry))}
+      {@const thumb = entryThumbnail(entry)}
+      <li
+        class="hrow"
+        animate:flip={{ duration: 240, easing: cubicOut }}
+        out:scale={{ duration: 180, start: 0.96, easing: cubicOut }}
+      >
+        <div class="hthumb">
+          {#if thumb}
+            <img use:fadeIn src={thumb} alt="" loading="lazy" referrerpolicy="no-referrer" />
+          {:else}
+            <span class="avatar big" aria-hidden="true">{entry.title.slice(0, 1)}</span>
+          {/if}
         </div>
-        <button class="remove" onclick={() => onremove(entryId(entry))} aria-label={`Remove ${entry.title}`}>
-          Remove
-        </button>
+        <div class="htext">
+          <span class="htitle">{entry.title}</span>
+          <span class="hmeta">
+            {kindLabel(entry)}
+            <span class="dot" aria-hidden="true"></span>
+            Added {timeAgo(entry.addedAtMs, nowMs)}
+          </span>
+        </div>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger class="icon-btn row-menu" aria-label={`More for ${entry.title}`}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="5" r="1.8" />
+              <circle cx="12" cy="12" r="1.8" />
+              <circle cx="12" cy="19" r="1.8" />
+            </svg>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content class="menu" align="end" sideOffset={4}>
+              <DropdownMenu.Item class="menu-item icon-item" onSelect={() => onremove(entryId(entry))}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                </svg>
+                Remove from Allowed
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
       </li>
     {/each}
   </ul>
 {/if}
-
-<style>
-  .empty {
-    text-align: center;
-    padding: 48px 16px;
-    color: var(--ink-soft);
-  }
-  .lead {
-    font-size: 18px;
-    color: var(--ink);
-    margin: 0 0 6px;
-  }
-  .hint {
-    margin: 0;
-  }
-  .grid {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--gap);
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  }
-  .card {
-    background: var(--surface);
-    border: var(--border-width) solid var(--line);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .card-main {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .kind {
-    align-self: flex-start;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--accent);
-    background: var(--accent-soft);
-    padding: 2px 8px;
-    border-radius: 999px;
-  }
-  .title {
-    font-weight: 600;
-  }
-  .id {
-    font-size: 12px;
-    color: var(--ink-soft);
-    word-break: break-all;
-  }
-  .remove {
-    align-self: flex-start;
-    color: var(--danger);
-  }
-</style>

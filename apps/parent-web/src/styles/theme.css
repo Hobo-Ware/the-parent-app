@@ -5,110 +5,142 @@
  * .agents/rules/ui.md (Theming & tokens).
  */
 
-/* Theme-independent structural tokens. */
 :root {
-  --radius-sm: 9px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
   --gap: 16px;
   --border-width: 1px;
-  --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --control-h: 36px;
+  --topbar-h: 56px;
+  --font: 'Roboto Variable', Roboto, Arial, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
-  --transition: 140ms cubic-bezier(0.2, 0, 0, 1);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --transition: 160ms var(--ease);
 }
 
-/* Light (also the no-JS fallback and the light/system base). */
 :root,
 [data-theme='light'],
 [data-theme='system'] {
   color-scheme: light;
-  --bg: var(--neutral-50);
+  --bg: var(--neutral-0);
   --surface: var(--neutral-0);
-  --surface-2: var(--neutral-100);
+  --surface-2: var(--neutral-50);
+  --surface-hover: var(--neutral-100);
   --overlay: var(--neutral-0);
   --ink: var(--neutral-900);
   --ink-soft: var(--neutral-600);
-  --ink-faint: var(--neutral-400);
-  --line: var(--neutral-200);
+  --ink-faint: var(--neutral-500);
+  --line: var(--neutral-100);
   --line-strong: var(--neutral-300);
-  --accent: var(--green-500);
-  --accent-hover: var(--green-600);
-  --accent-soft: var(--green-50);
-  --on-accent: #ffffff;
+  --primary: var(--neutral-900);
+  --primary-hover: var(--neutral-800);
+  --on-primary: var(--neutral-0);
+  --accent: var(--blue-500);
+  --accent-hover: var(--blue-700);
+  --accent-soft: var(--blue-50);
+  --on-accent: var(--neutral-0);
+  --ok: var(--green-600);
   --danger: var(--red-500);
   --danger-soft: var(--red-50);
-  --shadow-sm: 0 1px 2px rgba(20, 18, 16, 0.05);
-  --shadow-md: 0 6px 24px rgba(20, 18, 16, 0.09);
-  --focus: var(--green-500);
+  --brand: var(--red-brand);
+  --on-brand: var(--neutral-0);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 32px rgba(0, 0, 0, 0.1);
+  --focus: var(--blue-500);
 }
 
-/* Dark, applied explicitly and for system when the OS prefers dark. */
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: var(--neutral-950);
-  --surface: var(--neutral-900);
-  --surface-2: var(--neutral-850);
-  --overlay: var(--neutral-850);
-  --ink: var(--neutral-25);
+  --bg: var(--neutral-900);
+  --surface: var(--neutral-850);
+  --surface-2: var(--neutral-800);
+  --surface-hover: var(--neutral-700);
+  --overlay: var(--neutral-800);
+  --ink: var(--neutral-350);
   --ink-soft: var(--neutral-400);
-  --ink-faint: var(--neutral-500);
-  --line: var(--neutral-800);
+  --ink-faint: var(--neutral-550);
+  --line: var(--neutral-750);
   --line-strong: var(--neutral-700);
-  --accent: var(--green-300);
-  --accent-hover: #93c4b2;
-  --accent-soft: rgba(127, 182, 162, 0.14);
-  --on-accent: var(--neutral-1000);
+  --primary: var(--neutral-350);
+  --primary-hover: var(--neutral-200);
+  --on-primary: var(--neutral-900);
+  --accent: var(--blue-300);
+  --accent-hover: var(--blue-400);
+  --accent-soft: rgba(62, 166, 255, 0.16);
+  --on-accent: var(--neutral-900);
+  --ok: var(--green-300);
   --danger: var(--red-100);
-  --danger-soft: rgba(243, 207, 202, 0.12);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.5);
-  --focus: var(--green-300);
+  --danger-soft: rgba(255, 180, 171, 0.12);
+  --brand: var(--red-brand);
+  --on-brand: var(--neutral-0);
+  --scrim: rgba(0, 0, 0, 0.7);
+  --shadow-sm: none;
+  --shadow-md: 0 4px 32px rgba(0, 0, 0, 0.5);
+  --focus: var(--blue-300);
 }
 
 @media (prefers-color-scheme: dark) {
   [data-theme='system'] {
     color-scheme: dark;
-    --bg: var(--neutral-950);
-    --surface: var(--neutral-900);
-    --surface-2: var(--neutral-850);
-    --overlay: var(--neutral-850);
-    --ink: var(--neutral-25);
+    --bg: var(--neutral-900);
+    --surface: var(--neutral-850);
+    --surface-2: var(--neutral-800);
+    --surface-hover: var(--neutral-700);
+    --overlay: var(--neutral-800);
+    --ink: var(--neutral-350);
     --ink-soft: var(--neutral-400);
-    --ink-faint: var(--neutral-500);
-    --line: var(--neutral-800);
+    --ink-faint: var(--neutral-550);
+    --line: var(--neutral-750);
     --line-strong: var(--neutral-700);
-    --accent: var(--green-300);
-    --accent-hover: #93c4b2;
-    --accent-soft: rgba(127, 182, 162, 0.14);
-    --on-accent: var(--neutral-1000);
+    --primary: var(--neutral-350);
+    --primary-hover: var(--neutral-200);
+    --on-primary: var(--neutral-900);
+    --accent: var(--blue-300);
+    --accent-hover: var(--blue-400);
+    --accent-soft: rgba(62, 166, 255, 0.16);
+    --on-accent: var(--neutral-900);
+    --ok: var(--green-300);
     --danger: var(--red-100);
-    --danger-soft: rgba(243, 207, 202, 0.12);
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.5);
-    --focus: var(--green-300);
+    --danger-soft: rgba(255, 180, 171, 0.12);
+    --brand: var(--red-brand);
+    --on-brand: var(--neutral-0);
+    --scrim: rgba(0, 0, 0, 0.7);
+    --shadow-sm: none;
+    --shadow-md: 0 4px 32px rgba(0, 0, 0, 0.5);
+    --focus: var(--blue-300);
   }
 }
 
-/* High contrast: maximal contrast, heavier borders, no soft shadows. */
 [data-theme='contrast'] {
   color-scheme: light;
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #ffffff;
-  --overlay: #ffffff;
-  --ink: #000000;
-  --ink-soft: #161616;
-  --ink-faint: #333333;
-  --line: #000000;
-  --line-strong: #000000;
+  --bg: var(--neutral-0);
+  --surface: var(--neutral-0);
+  --surface-2: var(--neutral-0);
+  --surface-hover: var(--neutral-100);
+  --overlay: var(--neutral-0);
+  --ink: var(--neutral-1000);
+  --ink-soft: var(--neutral-850);
+  --ink-faint: var(--neutral-700);
+  --line: var(--neutral-1000);
+  --line-strong: var(--neutral-1000);
   --border-width: 2px;
-  --accent: var(--green-700);
-  --accent-hover: var(--green-900);
-  --accent-soft: #d7eadf;
-  --on-accent: #ffffff;
+  --primary: var(--neutral-1000);
+  --primary-hover: var(--neutral-800);
+  --on-primary: var(--neutral-0);
+  --accent: var(--blue-900);
+  --accent-hover: var(--neutral-1000);
+  --accent-soft: var(--blue-50);
+  --on-accent: var(--neutral-0);
+  --ok: var(--green-800);
   --danger: var(--red-700);
-  --danger-soft: #f7d9d6;
+  --danger-soft: var(--red-50);
+  --brand: var(--red-700);
+  --on-brand: var(--neutral-0);
+  --scrim: rgba(0, 0, 0, 0.85);
   --shadow-sm: none;
   --shadow-md: none;
-  --focus: #000000;
+  --focus: var(--neutral-1000);
 }
