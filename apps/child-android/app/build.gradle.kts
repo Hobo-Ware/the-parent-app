@@ -30,6 +30,17 @@ configure<ApplicationExtension> {
         versionName = "0.1.0"
     }
 
+    flavorDimensions += "brand"
+    productFlavors {
+        create("kids") {
+            dimension = "brand"
+        }
+        create("hugh") {
+            dimension = "brand"
+            versionNameSuffix = "-hugh"
+        }
+    }
+
     signingConfigs {
         create("release") {
             if (signing.isNotEmpty()) {
