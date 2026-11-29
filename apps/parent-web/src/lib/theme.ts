@@ -31,7 +31,15 @@ export function getStoredTheme(): Theme {
 export function syncThemeColor(): void {
   const color = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   if (!color) return;
-  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => (meta.content = color));
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]') ?? createThemeColorMeta();
+  meta.content = color;
+}
+
+function createThemeColorMeta(): HTMLMetaElement {
+  const meta = document.createElement('meta');
+  meta.name = 'theme-color';
+  document.head.append(meta);
+  return meta;
 }
 
 export function applyTheme(theme: Theme): void {
