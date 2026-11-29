@@ -85,6 +85,10 @@ Ordered for one goal: the child app on a real Android phone by end of August.
 
 ## Changelog
 
+- **2026-11-29** - parent web app is an installable PWA (manifest, app-shell
+  service worker, Install app item, Add to Home Screen steps on iOS) and can send
+  Web Push when a child asks to watch something: opt-in switch in settings, VAPID
+  keys from env (off when unset), encrypted title-only payload, migration 0004.
 - **2026-11-29** - parent dashboard restyled like YouTube: YouTube's greys,
   pill buttons, bundled Roboto, red logo and loading line, video cards with the
   actions pinned to the bottom, and list rows for History and Allowed. Every

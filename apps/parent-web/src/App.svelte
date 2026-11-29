@@ -5,6 +5,9 @@
   import { type PairingPayload } from '@the-parent-app/core/pairing';
   import { type ParentLink } from '@the-parent-app/core/parentLink';
   import { type AccessRequest } from '@the-parent-app/sync-protocol/messages';
+  import { browserPush } from './lib/browserPush';
+  import { type InstallApp } from './lib/installApp';
+  import { createPushController, type PushController } from './lib/pushNotifications';
   import { type CuratorSession } from './lib/session';
   import { adoptCode, adoptLink, bootCurator, createFamily, type BootResult } from './lib/bootCurator';
   import { createCuratorStateStore, hasStoredCuratorState } from './lib/curatorStateStore';
@@ -21,6 +24,7 @@
   import TopBar from './components/TopBar.svelte';
   import Sidebar from './components/Sidebar.svelte';
   import { type View } from './lib/views';
+  import { parseWorkerMessage, WORKER_MESSAGE } from './lib/workerMessage';
   import EntryList from './components/EntryList.svelte';
   import PairPanel from './components/PairPanel.svelte';
   import ParentLinkPanel from './components/ParentLinkPanel.svelte';
@@ -29,6 +33,8 @@
   import SetupCard from './components/SetupCard.svelte';
   import PasskeyOfferCard from './components/PasskeyOfferCard.svelte';
   import ConfirmReplaceCard from './components/ConfirmReplaceCard.svelte';
+
+  let { installApp }: { installApp: InstallApp } = $props();
 
   const client = createSyncClientForPage();
   const store = createCuratorStateStore();
@@ -46,6 +52,7 @@
   let canUsePasskeys = $state(false);
   let busy = $state(false);
   let session = $state<CuratorSession | null>(null);
+  let push = $state<PushController | null>(null);
   let entries = $state<readonly WhitelistEntry[]>([]);
   let error = $state<string | null>(null);
 
@@ -74,7 +81,7 @@
   const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
   async function refreshRequests() {
-    if (!session) return;
+    if (!session || refreshing) return;
     refreshing = true;
     try {
       requests = await session.listRequests();
@@ -99,6 +106,15 @@
     if (document.visibilityState === 'visible') void refreshRequests();
   }
 
+  const onFocus = () => void refreshRequests();
+
+  function onWorkerMessage(event: MessageEvent) {
+    const type = parseWorkerMessage(event.data);
+    if (!type || !session) return;
+    if (type === WORKER_MESSAGE.showRequests) view = 'requests';
+    void refreshRequests();
+  }
+
   function stripParentFragment() {
     if (location.hash.startsWith('#parent=')) {
       history.replaceState(null, '', location.pathname + location.search);
@@ -107,6 +123,7 @@
 
   async function enter(ready: CuratorSession) {
     session = ready;
+    push = createPushController({ browser: browserPush, server: ready });
     entries = ready.entries();
     phase = { kind: 'ready' };
     inviteCodes.clear();
@@ -152,6 +169,8 @@
 
   onMount(() => {
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocus);
+    navigator.serviceWorker?.addEventListener('message', onWorkerMessage);
     void passkeySupport.then((supported) => (canUsePasskeys = supported));
     const hash = location.hash;
     stripParentFragment();
@@ -167,6 +186,8 @@
   onDestroy(() => {
     if (pollTimer) clearInterval(pollTimer);
     document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('focus', onFocus);
+    navigator.serviceWorker?.removeEventListener('message', onWorkerMessage);
   });
 
   const onCreate = (inviteCode: string) =>
@@ -324,6 +345,8 @@
 {/if}
 
 <TopBar
+  {installApp}
+  {push}
   expanded={!sidebarCollapsed}
   ontoggle={phase.kind === 'ready' || (phase.kind === 'loading' && returning)
     ? () => (sidebarCollapsed = !sidebarCollapsed)

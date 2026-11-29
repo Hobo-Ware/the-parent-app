@@ -203,6 +203,57 @@ summary:focus-visible {
 .menu-item[data-state='checked']::before {
   content: '✓';
 }
+.menu-sep {
+  height: 1px;
+  margin: 8px 0;
+  background: var(--line);
+}
+.menu-item[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.switch-item {
+  justify-content: space-between;
+  gap: 16px;
+}
+.switch-item::before {
+  display: none;
+}
+.switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--ink-faint);
+  transition: background-color var(--transition);
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bg);
+  transition: transform var(--transition), background-color var(--transition);
+}
+.switch.on {
+  background: var(--primary);
+}
+.switch.on::after {
+  background: var(--on-primary);
+  transform: translateX(16px);
+}
+.menu-help {
+  margin: 0;
+  padding: 4px 16px 8px;
+  max-width: 280px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
 .menu-item[data-highlighted],
 .sel-item[data-highlighted] {
   background: var(--surface-2);
@@ -220,6 +271,75 @@ summary:focus-visible {
   from {
     opacity: 0;
     transform: scale(0.96);
+  }
+}
+
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--scrim);
+  animation: sheet-fade 160ms var(--ease);
+}
+.sheet {
+  position: fixed;
+  z-index: 61;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100vw - 32px));
+  padding: 24px;
+  background: var(--overlay);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  animation: sheet-in 200ms var(--ease);
+}
+.sheet-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 500;
+}
+.sheet-steps {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.sheet-icon {
+  vertical-align: -5px;
+}
+.sheet-done {
+  width: 100%;
+}
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.97);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (max-width: 700px) {
+  .sheet {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    transform: none;
+    width: auto;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    animation: sheet-up 240ms var(--ease);
   }
 }
 
