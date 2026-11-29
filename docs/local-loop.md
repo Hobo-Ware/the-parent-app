@@ -24,16 +24,13 @@ VITE_SYNC_ENDPOINT=http://localhost:8787 \
   bun run --filter @the-parent-app/parent-web dev
 ```
 
-Approve a few videos in Discover (each approval signs + pushes to the server),
-then open **Pair** and click **Generate QR code**.
+Approve a few requests or paste a YouTube link under Allowed (each approval signs
++ pushes to the server), then open **Pair** and click **Generate QR code**.
 
 ## 3. Start the child app on the emulator
 
-```bash
-cd apps/child-mobile
-bun run emu
-bunx expo start      # press a
-```
+Open `apps/child-android` in Android Studio and run the debug build on the
+emulator.
 
 On the Pair screen, either scan the QR or - easier on an emulator, whose camera
 is virtual - click **Copy code** in the parent app and paste it into "Paste
@@ -46,16 +43,13 @@ The parent persists its family, owner token, and signing key in `localStorage`,
 so a reload keeps curating for the devices already paired to it - approve, pair,
 and pull no longer have to happen in one sitting.
 
-Two things follow from that:
+One thing follows from that:
 
 - **The Sync Core must outlive the parent's reload.** If you restart the server
   (its default store is in-memory), the family the parent saved no longer
   exists, so the parent discards the identity and starts a fresh family. The
   child then needs re-pairing. Run the server with the sqlite store to avoid
   that.
-- **Demo mode never persists.** With no `VITE_SYNC_ENDPOINT`, the parent embeds
-  its own in-memory Sync Core, which is new on every load - so every load starts
-  a new family by design.
 
 To deliberately start over, clear the `tpa-curator-state` key in the browser's
 local storage.

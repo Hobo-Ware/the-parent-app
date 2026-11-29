@@ -1,8 +1,8 @@
 ---
 trigger: model_decision
-globs: 'apps/{parent-mobile,parent-web,child}/**'
+globs: 'apps/{parent-mobile,parent-web,child-android}/**'
 description: 'UI conventions across native and web surfaces: thin screens, shared domain core, consumer-surface lockdown, and child-appropriate design. Read when touching an app UI.'
-applyTo: 'apps/{parent-mobile,parent-web,child}/**'
+applyTo: 'apps/{parent-mobile,parent-web,child-android}/**'
 ---
 
 # UI Surfaces
