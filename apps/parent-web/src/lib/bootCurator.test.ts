@@ -5,7 +5,6 @@ import { encodeParentLink } from '@the-parent-app/core/parentLink';
 import { createApp } from '@the-parent-app/sync-core/app';
 import { createMemoryStore } from '@the-parent-app/sync-core/memoryStore';
 import { adoptCode, bootCurator, createFamily } from './bootCurator';
-import { createDemoClient } from './demoClient';
 
 function memoryStateStore(): CuratorStateStore & { peek(): CuratorState | null } {
   let state: CuratorState | null = null;
@@ -32,7 +31,7 @@ describe('parent-web: bootCurator', () => {
   test('should ask for setup in real mode with nothing saved, never creating a family', async () => {
     const client = guardedClient();
     const store = memoryStateStore();
-    expect(await bootCurator({ client, store, hash: '', demo: false })).toEqual({ kind: 'setup' });
+    expect(await bootCurator({ client, store, hash: '' })).toEqual({ kind: 'setup' });
     expect(store.peek()).toBeNull();
   });
 
@@ -49,7 +48,7 @@ describe('parent-web: bootCurator', () => {
     if (!('session' in created)) throw new Error(created.error);
     expect(store.peek()?.familyId).toBe(created.session.familyId);
 
-    const booted = await bootCurator({ client, store, hash: '', demo: false });
+    const booted = await bootCurator({ client, store, hash: '' });
     expect(booted.kind === 'ready' && booted.session.familyId).toBe(created.session.familyId);
   });
 
@@ -60,7 +59,7 @@ describe('parent-web: bootCurator', () => {
     const code = encodeParentLink(await first.session.parentLink());
 
     const store = memoryStateStore();
-    const booted = await bootCurator({ client, store, hash: `#parent=${code}`, demo: false });
+    const booted = await bootCurator({ client, store, hash: `#parent=${code}` });
     expect(booted.kind).toBe('ready');
     expect(store.peek()?.familyId).toBe(first.session.familyId);
   });
@@ -88,7 +87,7 @@ describe('parent-web: bootCurator', () => {
   test('should explain an invalid or unknown link instead of failing silently', async () => {
     const client = guardedClient();
     const store = memoryStateStore();
-    expect(await bootCurator({ client, store, hash: '#parent=garbage', demo: false })).toEqual({
+    expect(await bootCurator({ client, store, hash: '#parent=garbage' })).toEqual({
       kind: 'setup',
       notice: 'That parent link or recovery code is not valid.',
     });
@@ -102,15 +101,5 @@ describe('parent-web: bootCurator', () => {
     });
     const result = await adoptCode({ client, store, input: unknown });
     expect(result.kind === 'setup' && result.notice).toContain('does not know');
-  });
-
-  test('should start a demo family on its own in demo mode', async () => {
-    const booted = await bootCurator({
-      client: createDemoClient(),
-      store: memoryStateStore(),
-      hash: '',
-      demo: true,
-    });
-    expect(booted.kind).toBe('ready');
   });
 });

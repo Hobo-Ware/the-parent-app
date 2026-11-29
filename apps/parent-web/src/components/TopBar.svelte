@@ -1,12 +1,7 @@
 <script lang="ts">
   import ThemeSwitcher from './ThemeSwitcher.svelte';
 
-  let { query, showSearch, onsearch, ontoggle }: {
-    query: string;
-    showSearch: boolean;
-    onsearch: (value: string) => void;
-    ontoggle: () => void;
-  } = $props();
+  let { ontoggle }: { ontoggle: () => void } = $props();
 </script>
 
 <header class="ytbar">
@@ -22,18 +17,6 @@
       <span class="brand-mark" aria-hidden="true">▶</span>
       <span>The Parent App</span>
     </div>
-  </div>
-
-  <div class="ytbar-center">
-    {#if showSearch}
-      <input
-        class="ytsearch"
-        type="search"
-        placeholder="Search approved &amp; suggested"
-        value={query}
-        oninput={(e) => onsearch(e.currentTarget.value)}
-      />
-    {/if}
   </div>
 
   <div class="ytbar-right">
