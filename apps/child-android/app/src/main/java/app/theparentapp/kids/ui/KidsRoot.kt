@@ -4,7 +4,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +33,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -47,7 +55,8 @@ import app.theparentapp.kids.ui.screens.PairScreen
 import app.theparentapp.kids.ui.screens.PlaylistScreen
 import app.theparentapp.kids.ui.screens.SearchScreen
 import app.theparentapp.kids.ui.screens.SubscriptionsScreen
-import app.theparentapp.kids.ui.screens.WatchScreen
+import app.theparentapp.kids.ui.player.WatchSheet
+import app.theparentapp.kids.ui.player.rememberWatchSheetState
 import app.theparentapp.kids.ui.screens.YouScreen
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
@@ -72,34 +81,52 @@ fun KidsRoot(vm: AppViewModel) {
     val onTab = tabs.any { it.route == route }
     val t = Kids.tokens
 
-    Column(Modifier.fillMaxSize().background(t.bg)) {
-        Box(Modifier.weight(1f).then(if (onTab) Modifier.statusBarsPadding() else Modifier)) {
-            NavHost(
-                nav,
-                startDestination = "home",
-                enterTransition = { fadeIn(tween(160)) },
-                exitTransition = { fadeOut(tween(120)) },
-            ) {
-                val watch: (String) -> Unit = { id -> nav.navigate("watch/$id") }
-                val channel: (String) -> Unit = { id -> nav.navigate("channel/$id") }
-                val search: () -> Unit = { nav.navigate("search") }
-                composable("home") { HomeScreen(vm, search, watch, channel) }
-                composable("subscriptions") { SubscriptionsScreen(vm, search, channel) { id -> nav.navigate("playlist/$id") } }
-                composable("downloads") { DownloadsScreen(vm, search, watch) }
-                composable("you") { YouScreen(vm, search, watch, channel) }
-                composable("search") { SearchScreen(vm, onBack = { nav.popBackStack() }, onWatch = watch, onChannel = channel) }
-                composable("watch/{id}") { back ->
-                    WatchScreen(vm, back.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onWatch = watch, onChannel = channel)
-                }
-                composable("channel/{id}") { back ->
-                    ChannelScreen(vm, back.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSearch = search, onWatch = watch)
-                }
-                composable("playlist/{id}") { back ->
-                    PlaylistScreen(vm, back.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onWatch = watch)
+    val sheet = rememberWatchSheetState()
+    val density = LocalDensity.current
+    var bottomBarPx by remember { mutableIntStateOf(0) }
+    val navInsetPx = WindowInsets.navigationBars.getBottom(density)
+    val dockBottomPx by animateIntAsState(if (onTab) bottomBarPx else navInsetPx, tween(200), label = "dock")
+    val watch: (String) -> Unit = { id ->
+        vm.playback.open(id)
+        sheet.expand()
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().background(t.bg)) {
+            Box(Modifier.weight(1f).then(if (onTab) Modifier.statusBarsPadding() else Modifier)) {
+                NavHost(
+                    nav,
+                    startDestination = "home",
+                    enterTransition = { fadeIn(tween(160)) },
+                    exitTransition = { fadeOut(tween(120)) },
+                ) {
+                    val channel: (String) -> Unit = { id -> nav.navigate("channel/$id") }
+                    val search: () -> Unit = { nav.navigate("search") }
+                    composable("home") { HomeScreen(vm, search, watch, channel) }
+                    composable("subscriptions") { SubscriptionsScreen(vm, search, channel) { id -> nav.navigate("playlist/$id") } }
+                    composable("downloads") { DownloadsScreen(vm, search, watch) }
+                    composable("you") { YouScreen(vm, search, watch, channel) }
+                    composable("search") { SearchScreen(vm, onBack = { nav.popBackStack() }, onWatch = watch, onChannel = channel) }
+                    composable("channel/{id}") { back ->
+                        ChannelScreen(vm, back.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onSearch = search, onWatch = watch)
+                    }
+                    composable("playlist/{id}") { back ->
+                        PlaylistScreen(vm, back.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onWatch = watch)
+                    }
                 }
             }
+            if (onTab) Column(Modifier.onSizeChanged { bottomBarPx = it.height }) { BottomBar(vm, nav, route) }
         }
-        if (onTab) BottomBar(vm, nav, route)
+        WatchSheet(
+            vm = vm,
+            sheet = sheet,
+            dockBottomPx = dockBottomPx,
+            onWatch = watch,
+            onChannel = { id ->
+                sheet.minimize()
+                nav.navigate("channel/$id")
+            },
+        )
     }
 }
 

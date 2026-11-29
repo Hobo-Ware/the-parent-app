@@ -21,7 +21,7 @@ class StreamSources(context: Context) {
     private val network: DataSource.Factory = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
     private val local: DataSource.Factory = DefaultDataSource.Factory(context)
 
-    fun pickVideo(info: PlayerInfo, maxHeight: Int = MAX_HEIGHT): StreamFormat? =
+    fun pickVideo(info: PlayerInfo, maxHeight: Int = MAX_QUALITY_HEIGHT): StreamFormat? =
         info.formats
             .filter { !it.isAudio && it.height in 1..maxHeight }
             .sortedWith(compareByDescending<StreamFormat> { it.height }.thenBy { if (it.isAvc) 0 else 1 })
@@ -33,9 +33,13 @@ class StreamSources(context: Context) {
             .sortedWith(compareBy<StreamFormat> { if (it.isMp4) 0 else 1 }.thenByDescending { it.bitrate })
             .firstOrNull()
 
-    fun build(info: PlayerInfo): MediaSource? {
-        info.hlsUrl?.let { return HlsMediaSource.Factory(network).createMediaSource(MediaItem.fromUri(it)) }
-        val video = pickVideo(info) ?: return null
+    fun heights(info: PlayerInfo): List<Int> = availableHeights(info.formats)
+
+    fun build(info: PlayerInfo, maxHeight: Int? = null): MediaSource? {
+        if (maxHeight == null) {
+            info.hlsUrl?.let { return HlsMediaSource.Factory(network).createMediaSource(MediaItem.fromUri(it)) }
+        }
+        val video = pickVideo(info, maxHeight ?: MAX_QUALITY_HEIGHT) ?: return null
         val audio = pickAudio(info) ?: return null
         return merged(ProgressiveMediaSource.Factory(network), Uri.parse(video.url), Uri.parse(audio.url))
     }
@@ -49,8 +53,4 @@ class StreamSources(context: Context) {
             factory.createMediaSource(MediaItem.fromUri(video)),
             factory.createMediaSource(MediaItem.fromUri(audio)),
         )
-
-    private companion object {
-        const val MAX_HEIGHT = 720
-    }
 }
