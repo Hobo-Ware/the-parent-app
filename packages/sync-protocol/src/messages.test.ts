@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { CreateAccessRequestSchema } from './messages';
+import {
+  CreateAccessRequestSchema,
+  PushConfigResponseSchema,
+  PushSubscriptionRequestSchema,
+} from './messages';
 
 const valid = { target: 'video', refId: 'dQw4w9WgXcQ', title: 'A video' };
 
@@ -46,5 +50,37 @@ describe('sync-protocol: create access request', () => {
       false,
     );
     expect(CreateAccessRequestSchema.safeParse({ ...valid, target: 'short' }).success).toBe(false);
+  });
+});
+
+const subscription = {
+  endpoint: 'https://push.example.com/send/abc',
+  keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
+};
+
+describe('sync-protocol: push subscription', () => {
+  test('should accept a browser subscription and drop unknown fields', () => {
+    const parsed = PushSubscriptionRequestSchema.parse({ ...subscription, expirationTime: null });
+    expect(parsed).toEqual(subscription);
+  });
+
+  test('should reject a bad endpoint or wrong-sized keys', () => {
+    for (const bad of [
+      { ...subscription, endpoint: 'not a url' },
+      { ...subscription, endpoint: `https://push.example.com/${'a'.repeat(2048)}` },
+      { ...subscription, keys: { ...subscription.keys, p256dh: 'B'.repeat(86) } },
+      { ...subscription, keys: { ...subscription.keys, auth: 'a'.repeat(21) } },
+      { ...subscription, keys: { ...subscription.keys, auth: `${'a'.repeat(21)}=` } },
+    ]) {
+      expect(PushSubscriptionRequestSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  test('should only carry a public key when push is available', () => {
+    expect(PushConfigResponseSchema.safeParse({ available: false }).success).toBe(true);
+    expect(PushConfigResponseSchema.safeParse({ available: true }).success).toBe(false);
+    expect(PushConfigResponseSchema.safeParse({ available: true, publicKey: 'k' }).success).toBe(
+      true,
+    );
   });
 });
