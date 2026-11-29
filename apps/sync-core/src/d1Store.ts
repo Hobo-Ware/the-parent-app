@@ -21,6 +21,7 @@ import {
   type AccessRequestRow,
 } from './accessRequestSql';
 import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
+import { PUSH_SQL, pushParams, toPushSubscriptions, type PushSubscriptionRow } from './pushSql';
 import { type Device, type Family, type FamilyStore } from './store';
 
 export type D1Value = string | number | null;
@@ -181,6 +182,22 @@ export function createD1Store(db: D1Database): FamilyStore {
 
     async updatePasskeyCounter(credentialId, counter) {
       await db.prepare(PASSKEY_SQL.updateCounter).bind(counter, credentialId).run();
+    },
+
+    async addPushSubscription(subscription) {
+      await db.prepare(PUSH_SQL.upsert).bind(...pushParams(subscription)).run();
+    },
+
+    async listPushSubscriptions(familyId) {
+      const { results } = await db
+        .prepare(PUSH_SQL.list)
+        .bind(familyId)
+        .all<PushSubscriptionRow>();
+      return toPushSubscriptions(results);
+    },
+
+    async deletePushSubscription(familyId, endpoint) {
+      await db.prepare(PUSH_SQL.delete).bind(familyId, endpoint).run();
     },
   };
 }

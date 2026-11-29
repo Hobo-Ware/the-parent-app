@@ -16,6 +16,7 @@ import {
   type AccessRequestRow,
 } from './accessRequestSql';
 import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
+import { PUSH_SQL, pushParams, toPushSubscriptions, type PushSubscriptionRow } from './pushSql';
 import { type Device, type Family, type FamilyStore } from './store';
 
 type Param = string | number | null;
@@ -39,6 +40,7 @@ export function createSqliteStore(path: string): FamilyStore {
     'CREATE TABLE IF NOT EXISTS passkeys (credential_id TEXT PRIMARY KEY, family_id TEXT NOT NULL, public_key TEXT NOT NULL, counter INTEGER NOT NULL, transports TEXT NOT NULL, vault TEXT NOT NULL, created_at_ms INTEGER NOT NULL)',
   );
   db.run('CREATE INDEX IF NOT EXISTS passkeys_family ON passkeys (family_id)');
+  db.run(PUSH_SQL.create);
 
   const requestRow = (sql: string, ...params: Param[]) =>
     toAccessRequest(db.query<AccessRequestRow, Param[]>(sql).get(...params));
@@ -142,6 +144,15 @@ export function createSqliteStore(path: string): FamilyStore {
     },
     async updatePasskeyCounter(credentialId, counter) {
       db.run(PASSKEY_SQL.updateCounter, [counter, credentialId]);
+    },
+    async addPushSubscription(subscription) {
+      db.run(PUSH_SQL.upsert, [...pushParams(subscription)]);
+    },
+    async listPushSubscriptions(familyId) {
+      return toPushSubscriptions(db.query<PushSubscriptionRow, [string]>(PUSH_SQL.list).all(familyId));
+    },
+    async deletePushSubscription(familyId, endpoint) {
+      db.run(PUSH_SQL.delete, [familyId, endpoint]);
     },
   };
 }
