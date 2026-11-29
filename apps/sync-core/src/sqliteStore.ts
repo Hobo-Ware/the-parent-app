@@ -15,6 +15,7 @@ import {
   toAccessRequests,
   type AccessRequestRow,
 } from './accessRequestSql';
+import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
 import { type Device, type Family, type FamilyStore } from './store';
 
 type Param = string | number | null;
@@ -34,6 +35,10 @@ export function createSqliteStore(path: string): FamilyStore {
     'CREATE INDEX IF NOT EXISTS access_requests_device ON access_requests (family_id, device_token)',
   );
   db.run('CREATE INDEX IF NOT EXISTS access_requests_created ON access_requests (created_at_ms)');
+  db.run(
+    'CREATE TABLE IF NOT EXISTS passkeys (credential_id TEXT PRIMARY KEY, family_id TEXT NOT NULL, public_key TEXT NOT NULL, counter INTEGER NOT NULL, transports TEXT NOT NULL, vault TEXT NOT NULL, created_at_ms INTEGER NOT NULL)',
+  );
+  db.run('CREATE INDEX IF NOT EXISTS passkeys_family ON passkeys (family_id)');
 
   const requestRow = (sql: string, ...params: Param[]) =>
     toAccessRequest(db.query<AccessRequestRow, Param[]>(sql).get(...params));
@@ -122,6 +127,21 @@ export function createSqliteStore(path: string): FamilyStore {
     },
     async pruneRequests(createdBeforeMs) {
       db.run(ACCESS_REQUEST_SQL.prune, [createdBeforeMs]);
+    },
+    async addPasskey(passkey) {
+      db.run(PASSKEY_SQL.insert, [...passkeyParams(passkey)]);
+    },
+    async findPasskey(credentialId) {
+      return toPasskey(db.query<PasskeyRow, [string]>(PASSKEY_SQL.find).get(credentialId));
+    },
+    async listPasskeyIds(familyId) {
+      return db
+        .query<{ credential_id: string }, [string]>(PASSKEY_SQL.listIds)
+        .all(familyId)
+        .map((row) => row.credential_id);
+    },
+    async updatePasskeyCounter(credentialId, counter) {
+      db.run(PASSKEY_SQL.updateCounter, [counter, credentialId]);
     },
   };
 }

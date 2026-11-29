@@ -1,13 +1,20 @@
 /** In-memory FamilyStore for tests and ephemeral local runs. */
 import { compareRequests } from '@the-parent-app/sync-protocol/compareRequests';
 import { type SignedBundleMessage } from '@the-parent-app/sync-protocol/messages';
-import { type Device, type Family, type FamilyStore, type StoredAccessRequest } from './store';
+import {
+  type Device,
+  type Family,
+  type FamilyStore,
+  type StoredAccessRequest,
+  type StoredPasskey,
+} from './store';
 
 export function createMemoryStore(): FamilyStore {
   const families = new Map<string, Family>();
   const devices = new Map<string, Device>();
   const bundles = new Map<string, SignedBundleMessage>();
   const requests = new Map<string, StoredAccessRequest>();
+  const passkeys = new Map<string, StoredPasskey>();
   const deviceKey = (familyId: string, token: string) => `${familyId}:${token}`;
   const requestKey = (familyId: string, id: string) => `${familyId}:${id}`;
 
@@ -85,6 +92,23 @@ export function createMemoryStore(): FamilyStore {
       for (const [key, stored] of requests) {
         if (stored.request.createdAtMs < createdBeforeMs) requests.delete(key);
       }
+    },
+    async addPasskey(passkey) {
+      if (passkeys.has(passkey.credentialId)) throw new Error('passkey already registered');
+      passkeys.set(passkey.credentialId, passkey);
+    },
+    async findPasskey(credentialId) {
+      return passkeys.get(credentialId) ?? null;
+    },
+    async listPasskeyIds(familyId) {
+      return [...passkeys.values()]
+        .filter((passkey) => passkey.familyId === familyId)
+        .sort((a, b) => a.createdAtMs - b.createdAtMs)
+        .map((passkey) => passkey.credentialId);
+    },
+    async updatePasskeyCounter(credentialId, counter) {
+      const passkey = passkeys.get(credentialId);
+      if (passkey) passkeys.set(credentialId, { ...passkey, counter });
     },
   };
 }
