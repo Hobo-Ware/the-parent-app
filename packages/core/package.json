@@ -12,7 +12,8 @@
     "./parentLink": "./src/parentLink.ts",
     "./crdt": "./src/crdt.ts",
     "./youtubeRef": "./src/youtubeRef.ts",
-    "./isYouTubeShorts": "./src/isYouTubeShorts.ts"
+    "./isYouTubeShorts": "./src/isYouTubeShorts.ts",
+    "./signupProof": "./src/signupProof.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

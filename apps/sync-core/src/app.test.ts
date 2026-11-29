@@ -7,6 +7,7 @@ import {
 } from '@the-parent-app/core/bundle';
 import { fromEntries, isEntryAllowed } from '@the-parent-app/core/whitelist';
 import { type WhitelistEntry } from '@the-parent-app/core/entry';
+import { solveSignupProof } from '@the-parent-app/core/signupProof';
 import { createApp } from './app';
 import { createMemoryStore } from './memoryStore';
 
@@ -21,7 +22,7 @@ const channel: WhitelistEntry = {
 };
 
 function app() {
-  return createApp({ store: createMemoryStore(), syncEndpoint });
+  return createApp({ store: createMemoryStore(), syncEndpoint, signupProofBits: 0 });
 }
 
 async function createFamily(a: ReturnType<typeof app>) {
@@ -124,7 +125,12 @@ describe('sync-core: access control', () => {
   });
 
   test('a signup secret gates family creation without touching the rest', async () => {
-    const guarded = createApp({ store: createMemoryStore(), syncEndpoint, signupSecret: 'shh' });
+    const guarded = createApp({
+      store: createMemoryStore(),
+      syncEndpoint,
+      signupSecret: 'shh',
+      signupProofBits: 0,
+    });
 
     expect((await guarded.request('/families', { method: 'POST' })).status).toBe(401);
     expect(
@@ -158,5 +164,46 @@ describe('sync-core: access control', () => {
 
     expect((await a.request(`/families/${familyId}`)).status).toBe(401);
     expect((await a.request('/families/nope')).status).toBe(404);
+  });
+});
+
+describe('sync-core: sign-up proof of work', () => {
+  const guarded = (limitSignup?: (key: string) => Promise<boolean>) =>
+    createApp({ store: createMemoryStore(), syncEndpoint, signupProofBits: 8, limitSignup });
+
+  async function solvedBody(a: ReturnType<typeof guarded>) {
+    const { challenge, bits } = (await (await a.request('/families/challenge')).json()) as {
+      challenge: string;
+      bits: number;
+    };
+    return { challenge, nonce: await solveSignupProof({ challenge, bits }) };
+  }
+
+  const post = (a: ReturnType<typeof guarded>, body: unknown, ip?: string) =>
+    a.request('/families', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(ip ? { 'CF-Connecting-IP': ip } : {}) },
+      body: JSON.stringify(body),
+    });
+
+  test('should open a family only for a solved challenge, once', async () => {
+    const a = guarded();
+    expect((await a.request('/families', { method: 'POST' })).status).toBe(403);
+
+    const body = await solvedBody(a);
+    expect((await post(a, { ...body, nonce: body.nonce + 1 })).status).toBe(403);
+    expect((await post(a, body)).status).toBe(201);
+    expect((await post(a, body)).status).toBe(409);
+  });
+
+  test('should reject a challenge signed by another server', async () => {
+    const body = await solvedBody(guarded());
+    expect((await post(guarded(), body)).status).toBe(403);
+  });
+
+  test('should stop a client the limiter refuses', async () => {
+    const a = guarded(async (ip) => ip !== '203.0.113.9');
+    expect((await post(a, await solvedBody(a), '203.0.113.9')).status).toBe(429);
+    expect((await post(a, await solvedBody(a), '198.51.100.1')).status).toBe(201);
   });
 });
