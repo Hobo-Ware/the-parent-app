@@ -1,91 +1,65 @@
 <script lang="ts">
+  import { flip } from 'svelte/animate';
+  import { scale } from 'svelte/transition';
+  import { cubicOut } from 'svelte/easing';
   import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
+  import { entryThumbnail } from '../lib/entryThumbnail';
+  import { fadeIn } from '../lib/fadeIn';
+  import { timeAgo } from '../lib/timeAgo';
+  import { TARGET_LABEL } from '../lib/targetLabel';
 
-  let { entries, onremove }: {
+  let { entries, nowMs, onremove }: {
     entries: readonly WhitelistEntry[];
+    nowMs: number;
     onremove: (id: string) => void;
   } = $props();
+
+  const KIND_LABEL: Record<Exclude<WhitelistEntry['kind'], 'youtube'>, string> = {
+    website: 'Website',
+    app: 'App',
+    contact: 'Contact',
+    domain: 'Domain',
+  };
+
+  const kindLabel = (entry: WhitelistEntry) =>
+    entry.kind === 'youtube' ? TARGET_LABEL[entry.target] : KIND_LABEL[entry.kind];
+
+  let newestFirst = $derived([...entries].sort((a, b) => b.addedAtMs - a.addedAtMs));
 </script>
 
 {#if entries.length === 0}
-  <div class="empty">
-    <p class="lead">The room is quiet. Nothing is allowed yet - and that is the point.</p>
-    <p class="hint">Add a channel, a site, or an app above. Only what you let in will ever reach your child.</p>
+  <div class="empty-note">
+    <p class="lead">Nothing is allowed yet</p>
+    <p class="sub">Paste a YouTube link above, or approve a request. Only what you let in ever reaches your child.</p>
   </div>
 {:else}
-  <ul class="grid">
-    {#each entries as entry (entryId(entry))}
-      <li class="card">
-        <div class="card-main">
-          <span class="kind">{entry.kind}</span>
-          <span class="title">{entry.title}</span>
-          <code class="id">{entryId(entry)}</code>
+  <ul class="hlist">
+    {#each newestFirst as entry (entryId(entry))}
+      {@const thumb = entryThumbnail(entry)}
+      <li
+        class="hrow"
+        animate:flip={{ duration: 240, easing: cubicOut }}
+        out:scale={{ duration: 180, start: 0.96, easing: cubicOut }}
+      >
+        <div class="hthumb">
+          {#if thumb}
+            <img use:fadeIn src={thumb} alt="" loading="lazy" referrerpolicy="no-referrer" />
+          {:else}
+            <span class="avatar big" aria-hidden="true">{entry.title.slice(0, 1)}</span>
+          {/if}
         </div>
-        <button class="remove" onclick={() => onremove(entryId(entry))} aria-label={`Remove ${entry.title}`}>
+        <div class="htext">
+          <span class="htitle">{entry.title}</span>
+          <span class="hmeta">
+            {kindLabel(entry)}
+            <span class="dot" aria-hidden="true"></span>
+            Added {timeAgo(entry.addedAtMs, nowMs)}
+          </span>
+        </div>
+        <button class="danger" onclick={() => onremove(entryId(entry))} aria-label={`Remove ${entry.title}`}>
           Remove
         </button>
       </li>
     {/each}
   </ul>
 {/if}
-
-<style>
-  .empty {
-    text-align: center;
-    padding: 48px 16px;
-    color: var(--ink-soft);
-  }
-  .lead {
-    font-size: 18px;
-    color: var(--ink);
-    margin: 0 0 6px;
-  }
-  .hint {
-    margin: 0;
-  }
-  .grid {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--gap);
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  }
-  .card {
-    background: var(--surface);
-    border: var(--border-width) solid var(--line);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .card-main {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .kind {
-    align-self: flex-start;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--accent);
-    background: var(--accent-soft);
-    padding: 2px 8px;
-    border-radius: 999px;
-  }
-  .title {
-    font-weight: 600;
-  }
-  .id {
-    font-size: 12px;
-    color: var(--ink-soft);
-    word-break: break-all;
-  }
-  .remove {
-    align-self: flex-start;
-    color: var(--danger);
-  }
-</style>

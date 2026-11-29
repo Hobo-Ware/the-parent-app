@@ -7,7 +7,7 @@
   import { type AccessRequest } from '@the-parent-app/sync-protocol/messages';
   import { type CuratorSession } from './lib/session';
   import { adoptCode, adoptLink, bootCurator, createFamily, type BootResult } from './lib/bootCurator';
-  import { createCuratorStateStore } from './lib/curatorStateStore';
+  import { createCuratorStateStore, hasStoredCuratorState } from './lib/curatorStateStore';
   import { createSyncClientForPage } from './lib/createSyncClientForPage';
   import { createInviteCodeStore } from './lib/inviteCodeStore';
   import { requestToEntry } from './lib/requestToEntry';
@@ -50,6 +50,7 @@
   let error = $state<string | null>(null);
 
   let requests = $state<readonly AccessRequest[]>([]);
+  let requestsState = $state<'loading' | 'ready' | 'failed'>('loading');
   let refreshing = $state(false);
   let busyIds = $state<ReadonlySet<string>>(new Set());
   let undoIds = $state<ReadonlySet<string>>(new Set());
@@ -63,7 +64,11 @@
   const undoTimers = new Map<string, ReturnType<typeof setTimeout>>();
   let pollTimer: ReturnType<typeof setInterval> | null = null;
 
+  const returning = hasStoredCuratorState();
+  const passkeySupport = passkeysSupported();
+
   let allowedIds = $derived(new Set(entries.map(entryId)));
+  let showProgress = $derived(busy || busyIds.size > 0);
   let pendingCount = $derived(requests.filter((r) => r.status === 'pending').length);
 
   const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -74,8 +79,10 @@
     try {
       requests = await session.listRequests();
       nowMs = Date.now();
+      requestsState = 'ready';
     } catch (e) {
-      error = `Could not load requests. ${message(e)}`;
+      if (requestsState === 'loading') requestsState = 'failed';
+      else error = `Could not load requests. ${message(e)}`;
     } finally {
       refreshing = false;
     }
@@ -109,11 +116,15 @@
 
   async function apply(result: BootResult) {
     if (result.kind === 'ready') return enter(result.session);
-    phase =
-      result.kind === 'setup'
-        ? { kind: 'setup', notice: result.notice ?? null }
-        : { kind: 'confirm-replace', link: result.link };
-    if (result.kind === 'setup') inviteRequired = await client.inviteRequired().catch(() => false);
+    if (result.kind === 'confirm-replace') {
+      phase = { kind: 'confirm-replace', link: result.link };
+      return;
+    }
+    [inviteRequired, canUsePasskeys] = await Promise.all([
+      client.inviteRequired().catch(() => false),
+      passkeySupport,
+    ]);
+    phase = { kind: 'setup', notice: result.notice ?? null };
   }
 
   async function signInResult(result: PasskeySignInResult): Promise<void> {
@@ -141,7 +152,7 @@
 
   onMount(() => {
     document.addEventListener('visibilitychange', onVisibility);
-    void passkeysSupported().then((supported) => (canUsePasskeys = supported));
+    void passkeySupport.then((supported) => (canUsePasskeys = supported));
     const hash = location.hash;
     stripParentFragment();
     void guarded(async () => {
@@ -308,8 +319,15 @@
   };
 </script>
 
+{#if showProgress}
+  <div class="top-progress" role="progressbar" aria-label="Working" out:fade={{ duration: 260 }}></div>
+{/if}
+
 <TopBar
-  ontoggle={() => (sidebarCollapsed = !sidebarCollapsed)}
+  expanded={!sidebarCollapsed}
+  ontoggle={phase.kind === 'ready' || (phase.kind === 'loading' && returning)
+    ? () => (sidebarCollapsed = !sidebarCollapsed)
+    : undefined}
 />
 
 {#if error}
@@ -317,7 +335,27 @@
 {/if}
 
 {#if phase.kind === 'loading'}
-  <p class="sub loading" aria-live="polite">Loading your family…</p>
+  <p class="visually-hidden" aria-live="polite">Loading your family</p>
+  {#if returning}
+    <div class="ytbody" aria-hidden="true">
+      <Sidebar view="requests" collapsed={sidebarCollapsed} pendingCount={0} allowedCount={0} onnavigate={() => {}} />
+      <main class="ytmain">
+        <RequestsView
+          requests={[]}
+          state="loading"
+          {nowMs}
+          refreshing={false}
+          busyIds={new Set()}
+          undoIds={new Set()}
+          onrefresh={() => {}}
+          onapprove={() => {}}
+          ondeny={() => {}}
+          onremove={() => {}}
+          onundo={() => {}}
+        />
+      </main>
+    </div>
+  {/if}
 {:else if phase.kind === 'setup'}
   <SetupCard
     initialCode={inviteCodes.load()}
@@ -356,6 +394,7 @@
           {#if view === 'requests'}
             <RequestsView
               {requests}
+              state={requestsState}
               {nowMs}
               {refreshing}
               {busyIds}
@@ -369,7 +408,7 @@
           {:else if view === 'allowed'}
             <h2 class="ytheading">Allowed</h2>
             <AddFromLink {lookup} {allowedIds} onallow={addEntry} />
-            <EntryList {entries} onremove={removeId} />
+            <EntryList {entries} {nowMs} onremove={removeId} />
           {:else}
             <h2 class="ytheading">Pair a child device</h2>
             <PairPanel {pair} />

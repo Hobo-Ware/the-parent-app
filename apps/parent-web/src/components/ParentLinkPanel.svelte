@@ -56,12 +56,10 @@
   </p>
   <div class="plink-actions">
     {#if canUsePasskeys}
-      <button onclick={addPasskey} disabled={passkeyBusy}>
-        {passkeyBusy ? 'Waiting for your passkey…' : 'Add a passkey'}
-      </button>
+      <button onclick={addPasskey} disabled={passkeyBusy} aria-busy={passkeyBusy}>Add a passkey</button>
     {/if}
-    <button onclick={() => show('link')}>Link another parent device</button>
-    <button onclick={() => show('recovery')}>Save recovery code</button>
+    <button aria-pressed={shown === 'link'} onclick={() => show('link')}>Link another parent device</button>
+    <button aria-pressed={shown === 'recovery'} onclick={() => show('recovery')}>Save recovery code</button>
   </div>
 
   {#if passkeyNote}
@@ -77,7 +75,7 @@
 
   {#if shown === 'link'}
     <div class="qr-wrap" transition:slide={{ duration: 180 }}>
-      <img class="qr" src={qrDataUrl} alt="Parent link QR code" width="300" height="300" />
+      <img class="qr" src={qrDataUrl} alt="Parent link QR code" width="264" height="264" />
       <div class="qr-side">
         <p class="hint">Scan this with the other parent's phone camera, or copy the link and open it there.</p>
         <button onclick={() => copy('link')}>{copied === 'link' ? 'Copied' : 'Copy link'}</button>
@@ -98,15 +96,20 @@
 <style>
   .plink {
     border-top: var(--border-width) solid var(--line);
-    padding-top: 20px;
-    margin-top: 28px;
+    padding-top: 24px;
+    margin-top: 40px;
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
   h2 {
-    font-size: 16px;
+    font-size: 20px;
+    line-height: 28px;
     margin: 0;
+  }
+  button[aria-pressed='true'] {
+    background: var(--primary);
+    color: var(--on-primary);
   }
   .hint {
     color: var(--ink-soft);
@@ -122,9 +125,8 @@
     margin: 0;
     background: var(--danger-soft);
     color: var(--danger);
-    border: var(--border-width) solid var(--danger);
-    border-radius: var(--radius-sm);
-    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
     font-size: 14px;
   }
   .qr-wrap {
@@ -134,14 +136,12 @@
     flex-wrap: wrap;
   }
   .qr {
-    width: min(300px, 100%);
+    width: min(264px, 100%);
     height: auto;
     aspect-ratio: 1;
-    border: var(--border-width) solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     /* QR needs a light quiet zone to scan reliably, in every theme. */
     background: #ffffff;
-    padding: 12px;
   }
   .qr-side {
     display: flex;
@@ -164,9 +164,6 @@
     font-size: 12px;
     color: var(--ink);
     background: var(--surface-2);
-    border: var(--border-width) solid var(--line);
-    border-radius: var(--radius-sm);
-    padding: 10px 12px;
     word-break: break-all;
     resize: vertical;
   }

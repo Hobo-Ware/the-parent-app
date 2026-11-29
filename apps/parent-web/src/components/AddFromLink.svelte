@@ -6,6 +6,7 @@
   import { type LookupResponse } from '@the-parent-app/sync-protocol/messages';
   import { type EntryDraft } from '../lib/formEntry';
   import { requestToEntry } from '../lib/requestToEntry';
+  import { fadeIn } from '../lib/fadeIn';
   import { TARGET_LABEL } from '../lib/targetLabel';
   import AddEntryForm from './AddEntryForm.svelte';
 
@@ -82,8 +83,12 @@
       placeholder="Paste a YouTube link to a video, channel, or playlist"
       bind:value={url}
     />
-    <button class="primary" type="submit" disabled={!url.trim() || status.kind === 'looking'}>
-      {status.kind === 'looking' ? 'Looking…' : 'Look up'}
+    <button type="submit" disabled={!url.trim() || status.kind === 'looking'} aria-busy={status.kind === 'looking'}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="M15.5 15.5 21 21" />
+      </svg>
+      Look up
     </button>
   </form>
 
@@ -91,27 +96,39 @@
     <p class="notice" role="status" transition:slide={{ duration: 180 }}>
       Shorts are blocked, so this link cannot be added.
     </p>
-  {:else if status.kind === 'found'}
-    {@const preview = status.preview}
-    {@const entry = requestToEntry(preview, Date.now())}
+  {:else if status.kind === 'looking' || status.kind === 'found'}
     <div class="preview" transition:slide={{ duration: 180 }}>
-      <div class="vthumb pthumb" class:round={preview.target === 'channel'}>
-        {#if preview.thumbnailUrl}
-          <img src={preview.thumbnailUrl} alt="" referrerpolicy="no-referrer" />
-        {/if}
-      </div>
-      <div class="ptext">
-        <span class="kind-pill">{TARGET_LABEL[preview.target]}</span>
-        <h3 class="vtitle">{preview.title}</h3>
-        {#if preview.channelTitle}<p class="vchannel">{preview.channelTitle}</p>{/if}
-        {#if allowedIds.has(entryId(entry))}
-          <p class="vstats">Already allowed.</p>
-        {:else}
-          <button class="primary" disabled={saving} onclick={() => allow(entry)}>
-            {saving ? 'Saving…' : 'Allow'}
-          </button>
-        {/if}
-      </div>
+      {#if status.kind === 'found'}
+        {@const preview = status.preview}
+        {@const entry = requestToEntry(preview, Date.now())}
+        <div class="vthumb pthumb" class:round={preview.target === 'channel'}>
+          {#if preview.thumbnailUrl}
+            <img use:fadeIn src={preview.thumbnailUrl} alt="" referrerpolicy="no-referrer" />
+          {:else}
+            <span class="avatar big" aria-hidden="true">{preview.title.slice(0, 1)}</span>
+          {/if}
+        </div>
+        <div class="ptext">
+          <span class="kind-pill">{TARGET_LABEL[preview.target]}</span>
+          <h3 class="vtitle">{preview.title}</h3>
+          {#if preview.channelTitle}<p class="vchannel">{preview.channelTitle}</p>{/if}
+          {#if allowedIds.has(entryId(entry))}
+            <p class="vstats">Already allowed</p>
+          {:else}
+            <button class="primary" disabled={saving} aria-busy={saving} onclick={() => allow(entry)}>
+              Allow
+            </button>
+          {/if}
+        </div>
+      {:else}
+        <span class="vthumb skel" aria-hidden="true"></span>
+        <div class="ptext" aria-hidden="true">
+          <span class="skel skel-line" style:width="18%"></span>
+          <span class="skel skel-line" style:width="80%"></span>
+          <span class="skel skel-line" style:width="45%"></span>
+          <span class="skel lookup-btn"></span>
+        </div>
+      {/if}
     </div>
   {:else if status.kind === 'manual'}
     <div transition:slide={{ duration: 180 }}>
@@ -122,3 +139,12 @@
     </div>
   {/if}
 </section>
+
+<style>
+  .lookup-btn {
+    width: 84px;
+    height: var(--control-h);
+    margin-top: 8px;
+    border-radius: var(--radius-pill);
+  }
+</style>
