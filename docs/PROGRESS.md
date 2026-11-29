@@ -85,6 +85,10 @@ Ordered for one goal: the child app on a real Android phone by end of August.
 
 ## Changelog
 
+- **2026-11-29** - parent dashboard ported from Svelte 5 to SolidJS 1.9
+  (Kobalte for the theme menu and pickers). Same screens and styles; list
+  updates now glide with view transitions, and a keyed store keeps rows stable
+  across polls. Layout shift still 0 on every screen.
 - **2026-11-29** - parent dashboard restyled like YouTube: YouTube's greys,
   pill buttons, bundled Roboto, red logo and loading line, video cards with the
   actions pinned to the bottom, and list rows for History and Allowed. Every

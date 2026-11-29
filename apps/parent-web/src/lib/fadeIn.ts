@@ -1,18 +1,9 @@
-import type { Action } from 'svelte/action';
-
-/** Fades an image in once it has loaded; pairs with `img[data-fade]` in base.css. */
-export const fadeIn: Action<HTMLImageElement> = (img) => {
+/** Fades an image in once it has loaded; pairs with `img[data-fade]` in base.css. Use as a ref. */
+export function fadeIn(img: HTMLImageElement): void {
   img.dataset.fade = '';
   const show = () => {
     img.dataset.loaded = '';
   };
-  if (img.complete && img.naturalWidth > 0) show();
-  img.addEventListener('load', show);
-  img.addEventListener('error', show);
-  return {
-    destroy() {
-      img.removeEventListener('load', show);
-      img.removeEventListener('error', show);
-    },
-  };
-};
+  img.addEventListener('load', show, { once: true });
+  img.addEventListener('error', show, { once: true });
+}

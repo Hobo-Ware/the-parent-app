@@ -127,7 +127,6 @@ textarea:focus {
 }
 
 button:focus-visible,
-[data-highlighted],
 a:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--focus);
@@ -156,7 +155,7 @@ summary:focus-visible {
 .icon-btn:active {
   transform: scale(0.92);
 }
-.icon-btn[data-state='open'] {
+.icon-btn[data-expanded] {
   background: var(--surface-hover);
 }
 
@@ -168,11 +167,17 @@ summary:focus-visible {
   box-shadow: var(--shadow-md);
   padding: 8px 0;
   z-index: 50;
-  transform-origin: var(--bits-dropdown-menu-content-transform-origin, top right);
+  transform-origin: var(--kb-menu-content-transform-origin, top right);
   animation: menu-in 140ms var(--ease);
 }
 .menu {
   min-width: 220px;
+}
+.sel-content ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  outline: none;
 }
 .menu-label {
   font-size: 12px;
@@ -194,7 +199,13 @@ summary:focus-visible {
   display: inline-block;
   width: 24px;
 }
-.menu-item[data-state='checked']::before {
+.menu-item.icon-item {
+  gap: 16px;
+}
+.menu-item.icon-item::before {
+  display: none;
+}
+.menu-item[data-checked]::before {
   content: '✓';
 }
 .menu-item[data-highlighted],
@@ -691,6 +702,21 @@ img[data-fade][data-loaded] {
 .hmeta .dot::before {
   content: '·';
 }
+.row-menu {
+  align-self: start;
+  color: var(--ink-soft);
+}
+@media (hover: hover) {
+  .hrow .row-menu {
+    opacity: 0;
+    transition: opacity var(--transition), background-color var(--transition);
+  }
+  .hrow:hover .row-menu,
+  .hrow:focus-within .row-menu,
+  .hrow .row-menu[data-expanded] {
+    opacity: 1;
+  }
+}
 .hstatus {
   color: var(--danger);
   font-weight: 500;
@@ -806,11 +832,8 @@ img[data-fade][data-loaded] {
     grid-template-columns: 1fr;
   }
   .hrow {
-    grid-template-columns: 136px 1fr;
-  }
-  .hrow > button {
-    grid-column: 2;
-    justify-self: start;
+    grid-template-columns: 136px 1fr auto;
+    gap: 12px;
   }
 }
 
@@ -837,6 +860,12 @@ button[aria-busy='true'] {
   background: var(--brand);
   transform-origin: left;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 260ms var(--ease);
+}
+.top-progress.on {
+  opacity: 1;
+  transition: none;
   animation: progress-grow 2.4s cubic-bezier(0.1, 0.6, 0.2, 1) forwards;
 }
 @keyframes progress-grow {
@@ -845,5 +874,55 @@ button[aria-busy='true'] {
   }
   to {
     transform: scaleX(0.85);
+  }
+}
+
+.reveal {
+  animation: reveal 180ms var(--ease);
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.ytview {
+  animation: view-in 140ms var(--ease);
+}
+@keyframes view-in {
+  from {
+    opacity: 0;
+  }
+}
+
+:root {
+  view-transition-name: none;
+}
+::view-transition-group(*) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(*):only-child {
+  animation: vt-out 180ms var(--ease) both;
+}
+::view-transition-new(*):only-child {
+  animation: vt-in 180ms var(--ease) both;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
