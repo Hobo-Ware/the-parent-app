@@ -52,6 +52,36 @@ export const PasskeySignInResponseSchema = z.object({
 });
 export type PasskeySignInResponse = z.infer<typeof PasskeySignInResponseSchema>;
 
+const Base64UrlSchema = z.string().regex(/^[A-Za-z0-9_-]+$/);
+const PushEndpointSchema = z.string().url().max(2048);
+
+/** A browser PushSubscription as `toJSON()` gives it: a 65-byte P-256 key and a 16-byte secret. */
+export const PushSubscriptionRequestSchema = z.object({
+  endpoint: PushEndpointSchema,
+  keys: z.object({
+    p256dh: Base64UrlSchema.length(87),
+    auth: Base64UrlSchema.length(22),
+  }),
+});
+export type PushSubscriptionRequest = z.infer<typeof PushSubscriptionRequestSchema>;
+
+export const PushUnsubscribeRequestSchema = z.object({ endpoint: PushEndpointSchema });
+export type PushUnsubscribeRequest = z.infer<typeof PushUnsubscribeRequestSchema>;
+
+export const PushConfigResponseSchema = z.discriminatedUnion('available', [
+  z.object({ available: z.literal(true), publicKey: z.string().min(1) }),
+  z.object({ available: z.literal(false) }),
+]);
+export type PushConfigResponse = z.infer<typeof PushConfigResponseSchema>;
+
+/** What the server encrypts into a push: the request title only, never a child or device id. */
+export const NewRequestPushSchema = z.object({
+  kind: z.literal('new-request'),
+  requestId: z.string().min(1),
+  title: z.string().min(1).max(200),
+});
+export type NewRequestPush = z.infer<typeof NewRequestPushSchema>;
+
 /** A successful pairing returns a device grant; the parent app adds its public
  * key to form the QR payload (see core/pairing). */
 export const PairResponseSchema = DeviceGrantSchema;
