@@ -5,24 +5,15 @@
   import { type PairingPayload } from '@the-parent-app/core/pairing';
   import { type ParentLink } from '@the-parent-app/core/parentLink';
   import { type AccessRequest } from '@the-parent-app/sync-protocol/messages';
-  import {
-    candidateToEntry,
-    discoverSuggestions,
-    type Candidate,
-  } from '@the-parent-app/youtube-curator/discover';
-  import { suggest } from '@the-parent-app/suggestions/suggest';
   import { type CuratorSession } from './lib/session';
   import { adoptCode, adoptLink, bootCurator, createFamily, type BootResult } from './lib/bootCurator';
   import { createCuratorStateStore } from './lib/curatorStateStore';
-  import { createDemoClient } from './lib/demoClient';
+  import { createSyncClientForPage } from './lib/createSyncClientForPage';
   import { createInviteCodeStore } from './lib/inviteCodeStore';
-  import { isDemoMode } from './lib/isDemoMode';
   import { requestToEntry } from './lib/requestToEntry';
   import TopBar from './components/TopBar.svelte';
   import Sidebar from './components/Sidebar.svelte';
   import { type View } from './lib/views';
-  import CategoryChips from './components/CategoryChips.svelte';
-  import DiscoveryGrid from './components/DiscoveryGrid.svelte';
   import EntryList from './components/EntryList.svelte';
   import PairPanel from './components/PairPanel.svelte';
   import ParentLinkPanel from './components/ParentLinkPanel.svelte';
@@ -31,8 +22,7 @@
   import SetupCard from './components/SetupCard.svelte';
   import ConfirmReplaceCard from './components/ConfirmReplaceCard.svelte';
 
-  const demo = isDemoMode();
-  const client = createDemoClient();
+  const client = createSyncClientForPage();
   const store = createCuratorStateStore();
   const inviteCodes = createInviteCodeStore();
 
@@ -46,10 +36,6 @@
   let busy = $state(false);
   let session = $state<CuratorSession | null>(null);
   let entries = $state<readonly WhitelistEntry[]>([]);
-  let pool = $state<readonly Candidate[]>([]);
-  let ranked = $state<readonly Candidate[]>([]);
-  let hidden = $state<Set<string>>(new Set());
-  let leaving = $state<Set<string>>(new Set());
   let error = $state<string | null>(null);
 
   let requests = $state<readonly AccessRequest[]>([]);
@@ -59,35 +45,17 @@
   let nowMs = $state(Date.now());
 
   let view = $state<View>('requests');
-  let query = $state('');
-  let category = $state('All');
   let sidebarCollapsed = $state(false);
 
-  const TTL_MS = 1650;
   const POLL_MS = 20_000;
   const UNDO_MS = 8000;
-  const pending = new Map<string, ReturnType<typeof setTimeout>>();
   const undoTimers = new Map<string, ReturnType<typeof setTimeout>>();
   let pollTimer: ReturnType<typeof setInterval> | null = null;
 
   let allowedIds = $derived(new Set(entries.map(entryId)));
   let pendingCount = $derived(requests.filter((r) => r.status === 'pending').length);
-  let visible = $derived(
-    ranked
-      .filter((c) => category === 'All' || c.category === category)
-      .filter((c) => {
-        const q = query.trim().toLowerCase();
-        return q === '' || `${c.title} ${c.channelTitle}`.toLowerCase().includes(q);
-      }),
-  );
 
   const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
-  async function refreshSuggestions() {
-    const approvedIds = new Set(entries.map(entryId));
-    const scored = await suggest({ approvedIds, pool }, { includeApproved: false });
-    ranked = scored.map((s) => s.candidate).filter((c) => !hidden.has(c.id));
-  }
 
   async function refreshRequests() {
     if (!session) return;
@@ -124,10 +92,6 @@
     entries = ready.entries();
     phase = { kind: 'ready' };
     inviteCodes.clear();
-    if (demo) {
-      pool = await discoverSuggestions();
-      await refreshSuggestions();
-    }
     await refreshRequests();
     startPolling();
   }
@@ -158,7 +122,7 @@
     stripParentFragment();
     void guarded(async () => {
       try {
-        await apply(await bootCurator({ client, store, hash, demo }));
+        await apply(await bootCurator({ client, store, hash }));
       } catch (e) {
         phase = { kind: 'setup', notice: `Could not reach the server. ${message(e)}` };
       }
@@ -188,7 +152,7 @@
     guarded(async () => apply(await adoptLink({ client, store, link })));
 
   const onKeepCurrent = () =>
-    guarded(async () => apply(await bootCurator({ client, store, hash: '', demo })));
+    guarded(async () => apply(await bootCurator({ client, store, hash: '' })));
 
   function markBusy(id: string, on: boolean) {
     const next = new Set(busyIds);
@@ -270,46 +234,8 @@
     if (!session) return;
     await session.remove(id);
     entries = session.entries();
-    if (demo) await refreshSuggestions();
   }
 
-  async function allowCandidate(c: Candidate) {
-    if (!session) return;
-    error = null;
-    try {
-      await session.add(candidateToEntry(c, Date.now()));
-      entries = session.entries();
-      leaving = new Set(leaving).add(c.id);
-      const timer = setTimeout(() => {
-        pending.delete(c.id);
-        ranked = ranked.filter((x) => x.id !== c.id);
-        const next = new Set(leaving);
-        next.delete(c.id);
-        leaving = next;
-      }, TTL_MS);
-      pending.set(c.id, timer);
-    } catch (e) {
-      error = message(e);
-    }
-  }
-
-  async function undoCandidate(c: Candidate) {
-    const timer = pending.get(c.id);
-    if (timer) clearTimeout(timer);
-    pending.delete(c.id);
-    const next = new Set(leaving);
-    next.delete(c.id);
-    leaving = next;
-    if (!session) return;
-    await session.remove(entryId(candidateToEntry(c, 0)));
-    entries = session.entries();
-  }
-
-  const removeCandidate = (c: Candidate) => removeId(entryId(candidateToEntry(c, 0)));
-  const hideCandidate = async (c: Candidate) => {
-    hidden = new Set(hidden).add(c.id);
-    await refreshSuggestions();
-  };
   const pair = (): Promise<PairingPayload | null> =>
     session ? session.pair() : Promise.resolve(null);
   const parentLink = (): Promise<ParentLink> => {
@@ -320,9 +246,6 @@
 </script>
 
 <TopBar
-  {query}
-  showSearch={demo && view === 'discover'}
-  onsearch={(v) => (query = v)}
   ontoggle={() => (sidebarCollapsed = !sidebarCollapsed)}
 />
 
@@ -348,7 +271,6 @@
     <Sidebar
       {view}
       collapsed={sidebarCollapsed}
-      showDiscover={demo}
       {pendingCount}
       allowedCount={entries.length}
       onnavigate={(v) => (view = v)}
@@ -369,18 +291,6 @@
               ondeny={deny}
               onremove={removeApproved}
               onundo={undoRemove}
-            />
-          {:else if view === 'discover' && demo}
-            <CategoryChips active={category} onselect={(c) => (category = c)} />
-            <DiscoveryGrid
-              candidates={visible}
-              {allowedIds}
-              leavingIds={leaving}
-              ttlMs={TTL_MS}
-              onallow={allowCandidate}
-              onremove={removeCandidate}
-              onhide={hideCandidate}
-              onundo={undoCandidate}
             />
           {:else if view === 'allowed'}
             <h2 class="ytheading">Allowed</h2>
