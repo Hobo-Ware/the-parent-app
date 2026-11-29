@@ -28,8 +28,15 @@ export function getStoredTheme(): Theme {
   }
 }
 
+export function syncThemeColor(): void {
+  const color = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if (!color) return;
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => (meta.content = color));
+}
+
 export function applyTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme;
+  syncThemeColor();
   try {
     localStorage.setItem(STORAGE_KEY, theme);
   } catch {
