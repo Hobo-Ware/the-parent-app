@@ -21,6 +21,11 @@ Environment:
 - `DB_PATH` - SQLite file path (default `the-parent-app.sqlite`).
 - `SYNC_ENDPOINT` - the public URL devices reach this server at; embedded in the
   pairing payload (default `http://localhost:$PORT`).
+- `PARENT_ORIGIN` - the origin the parent web app is served from. Passkeys are
+  bound to its host name (default: the origin of `SYNC_ENDPOINT`).
+- `CHALLENGE_KEY` - secret for signing sign-up and passkey challenges. Set it to
+  a long random value; without it a new one is made on every start, which only
+  invalidates challenges that were in flight.
 
 ## API shape
 

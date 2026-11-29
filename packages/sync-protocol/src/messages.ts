@@ -32,6 +32,26 @@ export const CreateFamilyRequestSchema = z.object({
 });
 export type CreateFamilyRequest = z.infer<typeof CreateFamilyRequestSchema>;
 
+/** A WebAuthn response as JSON; the server's WebAuthn library checks the rest. */
+const WebAuthnResponseSchema = z.object({ id: z.string().min(1).max(1024) }).passthrough();
+
+export const PasskeyVaultSchema = z.string().startsWith('v1.').max(4096);
+
+export const RegisterPasskeyRequestSchema = z.object({
+  response: WebAuthnResponseSchema,
+  vault: PasskeyVaultSchema,
+});
+export type RegisterPasskeyRequest = z.infer<typeof RegisterPasskeyRequestSchema>;
+
+export const PasskeySignInRequestSchema = z.object({ response: WebAuthnResponseSchema });
+export type PasskeySignInRequest = z.infer<typeof PasskeySignInRequestSchema>;
+
+export const PasskeySignInResponseSchema = z.object({
+  familyId: z.string().min(1),
+  vault: PasskeyVaultSchema,
+});
+export type PasskeySignInResponse = z.infer<typeof PasskeySignInResponseSchema>;
+
 /** A successful pairing returns a device grant; the parent app adds its public
  * key to form the QR payload (see core/pairing). */
 export const PairResponseSchema = DeviceGrantSchema;

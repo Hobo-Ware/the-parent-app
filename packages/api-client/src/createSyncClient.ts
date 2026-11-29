@@ -11,8 +11,10 @@ import {
   CreateFamilyResponseSchema,
   LookupResponseSchema,
   PairResponseSchema,
+  PasskeySignInResponseSchema,
   PullBundleResponseSchema,
   SignupChallengeResponseSchema,
+  type PasskeySignInResponse,
   type AccessRequest,
   type CreateAccessRequest,
   type CreateFamilyResponse,
@@ -70,7 +72,15 @@ export interface SyncClient {
   deleteRequest(input: OwnerAuth & { requestId: string }): Promise<void>;
   /** Null when the server could not resolve the link (422). */
   lookup(input: OwnerAuth & { url: string }): Promise<LookupResponse | null>;
+  /** WebAuthn creation options as JSON, for the browser's passkey prompt. */
+  passkeyRegistrationOptions(input: OwnerAuth): Promise<WebAuthnOptionsJSON>;
+  registerPasskey(input: OwnerAuth & { response: object; vault: string }): Promise<void>;
+  /** WebAuthn request options as JSON, for the browser's passkey prompt. */
+  passkeySignInOptions(): Promise<WebAuthnOptionsJSON>;
+  passkeySignIn(input: { response: object }): Promise<PasskeySignInResponse>;
 }
+
+export type WebAuthnOptionsJSON = Record<string, unknown> & { readonly challenge: string };
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
@@ -100,6 +110,35 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
         body: JSON.stringify({ challenge, nonce }),
       });
       return CreateFamilyResponseSchema.parse(await res.json());
+    },
+
+    async passkeyRegistrationOptions({ familyId, ownerToken }) {
+      const res = await request(`/families/${familyId}/passkeys/options`, {
+        method: 'POST',
+        headers: bearer(ownerToken),
+      });
+      return (await res.json()) as WebAuthnOptionsJSON;
+    },
+
+    async registerPasskey({ familyId, ownerToken, response, vault }) {
+      await request(`/families/${familyId}/passkeys`, {
+        method: 'POST',
+        headers: { ...bearer(ownerToken), 'content-type': 'application/json' },
+        body: JSON.stringify({ response, vault }),
+      });
+    },
+
+    async passkeySignInOptions() {
+      return (await (await request('/families/sign-in/options')).json()) as WebAuthnOptionsJSON;
+    },
+
+    async passkeySignIn({ response }) {
+      const res = await request('/families/sign-in', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ response }),
+      });
+      return PasskeySignInResponseSchema.parse(await res.json());
     },
 
     async inviteRequired() {
