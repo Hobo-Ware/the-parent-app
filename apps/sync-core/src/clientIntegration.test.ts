@@ -27,7 +27,11 @@ const channel: WhitelistEntry = {
 
 describe('sync-core: end-to-end via api-client', () => {
   test('curate -> push -> pull -> verify', async () => {
-    const app = createApp({ store: createMemoryStore(), syncEndpoint: 'https://sync.test' });
+    const app = createApp({
+      store: createMemoryStore(),
+      syncEndpoint: 'https://sync.test',
+      signupProofBits: 8,
+    });
     const fetch: FetchLike = (input, init) => app.request(input, init);
     const client = createSyncClient({ baseUrl: '', fetch });
 
@@ -49,7 +53,11 @@ describe('sync-core: end-to-end via api-client', () => {
   });
 
   test('child asks, parent lists, decides, and deletes a request', async () => {
-    const app = createApp({ store: createMemoryStore(), syncEndpoint: 'https://sync.test' });
+    const app = createApp({
+      store: createMemoryStore(),
+      syncEndpoint: 'https://sync.test',
+      signupProofBits: 8,
+    });
     const fetch: FetchLike = (input, init) => app.request(input, init);
     const client = createSyncClient({ baseUrl: '', fetch });
     const { familyId, ownerToken } = await client.createFamily();
@@ -82,6 +90,7 @@ describe('sync-core: end-to-end via api-client', () => {
       store: createMemoryStore(),
       syncEndpoint: 'https://sync.test',
       signupSecret: 'shh',
+      signupProofBits: 8,
     });
     const fetch: FetchLike = (input, init) => app.request(input, init);
     const client = createSyncClient({ baseUrl: '', fetch });

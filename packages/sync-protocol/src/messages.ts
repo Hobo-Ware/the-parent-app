@@ -19,6 +19,19 @@ export const CreateFamilyResponseSchema = z.object({
 });
 export type CreateFamilyResponse = z.infer<typeof CreateFamilyResponseSchema>;
 
+export const SignupChallengeResponseSchema = z.object({
+  challenge: z.string().min(1),
+  bits: z.number().int().min(0),
+  inviteRequired: z.boolean(),
+});
+export type SignupChallengeResponse = z.infer<typeof SignupChallengeResponseSchema>;
+
+export const CreateFamilyRequestSchema = z.object({
+  challenge: z.string().max(200),
+  nonce: z.number(),
+});
+export type CreateFamilyRequest = z.infer<typeof CreateFamilyRequestSchema>;
+
 /** A successful pairing returns a device grant; the parent app adds its public
  * key to form the QR payload (see core/pairing). */
 export const PairResponseSchema = DeviceGrantSchema;
