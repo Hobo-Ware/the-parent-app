@@ -4,7 +4,7 @@
  * those live in @the-parent-app/core on the client. Handlers extract, validate,
  * call the store, and respond. See .agents/rules/backend.md.
  */
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server';
 import { cors } from 'hono/cors';
 import { generateDeviceToken, createDeviceGrant } from '@the-parent-app/core/pairing';
@@ -19,8 +19,11 @@ import { SIGNUP_PROOF_BITS } from '@the-parent-app/core/signupProof';
 import { lookupYouTube, type UpstreamFetch } from './lookupYouTube';
 import { createChallengeSigner } from './challengeSigner';
 import { registerPasskeyRoutes, type WebAuthnVerifier } from './passkeyRoutes';
+import { createPushNotifier } from './pushNotifier';
+import { registerPushRoutes } from './pushRoutes';
 import { createSignupChallenger } from './signupChallenge';
 import { type Device, type Family, type FamilyStore } from './store';
+import { type VapidKeys } from './vapid';
 
 const MAX_PENDING_REQUESTS = 50;
 const REQUEST_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -43,8 +46,13 @@ export interface AppConfig {
   readonly webauthn?: WebAuthnVerifier;
   /** Resolves false when this client has opened too many families lately. */
   readonly limitSignup?: (clientKey: string) => Promise<boolean>;
+  /** Without VAPID keys push notifications are off and the parent app hides the switch. */
+  readonly vapid?: VapidKeys;
+  /** Lets local runs and tests point a subscription at an http loopback push endpoint. */
+  readonly allowLoopbackPush?: boolean;
   readonly now?: () => number;
   readonly fetchUpstream?: UpstreamFetch;
+  readonly fetchPush?: UpstreamFetch;
 }
 
 function bearer(authHeader: string | undefined): string | null {
@@ -65,8 +73,11 @@ export function createApp({
     verifyAuthentication: verifyAuthenticationResponse,
   },
   limitSignup,
+  vapid,
+  allowLoopbackPush = false,
   now = () => Date.now(),
   fetchUpstream = (url, init) => fetch(url, init),
+  fetchPush = (url, init) => fetch(url, init),
 }: AppConfig): Hono {
   const app = new Hono();
   const signer = createChallengeSigner(challengeKey);
@@ -103,6 +114,19 @@ export function createApp({
     return { device };
   }
 
+  const pushNotifier = vapid ? createPushNotifier({ store, vapid, fetch: fetchPush, now }) : null;
+
+  // Workers stops the isolate once the response is out unless the work is handed
+  // to waitUntil; Bun and tests have no execution context, so the promise just runs on.
+  function inBackground(c: Context, task: Promise<void>) {
+    const settled = task.catch(() => undefined);
+    try {
+      c.executionCtx.waitUntil(settled);
+    } catch {
+      return;
+    }
+  }
+
   registerPasskeyRoutes({
     app,
     store,
@@ -111,6 +135,15 @@ export function createApp({
     now,
     requireOwner,
     webauthn,
+  });
+
+  registerPushRoutes({
+    app,
+    store,
+    publicKey: vapid?.publicKey,
+    allowLoopbackHttp: allowLoopbackPush,
+    now,
+    requireOwner,
   });
 
   app.get('/families/challenge', async (c) =>
@@ -239,6 +272,9 @@ export function createApp({
       deviceToken: auth.device.token,
       request,
     });
+    if (stored.created && pushNotifier) {
+      inBackground(c, pushNotifier.notifyNewRequest({ familyId, request: stored.request }));
+    }
     return c.json({ request: stored.request }, stored.created ? 201 : 200);
   });
 

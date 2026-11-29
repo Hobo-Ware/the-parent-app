@@ -26,6 +26,13 @@ Environment:
 - `CHALLENGE_KEY` - secret for signing sign-up and passkey challenges. Set it to
   a long random value; without it a new one is made on every start, which only
   invalidates challenges that were in flight.
+- `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` - optional. All three
+  turn on push notifications to the parent web app when a child asks to watch
+  something. Make a key pair with `bun run --filter @the-parent-app/sync-core vapid:generate`
+  and use a `mailto:` or `https:` contact as the subject. Unset, the server
+  reports push as unavailable and the parent app hides the switch. The
+  notification carries only the requested title, encrypted for the parent's
+  browser; Google, Apple or Mozilla (the browser's push service) relays it.
 
 ## API shape
 
@@ -36,6 +43,9 @@ Environment:
 | `DELETE` | `/families/:id/devices/:token` | owner | Revoke a device. |
 | `PUT` | `/families/:id/bundle` | owner | Push the latest signed whitelist bundle. |
 | `GET` | `/families/:id/bundle` | device | Pull the latest signed bundle. |
+| `GET` | `/families/:id/push` | owner | Whether push is set up, and the public key to subscribe with. |
+| `POST` | `/families/:id/push/subscriptions` | owner | Save this browser's push subscription. |
+| `DELETE` | `/families/:id/push/subscriptions` | owner | Remove a subscription by endpoint. |
 
 The server is a thin relay: it stores and serves **signed** bundles but does not
 itself decide policy. Clients verify signatures (default-deny on failure). Keep
