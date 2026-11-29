@@ -85,6 +85,13 @@ Ordered for one goal: the child app on a real Android phone by end of August.
 
 ## Changelog
 
+- **2026-11-29** - open sign-up with bot protection. New families no longer
+  need an invite code: the browser solves a short proof of work
+  (`GET /families/challenge`, 19 bits, about a second in Chrome) and the worker
+  caps new families per IP (`SIGNUP_LIMITER`, 3 a minute). The family id is the
+  challenge id, so a solved challenge opens one family. `SIGNUP_SECRET` still
+  works as an optional gate. The setup screen is now two choices: Start a new
+  family, or Join your family.
 - **2026-11-29** - access requests and a real parent dashboard. A paired
   device can ask to watch or subscribe (`POST /families/:id/requests`,
   idempotent per target and ref, 429 past 50 pending, 30-day lazy retention);
