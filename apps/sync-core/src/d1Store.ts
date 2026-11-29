@@ -20,6 +20,7 @@ import {
   toAccessRequests,
   type AccessRequestRow,
 } from './accessRequestSql';
+import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
 import { type Device, type Family, type FamilyStore } from './store';
 
 export type D1Value = string | number | null;
@@ -160,6 +161,26 @@ export function createD1Store(db: D1Database): FamilyStore {
 
     async pruneRequests(createdBeforeMs) {
       await db.prepare(ACCESS_REQUEST_SQL.prune).bind(createdBeforeMs).run();
+    },
+
+    async addPasskey(passkey) {
+      await db.prepare(PASSKEY_SQL.insert).bind(...passkeyParams(passkey)).run();
+    },
+
+    async findPasskey(credentialId) {
+      return toPasskey(await db.prepare(PASSKEY_SQL.find).bind(credentialId).first<PasskeyRow>());
+    },
+
+    async listPasskeyIds(familyId) {
+      const { results } = await db
+        .prepare(PASSKEY_SQL.listIds)
+        .bind(familyId)
+        .all<{ credential_id: string }>();
+      return results.map((row) => row.credential_id);
+    },
+
+    async updatePasskeyCounter(credentialId, counter) {
+      await db.prepare(PASSKEY_SQL.updateCounter).bind(counter, credentialId).run();
     },
   };
 }

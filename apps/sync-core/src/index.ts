@@ -13,6 +13,9 @@ const hostname = process.env.HOST ?? '0.0.0.0';
 const syncEndpoint = process.env.SYNC_ENDPOINT ?? `http://localhost:${port}`;
 const dbPath = process.env.DB_PATH ?? 'the-parent-app.sqlite';
 
-const app = createApp({ store: createSqliteStore(dbPath), syncEndpoint });
+const parentOrigin = process.env.PARENT_ORIGIN;
+const challengeKey = process.env.CHALLENGE_KEY;
+
+const app = createApp({ store: createSqliteStore(dbPath), syncEndpoint, parentOrigin, challengeKey });
 
 export default { port, hostname, fetch: app.fetch };
