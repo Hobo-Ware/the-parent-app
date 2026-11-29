@@ -85,6 +85,12 @@ Ordered for one goal: the child app on a real Android phone by end of August.
 
 ## Changelog
 
+- **2026-11-29** - passkey sign-in for parents. After creating a family the
+  parent can add a passkey; on another device "Sign in with passkey" brings the
+  family back. The parent link is sealed with a key derived from the passkey
+  (WebAuthn PRF) and stored per passkey (`passkeys` table, migration 0003); the
+  server never sees the signing key or the PRF output. Built on SimpleWebAuthn.
+  Browsers without PRF keep the parent link and recovery code.
 - **2026-11-29** - open sign-up with bot protection. New families no longer
   need an invite code: the browser solves a short proof of work
   (`GET /families/challenge`, 19 bits, about a second in Chrome) and the worker
