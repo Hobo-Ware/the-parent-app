@@ -14,7 +14,7 @@ export interface Env {
   readonly SYNC_ENDPOINT: string;
   /** Set as a secret (`wrangler secret put SIGNUP_SECRET`) to gate family creation. */
   readonly SIGNUP_SECRET?: string;
-  /** Secret HMAC key for sign-up challenges; every isolate must share it. */
+  /** Secret HMAC key for sign-up and passkey challenges; every isolate must share it. */
   readonly SIGNUP_PROOF_KEY?: string;
   readonly SIGNUP_LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
 }
@@ -28,7 +28,7 @@ export default {
       store: createD1Store(env.DB),
       syncEndpoint: env.SYNC_ENDPOINT,
       signupSecret: env.SIGNUP_SECRET,
-      signupProofKey: env.SIGNUP_PROOF_KEY,
+      challengeKey: env.SIGNUP_PROOF_KEY,
       limitSignup: limiter ? async (key) => (await limiter.limit({ key })).success : undefined,
     });
     return app.fetch(request);
