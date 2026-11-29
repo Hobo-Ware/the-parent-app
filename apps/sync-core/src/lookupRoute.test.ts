@@ -34,6 +34,7 @@ async function setup(routes: Record<string, () => Response>) {
   const app = createApp({
     store: createMemoryStore(),
     syncEndpoint: 'https://sync.example.com',
+    signupProofBits: 0,
     fetchUpstream: upstream.fetch,
   });
   const { familyId, ownerToken } = (await (
@@ -132,6 +133,8 @@ describe('sync-core: lookup route', () => {
     const app = createApp({
       store: createMemoryStore(),
       syncEndpoint: 'https://sync.example.com',
+      signupProofBits: 0,
+    signupProofBits: 0,
       fetchUpstream: () => Promise.reject(new Error('offline')),
     });
     const { familyId, ownerToken } = (await (

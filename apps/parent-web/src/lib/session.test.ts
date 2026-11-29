@@ -18,7 +18,11 @@ const channel: WhitelistEntry = {
 const fixedNow = () => 1000;
 
 function createTestClient() {
-  const app = createApp({ store: createMemoryStore(), syncEndpoint: 'https://sync.test' });
+  const app = createApp({
+    store: createMemoryStore(),
+    syncEndpoint: 'https://sync.test',
+    signupProofBits: 4,
+  });
   return createSyncClient({ baseUrl: '', fetch: async (input, init) => app.request(input, init) });
 }
 

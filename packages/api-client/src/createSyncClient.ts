@@ -12,6 +12,7 @@ import {
   LookupResponseSchema,
   PairResponseSchema,
   PullBundleResponseSchema,
+  SignupChallengeResponseSchema,
   type AccessRequest,
   type CreateAccessRequest,
   type CreateFamilyResponse,
@@ -20,6 +21,7 @@ import {
   type PairResponse,
   type SignedBundleMessage,
 } from '@the-parent-app/sync-protocol/messages';
+import { solveSignupProof } from '@the-parent-app/core/signupProof';
 import { SyncRequestError } from './SyncRequestError';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -44,6 +46,8 @@ interface DeviceAuth {
 export interface SyncClient {
   /** A `signupSecret` here overrides the one the client was configured with. */
   createFamily(input?: { signupSecret?: string }): Promise<CreateFamilyResponse>;
+  /** Whether this server only opens families for people holding its invite code. */
+  inviteRequired(): Promise<boolean>;
   /** Whether the server still knows this family and accepts the owner token. */
   familyExists(input: { familyId: string; ownerToken: string }): Promise<boolean>;
   pairDevice(input: { familyId: string; ownerToken: string }): Promise<PairResponse>;
@@ -81,14 +85,25 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
     return res;
   }
 
+  async function signupChallenge() {
+    return SignupChallengeResponseSchema.parse(await (await request('/families/challenge')).json());
+  }
+
   return {
     async createFamily(input) {
       const secret = input?.signupSecret ?? signupSecret;
+      const { challenge, bits } = await signupChallenge();
+      const nonce = await solveSignupProof({ challenge, bits });
       const res = await request('/families', {
         method: 'POST',
-        headers: secret ? bearer(secret) : undefined,
+        headers: { 'content-type': 'application/json', ...(secret ? bearer(secret) : {}) },
+        body: JSON.stringify({ challenge, nonce }),
       });
       return CreateFamilyResponseSchema.parse(await res.json());
+    },
+
+    async inviteRequired() {
+      return (await signupChallenge()).inviteRequired;
     },
 
     /**

@@ -10,6 +10,7 @@ async function setup() {
   const app = createApp({
     store: createMemoryStore(),
     syncEndpoint: 'https://sync.example.com',
+    signupProofBits: 0,
     now: () => clock,
   });
   const family = (await (await app.request('/families', { method: 'POST' })).json()) as {

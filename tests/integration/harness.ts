@@ -22,7 +22,11 @@ export interface Harness {
 }
 
 export function createHarness(): Harness {
-  const app = createApp({ store: createMemoryStore(), syncEndpoint: 'https://sync.test' });
+  const app = createApp({
+    store: createMemoryStore(),
+    syncEndpoint: 'https://sync.test',
+    signupProofBits: 4,
+  });
   const fetch: FetchLike = (input, init) => Promise.resolve(app.request(input, init));
   const client = createSyncClient({ baseUrl: '', fetch });
 
