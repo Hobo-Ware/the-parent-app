@@ -58,6 +58,7 @@ import app.theparentapp.kids.ui.Format
 import app.theparentapp.kids.ui.Kids
 import app.theparentapp.kids.ui.PillButton
 import app.theparentapp.kids.ui.VideoCard
+import app.theparentapp.kids.ui.videoCardSkeletons
 import app.theparentapp.kids.youtube.ChannelSummary
 import app.theparentapp.kids.youtube.SearchHit
 import app.theparentapp.kids.youtube.YouTubeRepository
@@ -175,12 +176,10 @@ fun SearchScreen(vm: AppViewModel, onBack: () -> Unit, onWatch: (String) -> Unit
         }
 
         when {
-            ui.submitted.isEmpty() -> SearchHint("Search for videos and channels you like. When you find one, ask a parent and they can say yes.")
+            ui.submitted.isEmpty() -> SearchIntro("Search for videos and channels you like. When you find one, ask a parent and they can say yes.")
             ui.blockedQuery -> SearchHint("Let's search for something else.")
             ui.failed -> SearchHint("Search didn't work. Check the internet and try again.")
-            ui.loading && ui.hits.isEmpty() -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = t.accent)
-            }
+            ui.loading && ui.hits.isEmpty() -> LazyColumn(Modifier.fillMaxSize(), userScrollEnabled = false) { videoCardSkeletons(3) }
             ui.hits.isEmpty() -> SearchHint("No results. Try other words.")
             else -> LazyColumn(Modifier.fillMaxSize(), state = listState) {
                 if (ui.hidden > 0) {
@@ -221,6 +220,18 @@ fun SearchScreen(vm: AppViewModel, onBack: () -> Unit, onWatch: (String) -> Unit
 private fun whitelistAware(vm: AppViewModel) {
     vm.whitelist.collectAsState().value
     vm.requests.collectAsState().value
+}
+
+@Composable
+private fun SearchIntro(text: String) {
+    val t = Kids.tokens
+    Column(Modifier.fillMaxSize().padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.weight(0.6f))
+        Icon(Icons.Outlined.Search, contentDescription = null, tint = t.inkSoft.copy(alpha = 0.5f), modifier = Modifier.size(96.dp))
+        Spacer(Modifier.height(16.dp))
+        Text(text, color = t.inkSoft, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.weight(1.4f))
+    }
 }
 
 @Composable
