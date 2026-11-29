@@ -373,7 +373,7 @@ private fun VideoFrame(
         VideoSurface(player, Modifier.fillMaxSize(), zoomToFill = sheet.zoomToFill && sheet.fullscreen)
         if (loading || flags.isBuffering) CircularProgressIndicator(color = t.onMedia, modifier = Modifier.size(32.dp))
         if (showChrome) {
-            PlayerChromeSlot(
+            PlayerChrome(
                 player = player,
                 fullscreen = sheet.fullscreen,
                 title = title,
@@ -387,35 +387,6 @@ private fun VideoFrame(
                 onZoomToFill = { sheet.zoomToFill = it },
                 modifier = Modifier.fillMaxSize(),
             )
-        }
-    }
-}
-
-@Composable
-private fun PlayerChromeSlot(
-    player: Player,
-    fullscreen: Boolean,
-    title: String,
-    upNext: VideoSummary?,
-    qualities: List<Int>,
-    quality: Int?,
-    onQuality: (Int?) -> Unit,
-    onMinimize: () -> Unit,
-    onToggleFullscreen: () -> Unit,
-    onPlayNext: () -> Unit,
-    onZoomToFill: (Boolean) -> Unit,
-    modifier: Modifier,
-) {
-    val t = Kids.tokens
-    val flags = rememberPlayerFlags(player)
-    Box(
-        modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-            if (player.isPlaying) player.pause() else player.play()
-        },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (!flags.isPlaying && !flags.isBuffering) {
-            Icon(Icons.Filled.PlayArrow, "Play", tint = t.onMedia, modifier = Modifier.size(56.dp))
         }
     }
 }
