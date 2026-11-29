@@ -4,7 +4,24 @@
   import { encodeParentLink, type ParentLink } from '@the-parent-app/core/parentLink';
   import { parentLinkUrl } from '../lib/parentFragment';
 
-  let { parentLink }: { parentLink: () => Promise<ParentLink> } = $props();
+  let {
+    parentLink,
+    canUsePasskeys,
+    onaddpasskey,
+  }: {
+    parentLink: () => Promise<ParentLink>;
+    canUsePasskeys: boolean;
+    onaddpasskey: () => Promise<string>;
+  } = $props();
+
+  let passkeyBusy = $state(false);
+  let passkeyNote = $state('');
+
+  async function addPasskey() {
+    passkeyBusy = true;
+    passkeyNote = await onaddpasskey();
+    passkeyBusy = false;
+  }
 
   let code = $state('');
   let linkUrl = $state('');
@@ -38,9 +55,18 @@
     browser is cleared.
   </p>
   <div class="plink-actions">
+    {#if canUsePasskeys}
+      <button onclick={addPasskey} disabled={passkeyBusy}>
+        {passkeyBusy ? 'Waiting for your passkey…' : 'Add a passkey'}
+      </button>
+    {/if}
     <button onclick={() => show('link')}>Link another parent device</button>
     <button onclick={() => show('recovery')}>Save recovery code</button>
   </div>
+
+  {#if passkeyNote}
+    <p class="hint" role="status" transition:slide={{ duration: 180 }}>{passkeyNote}</p>
+  {/if}
 
   {#if shown !== 'none'}
     <p class="warning" role="note" transition:slide={{ duration: 180 }}>
