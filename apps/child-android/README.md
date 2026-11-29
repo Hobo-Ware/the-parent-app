@@ -36,9 +36,10 @@ Pairing and downloads stay.
 Needs JDK 21 and the Android SDK (platform 37.2, build tools 37).
 
 ```sh
-./gradlew assembleDebug          # app/build/outputs/apk/debug, id app.theparentapp.kids.debug
-./gradlew testDebugUnitTest      # bundle signature and playback rules
-./gradlew assembleRelease        # signed when keystore.properties exists
+./gradlew assembleKidsDebug      # app/build/outputs/apk/kids/debug, id app.theparentapp.kids.debug
+./gradlew testKidsDebugUnitTest  # bundle signature and playback rules
+./gradlew assembleKidsRelease    # signed when keystore.properties exists
+./gradlew assembleHughRelease    # HughTube: same app, own name and icon
 ```
 
 `keystore.properties` (gitignored) holds `storeFile`, `storePassword`,
