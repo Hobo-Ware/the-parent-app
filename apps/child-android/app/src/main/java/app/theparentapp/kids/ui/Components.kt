@@ -37,10 +37,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.theparentapp.kids.youtube.VideoSummary
+import app.theparentapp.kids.R
 import coil3.compose.AsyncImage
 
 @Composable
@@ -54,7 +56,7 @@ fun KidsLogo(modifier: Modifier = Modifier) {
             Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = t.onAccent, modifier = Modifier.size(17.dp))
         }
         Spacer(Modifier.width(4.dp))
-        Text("Kids", color = t.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
+        Text(stringResource(R.string.app_name), color = t.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
     }
 }
 
