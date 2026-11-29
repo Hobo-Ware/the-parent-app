@@ -10,11 +10,12 @@
   import { timeAgo } from '../lib/timeAgo';
   import { TARGET_LABEL } from '../lib/targetLabel';
 
-  let { entries, thumbnails, nowMs, onremove }: {
+  let { entries, thumbnails, nowMs, onremove, onbrowse }: {
     entries: readonly WhitelistEntry[];
     thumbnails: ThumbnailMap;
     nowMs: number;
     onremove: (id: string) => void;
+    onbrowse: () => void;
   } = $props();
 
   const KIND_LABEL: Record<Exclude<WhitelistEntry['kind'], 'youtube'>, string> = {
@@ -33,7 +34,8 @@
 {#if entries.length === 0}
   <div class="empty-note">
     <p class="lead">Nothing is allowed yet</p>
-    <p class="sub">Paste a YouTube link above, or approve a request. Only what you let in ever reaches your child.</p>
+    <p class="sub">Paste a YouTube link above, approve a request, or start with a package of hand-picked channels. Only what you let in ever reaches your child.</p>
+    <button class="primary" onclick={onbrowse}>Browse packages</button>
   </div>
 {:else}
   <ul class="hlist">

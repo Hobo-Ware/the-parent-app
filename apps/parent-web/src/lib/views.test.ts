@@ -3,7 +3,7 @@ import { viewFromPath, viewPath, type View } from './views';
 
 describe('parent-web: views', () => {
   test('should round-trip every view through its path', () => {
-    for (const view of ['requests', 'allowed', 'pair'] as const satisfies readonly View[]) {
+    for (const view of ['requests', 'allowed', 'packages', 'pair'] as const satisfies readonly View[]) {
       expect(viewFromPath(viewPath(view))).toBe(view);
     }
   });
