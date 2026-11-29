@@ -53,6 +53,7 @@ const CACHE_PREFIX = 'app-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}${__CACHE_VERSION__}`;
 const SHELL_URL = '/index.html';
 const ICON_URL = '/icons/icon-192.png';
+const BADGE_URL = '/icons/badge-96.png';
 const precached = new Set(__PRECACHE_URLS__);
 
 // A new worker waits for the next load instead of calling skipWaiting, so a page
@@ -114,7 +115,7 @@ worker.addEventListener('push', (event) => {
         body: notification.body,
         tag: notification.tag,
         icon: ICON_URL,
-        badge: ICON_URL,
+        badge: BADGE_URL,
       }),
       worker.clients
         .matchAll({ type: 'window', includeUncontrolled: true })
