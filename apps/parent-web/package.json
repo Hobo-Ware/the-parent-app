@@ -18,8 +18,6 @@
     "@the-parent-app/core": "workspace:*",
     "@the-parent-app/sync-core": "workspace:*",
     "@the-parent-app/sync-protocol": "workspace:*",
-    "@the-parent-app/suggestions": "workspace:*",
-    "@the-parent-app/youtube-curator": "workspace:*",
     "bits-ui": "^2.18.1",
     "qrcode": "^1.5.4",
     "svelte": "^5.15.0"
