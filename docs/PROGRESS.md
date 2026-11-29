@@ -13,9 +13,8 @@ _Current goal: the child app installed on a real Android phone (target: end of A
 - **Pipeline:** `bun run check` green (47 turbo tasks). **83 tests** across the
   headless packages/apps, incl. a full parent -> child loop integration suite.
 - **Toolchain:** Bun (pm + runtime + `bun test`) + Turborepo. Web = Vite + Svelte
-  5. Mobile = Expo / React Native. Backend = Hono.
-- **Verified live:** parent-web in the browser; child-mobile on an Android
-  emulator (demo data).
+  5. Kid app = native Android (Kotlin). Backend = Hono.
+- **Verified live:** parent-web in the browser.
 
 ## Phase status
 
@@ -24,11 +23,9 @@ _Current goal: the child app installed on a real Android phone (target: end of A
 | 0 | Monorepo scaffold + default-deny boundary lint | ✅ done |
 | 1 | `core`: whitelist, Zod entries, signed bundles, pairing, Automerge CRDT | ✅ done |
 | 2 | `sync-core`: Hono relay, pairing auth, in-mem + sqlite stores | ✅ done |
-| 3 | Parent web dashboard (YouTube-style) | ✅ done (demo data) |
+| 3 | Parent web dashboard (YouTube-style) | ✅ done |
 | 3 | Parent session persistence (durable family + signing key) | ✅ done + tested |
-| 3 | Child app: verified-pull brain (`apps/child`) | ✅ done + tested |
-| 3 | Child app: Expo UI (`apps/child-mobile`, YouTube-mobile) | ✅ runs on device (demo data) |
-| 3.5 | `suggestions`: decomposed parent-only pipeline | ✅ done, wired into Discover |
+| 3 | Child app: native Android kid app (`apps/child-android`) | ✅ pair, verify signed whitelists, offline downloads, kid screens |
 | 4 | `web-guard`: default-deny DNR rule core | ✅ rule core done (extension shell pending) |
 | 4 | Browser Guard extension shell (WXT) | ⬜ not started |
 | 4 | Kid Launcher (Android) | ⬜ not started |
@@ -36,7 +33,6 @@ _Current goal: the child app installed on a real Android phone (target: end of A
 | 6 | Net Guard (DNS) | ⬜ not started |
 | 7 | Curator Packs marketplace | ⬜ not started |
 | - | Managed cloud deploy (Workers + D1) | 🟡 code + D1 ready, deploy blocked on a Cloudflare API outage |
-| - | Android sideload build (EAS) | 🟡 configured, first build pending an Expo login |
 | - | kidSAFE + COPPA compliance work | ⬜ not started (docs stubs exist) |
 
 ## Packages & apps
@@ -46,28 +42,22 @@ _Current goal: the child app installed on a real Android phone (target: end of A
 | `packages/core` | framework-agnostic domain core (whitelist, entries, bundles, pairing, curator state, CRDT) | 28 |
 | `packages/sync-protocol` | Zod wire contract | - |
 | `packages/api-client` | typed Sync Core client | 6 |
-| `packages/suggestions` | parent-only suggestion pipeline (sources -> filter -> rank) | 6 |
 | `packages/web-guard` | Browser Guard DNR rule core | 5 |
-| `packages/youtube-curator` | curator-only discovery (fixtures now, YouTube API later) | 2 |
+| `packages/youtube-curator` | curator-only YouTube link lookup (channel page and oEmbed parsing) | 7 |
 | `packages/config` | shared ESLint baseline | - |
 | `apps/sync-core` | Hono backend (Workers + D1, and Node + sqlite) | 12 |
 | `apps/parent-web` | curator dashboard, YouTube-style, themed, durable session | 11 |
-| `apps/child` | child consumer brain (pair -> pull -> verify) | 3 |
-| `apps/child-mobile` | Expo locked player (on-device; CI tasks are no-ops) | on-device |
-| `tests/` | headless parent -> child loop + restart durability (in-process Sync Core) | 8 |
+| `apps/child-android` | native Kotlin kid app (Gradle build; no CI tasks) | on-device |
+| `tests/` | headless parent -> child loop + restart durability (in-process Sync Core) | 11 |
 
 ## Key resolved decisions
 
 See the decisions banner in `docs/MASTER-PLAN.md` for rationale. In short:
 AGPL-3.0 (same-code cloud); framework = Lynx (Svelte-on-Lynx) for the Parent app
-+ SvelteKit(→Vite SPA MVP) for web + **RN/Expo for the Child app** (Android TV is
++ SvelteKit(→Vite SPA MVP) for web + **native Android (Kotlin) for the Child app** (Android TV is
 an MVP need); Automerge CRDT; open-core + managed-cloud subscription; kidSAFE
 COPPA Safe Harbor; Cloudflare free-tier-first; managed YouTube discovery (BYOK
 optional); house style = plain hyphens only (no em/en dashes).
-
-Setup gotchas worth remembering: bun + Expo needs hierarchical Metro lookup +
-package-exports + a few explicit Expo deps - documented in
-`apps/child-mobile/README.md`.
 
 ## Next steps
 
@@ -77,8 +67,7 @@ Ordered for one goal: the child app on a real Android phone by end of August.
    then set `SYNC_ENDPOINT` in `wrangler.jsonc` to the resulting public URL and
    `wrangler secret put SIGNUP_SECRET`. Blocked 2026-07-31 by a Cloudflare API
    outage (Workers endpoints returning 52x); the D1 database and schema are live.
-2. **First APK.** `bunx expo login`, then
-   `bun run --filter @the-parent-app/child-mobile build:apk`. Install on the phone
+2. **First APK.** Build the debug APK of `apps/child-android` with Gradle. Install on the phone
    and pair against the deployed endpoint with a hand-added real video id, which
    proves the whole path before any content work.
 3. **Real YouTube discovery** - replace the `youtube-curator` fixtures (fake ids,
