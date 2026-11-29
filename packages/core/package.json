@@ -13,7 +13,8 @@
     "./crdt": "./src/crdt.ts",
     "./youtubeRef": "./src/youtubeRef.ts",
     "./isYouTubeShorts": "./src/isYouTubeShorts.ts",
-    "./signupProof": "./src/signupProof.ts"
+    "./signupProof": "./src/signupProof.ts",
+    "./parentVault": "./src/parentVault.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
