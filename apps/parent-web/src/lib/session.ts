@@ -40,6 +40,8 @@ import {
   type AccessRequest,
   type DecideAccessRequest,
   type LookupResponse,
+  type PushConfigResponse,
+  type PushSubscriptionRequest,
 } from '@the-parent-app/sync-protocol/messages';
 
 export interface CuratorSession {
@@ -53,6 +55,9 @@ export interface CuratorSession {
   decideRequest(requestId: string, status: DecideAccessRequest['status']): Promise<AccessRequest>;
   deleteRequest(requestId: string): Promise<void>;
   lookup(url: string): Promise<LookupResponse | null>;
+  pushConfig(): Promise<PushConfigResponse>;
+  subscribePush(subscription: PushSubscriptionRequest): Promise<void>;
+  unsubscribePush(endpoint: string): Promise<void>;
 }
 
 interface Identity {
@@ -179,6 +184,9 @@ async function openSession(
     decideRequest: (requestId, status) => client.decideRequest({ ...owner, requestId, status }),
     deleteRequest: (requestId) => client.deleteRequest({ ...owner, requestId }),
     lookup: (url) => client.lookup({ ...owner, url }),
+    pushConfig: () => client.pushConfig(owner),
+    subscribePush: (subscription) => client.subscribePush({ ...owner, subscription }),
+    unsubscribePush: (endpoint) => client.unsubscribePush({ ...owner, endpoint }),
   };
 }
 

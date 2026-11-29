@@ -4,6 +4,7 @@ import { type CuratorState, type CuratorStateStore } from '@the-parent-app/core/
 import { createSyncClient } from '@the-parent-app/api-client';
 import { createApp } from '@the-parent-app/sync-core/app';
 import { createMemoryStore } from '@the-parent-app/sync-core/memoryStore';
+import { type VapidKeys } from '@the-parent-app/sync-core/vapid';
 import { adoptParentLink, createCuratorSession, restoreCuratorSession } from './session';
 
 const channel: WhitelistEntry = {
@@ -17,11 +18,12 @@ const channel: WhitelistEntry = {
 
 const fixedNow = () => 1000;
 
-function createTestClient() {
+function createTestClient(vapid?: VapidKeys) {
   const app = createApp({
     store: createMemoryStore(),
     syncEndpoint: 'https://sync.test',
     signupProofBits: 4,
+    vapid,
   });
   return createSyncClient({ baseUrl: '', fetch: async (input, init) => app.request(input, init) });
 }
@@ -179,5 +181,21 @@ describe('parent-web: curator session', () => {
     expect((await session.decideRequest(request.id, 'approved')).status).toBe('approved');
     await session.deleteRequest(request.id);
     expect(await session.listRequests()).toEqual([]);
+  });
+
+  test('push settings flow through the owner session', async () => {
+    const off = await createCuratorSession({ client: createTestClient(), now: fixedNow });
+    expect(await off.pushConfig()).toEqual({ available: false });
+
+    const vapid = { publicKey: 'pub', privateKey: 'priv', subject: 'mailto:p@example.com' };
+    const on = await createCuratorSession({ client: createTestClient(vapid), now: fixedNow });
+    expect(await on.pushConfig()).toEqual({ available: true, publicKey: 'pub' });
+
+    const subscription = {
+      endpoint: 'https://push.example.com/x',
+      keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
+    };
+    await on.subscribePush(subscription);
+    await on.unsubscribePush(subscription.endpoint);
   });
 });

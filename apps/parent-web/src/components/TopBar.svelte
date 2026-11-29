@@ -1,7 +1,19 @@
 <script lang="ts">
-  import ThemeSwitcher from './ThemeSwitcher.svelte';
+  import { type InstallApp } from '../lib/installApp';
+  import { type PushController } from '../lib/pushNotifications';
+  import SettingsMenu from './SettingsMenu.svelte';
 
-  let { ontoggle, expanded }: { ontoggle?: () => void; expanded?: boolean } = $props();
+  let {
+    ontoggle,
+    expanded,
+    installApp,
+    push,
+  }: {
+    ontoggle?: () => void;
+    expanded?: boolean;
+    installApp?: InstallApp;
+    push?: PushController | null;
+  } = $props();
 </script>
 
 <header class="ytbar">
@@ -23,6 +35,6 @@
   </div>
 
   <div class="ytbar-right">
-    <ThemeSwitcher />
+    <SettingsMenu {installApp} {push} />
   </div>
 </header>
