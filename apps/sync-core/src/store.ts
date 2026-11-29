@@ -22,6 +22,18 @@ export interface Device {
   readonly revoked: boolean;
 }
 
+export interface StoredPasskey {
+  readonly credentialId: string;
+  readonly familyId: string;
+  /** COSE public key, base64url. */
+  readonly publicKey: string;
+  readonly counter: number;
+  readonly transports: readonly string[];
+  /** The parent link sealed with this passkey's PRF output; opaque to the server. */
+  readonly vault: string;
+  readonly createdAtMs: number;
+}
+
 /** The device that asked is stored for `my-requests` scoping, never sent back. */
 export interface StoredAccessRequest {
   readonly familyId: string;
@@ -60,4 +72,9 @@ export interface FamilyStore {
   }): Promise<AccessRequest | null>;
   deleteRequest(familyId: string, id: string): Promise<void>;
   pruneRequests(createdBeforeMs: number): Promise<void>;
+
+  addPasskey(passkey: StoredPasskey): Promise<void>;
+  findPasskey(credentialId: string): Promise<StoredPasskey | null>;
+  listPasskeyIds(familyId: string): Promise<readonly string[]>;
+  updatePasskeyCounter(credentialId: string, counter: number): Promise<void>;
 }

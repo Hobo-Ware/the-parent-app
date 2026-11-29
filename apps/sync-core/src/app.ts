@@ -5,6 +5,7 @@
  * call the store, and respond. See .agents/rules/backend.md.
  */
 import { Hono } from 'hono';
+import { verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server';
 import { cors } from 'hono/cors';
 import { generateDeviceToken, createDeviceGrant } from '@the-parent-app/core/pairing';
 import {
@@ -16,6 +17,8 @@ import {
 } from '@the-parent-app/sync-protocol/messages';
 import { SIGNUP_PROOF_BITS } from '@the-parent-app/core/signupProof';
 import { lookupYouTube, type UpstreamFetch } from './lookupYouTube';
+import { createChallengeSigner } from './challengeSigner';
+import { registerPasskeyRoutes, type WebAuthnVerifier } from './passkeyRoutes';
 import { createSignupChallenger } from './signupChallenge';
 import { type Device, type Family, type FamilyStore } from './store';
 
@@ -33,8 +36,11 @@ export interface AppConfig {
   readonly signupSecret?: string;
   /** Proof-of-work difficulty for new families; 0 turns the check off. */
   readonly signupProofBits?: number;
-  /** HMAC key for sign-up challenges. Must be shared by every instance that serves the API. */
-  readonly signupProofKey?: string;
+  /** HMAC key for sign-up and passkey challenges. Every instance serving the API must share it. */
+  readonly challengeKey?: string;
+  /** Origin of the parent web app; passkeys are bound to its host name. */
+  readonly parentOrigin?: string;
+  readonly webauthn?: WebAuthnVerifier;
   /** Resolves false when this client has opened too many families lately. */
   readonly limitSignup?: (clientKey: string) => Promise<boolean>;
   readonly now?: () => number;
@@ -52,13 +58,19 @@ export function createApp({
   syncEndpoint,
   signupSecret,
   signupProofBits = SIGNUP_PROOF_BITS,
-  signupProofKey = generateDeviceToken(),
+  challengeKey = generateDeviceToken(),
+  parentOrigin = new URL(syncEndpoint).origin,
+  webauthn = {
+    verifyRegistration: verifyRegistrationResponse,
+    verifyAuthentication: verifyAuthenticationResponse,
+  },
   limitSignup,
   now = () => Date.now(),
   fetchUpstream = (url, init) => fetch(url, init),
 }: AppConfig): Hono {
   const app = new Hono();
-  const challenger = createSignupChallenger({ secret: signupProofKey, bits: signupProofBits });
+  const signer = createChallengeSigner(challengeKey);
+  const challenger = createSignupChallenger({ signer, bits: signupProofBits });
 
   // Allow the browser parent app (a different origin) to call the API.
   app.use('*', cors({ origin: '*', allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }));
@@ -90,6 +102,16 @@ export function createApp({
     }
     return { device };
   }
+
+  registerPasskeyRoutes({
+    app,
+    store,
+    signer,
+    origin: parentOrigin,
+    now,
+    requireOwner,
+    webauthn,
+  });
 
   app.get('/families/challenge', async (c) =>
     c.json({
