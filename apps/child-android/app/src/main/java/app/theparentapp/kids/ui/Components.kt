@@ -139,26 +139,40 @@ fun VideoCard(
                 Text(
                     video.title,
                     color = t.ink,
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp,
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(3.dp))
-                Text(
-                    Format.meta(video.channelName, Format.views(video.viewCount), video.uploadedText),
-                    color = t.inkSoft,
-                    fontSize = 12.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                MetaLine(video.channelName, Format.meta(Format.views(video.viewCount), video.uploadedText))
                 if (status != null) {
                     Spacer(Modifier.height(6.dp))
                     StatusPill(status)
                 }
             }
             if (actions.isNotEmpty()) OverflowMenu(actions) else Spacer(Modifier.width(12.dp))
+        }
+    }
+}
+
+@Composable
+fun VideoRow(video: VideoSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val t = Kids.tokens
+    Row(modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.Top) {
+        Thumbnail(video.thumbnailUrl, video.durationSec, modifier = Modifier.width(120.dp), rounded = 8.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(video.title, color = t.ink, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                Format.meta(video.channelName, Format.views(video.viewCount)),
+                color = t.inkSoft,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -249,6 +263,19 @@ fun EmptyState(title: String, body: String, modifier: Modifier = Modifier, actio
         if (action != null) {
             Spacer(Modifier.height(20.dp))
             action()
+        }
+    }
+}
+
+@Composable
+private fun MetaLine(channel: String?, rest: String) {
+    val t = Kids.tokens
+    Row {
+        if (!channel.isNullOrBlank()) {
+            Text(channel, color = t.inkSoft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        }
+        if (rest.isNotBlank()) {
+            Text(if (channel.isNullOrBlank()) rest else " · $rest", color = t.inkSoft, fontSize = 12.sp, maxLines = 1, softWrap = false)
         }
     }
 }
