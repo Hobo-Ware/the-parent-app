@@ -9,11 +9,14 @@ import { cors } from 'hono/cors';
 import { generateDeviceToken, createDeviceGrant } from '@the-parent-app/core/pairing';
 import {
   CreateAccessRequestSchema,
+  CreateFamilyRequestSchema,
   DecideAccessRequestSchema,
   PushBundleRequestSchema,
   type AccessRequest,
 } from '@the-parent-app/sync-protocol/messages';
+import { SIGNUP_PROOF_BITS } from '@the-parent-app/core/signupProof';
 import { lookupYouTube, type UpstreamFetch } from './lookupYouTube';
+import { createSignupChallenger } from './signupChallenge';
 import { type Device, type Family, type FamilyStore } from './store';
 
 const MAX_PENDING_REQUESTS = 50;
@@ -28,6 +31,12 @@ export interface AppConfig {
    * self-host runs, where the network is the boundary.
    */
   readonly signupSecret?: string;
+  /** Proof-of-work difficulty for new families; 0 turns the check off. */
+  readonly signupProofBits?: number;
+  /** HMAC key for sign-up challenges. Must be shared by every instance that serves the API. */
+  readonly signupProofKey?: string;
+  /** Resolves false when this client has opened too many families lately. */
+  readonly limitSignup?: (clientKey: string) => Promise<boolean>;
   readonly now?: () => number;
   readonly fetchUpstream?: UpstreamFetch;
 }
@@ -42,13 +51,24 @@ export function createApp({
   store,
   syncEndpoint,
   signupSecret,
+  signupProofBits = SIGNUP_PROOF_BITS,
+  signupProofKey = generateDeviceToken(),
+  limitSignup,
   now = () => Date.now(),
   fetchUpstream = (url, init) => fetch(url, init),
 }: AppConfig): Hono {
   const app = new Hono();
+  const challenger = createSignupChallenger({ secret: signupProofKey, bits: signupProofBits });
 
   // Allow the browser parent app (a different origin) to call the API.
   app.use('*', cors({ origin: '*', allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }));
+
+  async function signupFamilyId(body: unknown): Promise<string | null> {
+    if (signupProofBits === 0) return crypto.randomUUID();
+    const parsed = CreateFamilyRequestSchema.safeParse(body);
+    if (!parsed.success) return null;
+    return challenger.redeem({ ...parsed.data, nowMs: now() });
+  }
 
   async function requireOwner(familyId: string, authHeader: string | undefined) {
     const family = await store.getFamily(familyId);
@@ -71,13 +91,30 @@ export function createApp({
     return { device };
   }
 
+  app.get('/families/challenge', async (c) =>
+    c.json({
+      challenge: await challenger.issue(now()),
+      bits: signupProofBits,
+      inviteRequired: Boolean(signupSecret),
+    }),
+  );
+
   // Create a family. Returns the owner token used to authorize curation.
   app.post('/families', async (c) => {
     if (signupSecret && bearer(c.req.header('Authorization')) !== signupSecret) {
       return c.json({ error: 'family creation is restricted' }, 401);
     }
 
-    const family: Family = { id: crypto.randomUUID(), ownerToken: generateDeviceToken() };
+    const clientKey = c.req.header('CF-Connecting-IP');
+    if (limitSignup && clientKey && !(await limitSignup(clientKey))) {
+      return c.json({ error: 'too many new families from this network, try again later' }, 429);
+    }
+
+    const familyId = await signupFamilyId(await c.req.json().catch(() => null));
+    if (!familyId) return c.json({ error: 'sign-up check failed, reload and try again' }, 403);
+    if (await store.getFamily(familyId)) return c.json({ error: 'challenge already used' }, 409);
+
+    const family: Family = { id: familyId, ownerToken: generateDeviceToken() };
     await store.createFamily(family);
     return c.json({ familyId: family.id, ownerToken: family.ownerToken }, 201);
   });

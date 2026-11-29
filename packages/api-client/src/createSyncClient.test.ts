@@ -16,12 +16,16 @@ function stub(handler: (url: string, init?: RequestInit) => Response) {
 }
 
 describe('api-client: createSyncClient', () => {
-  test('createFamily parses the response', async () => {
-    const { fetch } = stub(() =>
-      Response.json({ familyId: 'f', ownerToken: 'o' }, { status: 201 }),
+  test('createFamily solves the challenge and sends the proof', async () => {
+    const { fetch, calls } = stub((url) =>
+      url.endsWith('/challenge')
+        ? Response.json({ challenge: 'c', bits: 0, inviteRequired: false })
+        : Response.json({ familyId: 'f', ownerToken: 'o' }, { status: 201 }),
     );
     const client = createSyncClient({ baseUrl: 'https://sync.test', fetch });
     expect(await client.createFamily()).toEqual({ familyId: 'f', ownerToken: 'o' });
+    expect(calls.at(1)?.url).toBe('https://sync.test/families');
+    expect(JSON.parse(calls.at(1)?.init?.body as string)).toEqual({ challenge: 'c', nonce: 0 });
   });
 
   test('pushBundle sends PUT with auth + signed bundle body', async () => {

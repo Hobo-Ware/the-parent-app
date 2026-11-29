@@ -64,6 +64,7 @@
       "name": "@the-parent-app/api-client",
       "version": "0.0.0",
       "dependencies": {
+        "@the-parent-app/core": "workspace:*",
         "@the-parent-app/sync-protocol": "workspace:*",
       },
     },

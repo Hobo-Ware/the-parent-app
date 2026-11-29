@@ -14,16 +14,22 @@ export interface Env {
   readonly SYNC_ENDPOINT: string;
   /** Set as a secret (`wrangler secret put SIGNUP_SECRET`) to gate family creation. */
   readonly SIGNUP_SECRET?: string;
+  /** Secret HMAC key for sign-up challenges; every isolate must share it. */
+  readonly SIGNUP_PROOF_KEY?: string;
+  readonly SIGNUP_LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
 }
 
 let app: ReturnType<typeof createApp> | null = null;
 
 export default {
   fetch(request: Request, env: Env): Response | Promise<Response> {
+    const limiter = env.SIGNUP_LIMITER;
     app ??= createApp({
       store: createD1Store(env.DB),
       syncEndpoint: env.SYNC_ENDPOINT,
       signupSecret: env.SIGNUP_SECRET,
+      signupProofKey: env.SIGNUP_PROOF_KEY,
+      limitSignup: limiter ? async (key) => (await limiter.limit({ key })).success : undefined,
     });
     return app.fetch(request);
   },
