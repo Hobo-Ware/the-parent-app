@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -28,6 +29,7 @@ import app.theparentapp.kids.downloads.DownloadRecord
 import app.theparentapp.kids.downloads.DownloadState
 import app.theparentapp.kids.ui.AppViewModel
 import app.theparentapp.kids.ui.CardAction
+import app.theparentapp.kids.ui.CollapsingTopBar
 import app.theparentapp.kids.ui.EmptyState
 import app.theparentapp.kids.ui.Kids
 import app.theparentapp.kids.ui.OverflowMenu
@@ -37,17 +39,20 @@ import app.theparentapp.kids.ui.Thumbnail
 fun DownloadsScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit) {
     val t = Kids.tokens
     val downloads by vm.downloads.collectAsState()
-    Column(Modifier.fillMaxSize().background(t.bg)) {
-        KidsTopBar(onSearch)
-        Text("Downloads", color = t.ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        if (downloads.isEmpty()) {
-            EmptyState(
-                title = "No downloads yet",
-                body = "Tap Download under a video to watch it later without internet.",
-            )
-            return
-        }
-        LazyColumn(Modifier.fillMaxSize()) {
+    val listState = rememberLazyListState()
+    CollapsingTopBar(listState = listState, header = { KidsTopBar(onSearch) }) { padding ->
+        LazyColumn(Modifier.fillMaxSize().background(t.bg), state = listState, contentPadding = padding) {
+            item {
+                Text("Downloads", color = t.ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            }
+            if (downloads.isEmpty()) {
+                item {
+                    EmptyState(
+                        title = "No downloads yet",
+                        body = "Tap Download under a video to watch it later without internet.",
+                    )
+                }
+            }
             items(downloads, key = { it.video.id }) { record -> DownloadRow(record, onWatch, onDelete = { vm.deleteDownload(record.video.id) }) }
         }
     }
