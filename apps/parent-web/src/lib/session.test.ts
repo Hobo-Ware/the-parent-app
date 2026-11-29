@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
 import { type CuratorState, type CuratorStateStore } from '@the-parent-app/core/curatorState';
+import { createSyncClient } from '@the-parent-app/api-client';
+import { createApp } from '@the-parent-app/sync-core/app';
+import { createMemoryStore } from '@the-parent-app/sync-core/memoryStore';
 import { adoptParentLink, createCuratorSession, restoreCuratorSession } from './session';
-import { createDemoClient } from './demoClient';
 
 const channel: WhitelistEntry = {
   kind: 'youtube',
@@ -14,6 +16,11 @@ const channel: WhitelistEntry = {
 };
 
 const fixedNow = () => 1000;
+
+function createTestClient() {
+  const app = createApp({ store: createMemoryStore(), syncEndpoint: 'https://sync.test' });
+  return createSyncClient({ baseUrl: '', fetch: async (input, init) => app.request(input, init) });
+}
 
 interface FakeStore extends CuratorStateStore {
   peek(): CuratorState | null;
@@ -37,7 +44,7 @@ function fakeStore(): FakeStore {
 
 describe('parent-web: curator session', () => {
   test('starts empty, add surfaces and pushes, remove revokes', async () => {
-    const session = await createCuratorSession({ client: createDemoClient(), now: fixedNow });
+    const session = await createCuratorSession({ client: createTestClient(), now: fixedNow });
     expect(session.entries()).toHaveLength(0);
 
     await session.add(channel);
@@ -48,7 +55,7 @@ describe('parent-web: curator session', () => {
   });
 
   test('pairing a device returns a token and the sync endpoint', async () => {
-    const session = await createCuratorSession({ client: createDemoClient(), now: fixedNow });
+    const session = await createCuratorSession({ client: createTestClient(), now: fixedNow });
     const pairing = await session.pair();
     expect(pairing.familyId).toBe(session.familyId);
     expect(pairing.deviceToken.length).toBeGreaterThan(10);
@@ -56,14 +63,14 @@ describe('parent-web: curator session', () => {
 
   test('a store records the identity before any curation happens', async () => {
     const store = fakeStore();
-    const session = await createCuratorSession({ client: createDemoClient(), store, now: fixedNow });
+    const session = await createCuratorSession({ client: createTestClient(), store, now: fixedNow });
 
     expect(store.peek()?.familyId).toBe(session.familyId);
     expect(store.peek()?.entries).toHaveLength(0);
   });
 
   test('a restart reuses the persisted family, key, and whitelist', async () => {
-    const client = createDemoClient();
+    const client = createTestClient();
     const store = fakeStore();
 
     const first = await createCuratorSession({ client, store, now: fixedNow });
@@ -80,12 +87,12 @@ describe('parent-web: curator session', () => {
 
   test('a family the server no longer honors is replaced, not retried', async () => {
     const store = fakeStore();
-    const first = await createCuratorSession({ client: createDemoClient(), store, now: fixedNow });
+    const first = await createCuratorSession({ client: createTestClient(), store, now: fixedNow });
     await first.add(channel);
 
     // A different client is a different in-memory backend - the family is gone.
     const restarted = await createCuratorSession({
-      client: createDemoClient(),
+      client: createTestClient(),
       store,
       now: fixedNow,
     });
@@ -95,7 +102,7 @@ describe('parent-web: curator session', () => {
   });
 
   test('unusable stored key material falls back to a fresh family', async () => {
-    const client = createDemoClient();
+    const client = createTestClient();
     const store = fakeStore();
     const first = await createCuratorSession({ client, store, now: fixedNow });
 
@@ -108,12 +115,12 @@ describe('parent-web: curator session', () => {
   });
 
   test('restoring with nothing saved yields null and never creates a family', async () => {
-    const client = createDemoClient();
+    const client = createTestClient();
     expect(await restoreCuratorSession({ client, store: fakeStore() })).toBeNull();
   });
 
   test('a parent link adopts the family, its key, and its signed whitelist', async () => {
-    const client = createDemoClient();
+    const client = createTestClient();
     const first = await createCuratorSession({ client, store: fakeStore(), now: fixedNow });
     await first.add(channel);
     const firstPairing = await first.pair();
@@ -134,7 +141,7 @@ describe('parent-web: curator session', () => {
   });
 
   test('a parent link with a different key or an unknown family is refused', async () => {
-    const client = createDemoClient();
+    const client = createTestClient();
     const first = await createCuratorSession({ client, now: fixedNow });
     await first.add(channel);
     const other = await createCuratorSession({ client, now: fixedNow });
@@ -155,7 +162,7 @@ describe('parent-web: curator session', () => {
   });
 
   test('requests flow through the owner session', async () => {
-    const client = createDemoClient();
+    const client = createTestClient();
     const session = await createCuratorSession({ client, now: fixedNow });
     const { deviceToken } = await session.pair();
     const { request } = await client.createRequest({

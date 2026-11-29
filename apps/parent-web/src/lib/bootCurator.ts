@@ -49,12 +49,7 @@ export async function adoptCode(deps: BootDeps & { input: string }): Promise<Boo
   return adoptLink({ ...deps, link });
 }
 
-export async function bootCurator(
-  deps: BootDeps & { hash: string; demo: boolean },
-): Promise<BootResult> {
-  if (deps.demo) {
-    return { kind: 'ready', session: await createCuratorSession(deps) };
-  }
+export async function bootCurator(deps: BootDeps & { hash: string }): Promise<BootResult> {
   if (deps.hash.startsWith('#parent=')) return adoptCode({ ...deps, input: deps.hash });
 
   const hadSaved = (await deps.store.load()) !== null;
