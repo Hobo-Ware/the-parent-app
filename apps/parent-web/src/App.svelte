@@ -33,6 +33,7 @@
     | { kind: 'ready' };
 
   let phase = $state<Phase>({ kind: 'loading' });
+  let inviteRequired = $state(false);
   let busy = $state(false);
   let session = $state<CuratorSession | null>(null);
   let entries = $state<readonly WhitelistEntry[]>([]);
@@ -102,6 +103,7 @@
       result.kind === 'setup'
         ? { kind: 'setup', notice: result.notice ?? null }
         : { kind: 'confirm-replace', link: result.link };
+    if (result.kind === 'setup') inviteRequired = await client.inviteRequired().catch(() => false);
   }
 
   async function guarded(task: () => Promise<void>) {
@@ -136,7 +138,7 @@
 
   const onCreate = (inviteCode: string) =>
     guarded(async () => {
-      inviteCodes.save(inviteCode);
+      if (inviteCode) inviteCodes.save(inviteCode);
       const result = await createFamily({ client, store, inviteCode });
       if ('error' in result) {
         phase = { kind: 'setup', notice: result.error };
@@ -258,6 +260,7 @@
 {:else if phase.kind === 'setup'}
   <SetupCard
     initialCode={inviteCodes.load()}
+    {inviteRequired}
     notice={phase.notice}
     {busy}
     oncreate={onCreate}
