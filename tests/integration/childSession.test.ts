@@ -52,7 +52,7 @@ describe('child: childSession', () => {
 
     // Containers stay out of the feed: the player takes a video id, so a channel
     // or playlist id would render a tile that cannot play.
-    expect(session.approvedVideos(whitelist).map((entry) => entry.refId)).toEqual(['vid-1']);
+    expect(session.approvedVideos(whitelist).map((entry) => (entry.kind === 'youtube' ? entry.refId : null))).toEqual(['vid-1']);
   });
 
   test('a bundle signed by a different key is rejected (locked, nothing to play)', async () => {
