@@ -11,6 +11,13 @@
   import { createSyncClientForPage } from './lib/createSyncClientForPage';
   import { createInviteCodeStore } from './lib/inviteCodeStore';
   import { requestToEntry } from './lib/requestToEntry';
+  import {
+    addPasskey,
+    passkeyErrorMessage,
+    passkeysSupported,
+    signInWithPasskey,
+    type PasskeySignInResult,
+  } from './lib/passkeys';
   import TopBar from './components/TopBar.svelte';
   import Sidebar from './components/Sidebar.svelte';
   import { type View } from './lib/views';
@@ -20,6 +27,7 @@
   import RequestsView from './components/RequestsView.svelte';
   import AddFromLink from './components/AddFromLink.svelte';
   import SetupCard from './components/SetupCard.svelte';
+  import PasskeyOfferCard from './components/PasskeyOfferCard.svelte';
   import ConfirmReplaceCard from './components/ConfirmReplaceCard.svelte';
 
   const client = createSyncClientForPage();
@@ -30,10 +38,12 @@
     | { kind: 'loading' }
     | { kind: 'setup'; notice: string | null }
     | { kind: 'confirm-replace'; link: ParentLink }
+    | { kind: 'offer-passkey'; session: CuratorSession; notice: string | null }
     | { kind: 'ready' };
 
   let phase = $state<Phase>({ kind: 'loading' });
   let inviteRequired = $state(false);
+  let canUsePasskeys = $state(false);
   let busy = $state(false);
   let session = $state<CuratorSession | null>(null);
   let entries = $state<readonly WhitelistEntry[]>([]);
@@ -106,6 +116,17 @@
     if (result.kind === 'setup') inviteRequired = await client.inviteRequired().catch(() => false);
   }
 
+  async function signInResult(result: PasskeySignInResult): Promise<void> {
+    if (result.kind === 'signed-in') return apply(await adoptLink({ client, store, link: result.link }));
+    phase = {
+      kind: 'setup',
+      notice:
+        result.kind === 'unsupported'
+          ? 'This browser cannot open your family with a passkey yet. Use your parent link or recovery code.'
+          : 'That passkey belongs to a different family or was replaced. Use your parent link or recovery code.',
+    };
+  }
+
   async function guarded(task: () => Promise<void>) {
     busy = true;
     error = null;
@@ -120,6 +141,7 @@
 
   onMount(() => {
     document.addEventListener('visibilitychange', onVisibility);
+    void passkeysSupported().then((supported) => (canUsePasskeys = supported));
     const hash = location.hash;
     stripParentFragment();
     void guarded(async () => {
@@ -144,7 +166,36 @@
         phase = { kind: 'setup', notice: result.error };
         return;
       }
+      if (canUsePasskeys) {
+        phase = { kind: 'offer-passkey', session: result.session, notice: null };
+        return;
+      }
       await enter(result.session);
+    });
+
+  const onCreatePasskey = (ready: CuratorSession) =>
+    guarded(async () => {
+      try {
+        const added = await addPasskey({ client, link: await ready.parentLink() });
+        if (added === 'added') return enter(ready);
+        phase = {
+          kind: 'offer-passkey',
+          session: ready,
+          notice:
+            'This browser cannot lock your family with a passkey yet. Press Not now and save your recovery code from Pair device instead.',
+        };
+      } catch (e) {
+        phase = { kind: 'offer-passkey', session: ready, notice: passkeyErrorMessage(e) };
+      }
+    });
+
+  const onSignInWithPasskey = () =>
+    guarded(async () => {
+      try {
+        await signInResult(await signInWithPasskey(client));
+      } catch (e) {
+        phase = { kind: 'setup', notice: passkeyErrorMessage(e) };
+      }
     });
 
   const onRestore = (input: string) =>
@@ -245,6 +296,16 @@
     return session.parentLink();
   };
   const lookup = (url: string) => (session ? session.lookup(url) : Promise.resolve(null));
+  const addPasskeyHere = async (): Promise<string> => {
+    try {
+      const added = await addPasskey({ client, link: await parentLink() });
+      return added === 'added'
+        ? 'Passkey added. Use Sign in with passkey on another device.'
+        : 'This browser cannot lock your family with a passkey yet. Save your recovery code instead.';
+    } catch (e) {
+      return passkeyErrorMessage(e);
+    }
+  };
 </script>
 
 <TopBar
@@ -261,10 +322,20 @@
   <SetupCard
     initialCode={inviteCodes.load()}
     {inviteRequired}
+    {canUsePasskeys}
     notice={phase.notice}
     {busy}
     oncreate={onCreate}
     onrestore={onRestore}
+    onpasskey={onSignInWithPasskey}
+  />
+{:else if phase.kind === 'offer-passkey'}
+  {@const offered = phase.session}
+  <PasskeyOfferCard
+    {busy}
+    notice={phase.notice}
+    oncreate={() => onCreatePasskey(offered)}
+    onskip={() => enter(offered)}
   />
 {:else if phase.kind === 'confirm-replace'}
   {@const link = phase.link}
@@ -302,7 +373,7 @@
           {:else}
             <h2 class="ytheading">Pair a child device</h2>
             <PairPanel {pair} />
-            <ParentLinkPanel {parentLink} />
+            <ParentLinkPanel {parentLink} {canUsePasskeys} onaddpasskey={addPasskeyHere} />
           {/if}
         </div>
       {/key}
