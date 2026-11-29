@@ -33,6 +33,7 @@
         "@simplewebauthn/browser": "^14.0.0",
         "@the-parent-app/api-client": "workspace:*",
         "@the-parent-app/core": "workspace:*",
+        "@the-parent-app/packs": "workspace:*",
         "@the-parent-app/sync-core": "workspace:*",
         "@the-parent-app/sync-protocol": "workspace:*",
         "bits-ui": "^2.18.1",
@@ -82,6 +83,10 @@
         "@automerge/automerge": "^2.2.8",
         "zod": "^3.23.8",
       },
+    },
+    "packages/packs": {
+      "name": "@the-parent-app/packs",
+      "version": "0.0.0",
     },
     "packages/sync-protocol": {
       "name": "@the-parent-app/sync-protocol",
@@ -458,6 +463,8 @@
     "@the-parent-app/core": ["@the-parent-app/core@workspace:packages/core"],
 
     "@the-parent-app/integration-tests": ["@the-parent-app/integration-tests@workspace:tests"],
+
+    "@the-parent-app/packs": ["@the-parent-app/packs@workspace:packages/packs"],
 
     "@the-parent-app/parent-web": ["@the-parent-app/parent-web@workspace:apps/parent-web"],
 

@@ -816,7 +816,9 @@ img[data-fade][data-loaded] {
   flex-wrap: wrap;
   align-items: center;
 }
-.hmeta .dot::before {
+.hmeta .dot::before,
+.pack-meta .dot::before,
+.pack-channel-why .dot::before {
   content: '·';
 }
 .row-menu {
@@ -986,4 +988,132 @@ button[aria-busy='true'] {
   to {
     transform: scaleX(0.85);
   }
+}
+
+.packs-intro {
+  max-width: 68ch;
+}
+.packs-section {
+  margin-top: 40px;
+}
+.packs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  align-items: start;
+}
+.pack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.pack-avatars {
+  display: flex;
+  margin-bottom: 8px;
+}
+.pack-avatars .avatar {
+  width: 40px;
+  height: 40px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.pack-avatars .avatar + .avatar {
+  margin-left: -10px;
+}
+.pack-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+}
+@media (min-width: 640px) {
+  .pack-blurb {
+    min-height: 40px;
+  }
+}
+.pack-blurb,
+.pack-meta {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-soft);
+}
+.pack-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-size: 12px;
+}
+.pack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.chev {
+  transition: transform var(--transition);
+}
+.chev.up {
+  transform: rotate(180deg);
+}
+.pack-channels {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 4px 0 0;
+  border-top: var(--border-width) solid var(--line);
+  overflow: hidden;
+}
+.pack-channel {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.pack-channel .avatar {
+  width: 40px;
+  height: 40px;
+}
+.pack-channel-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pack-channel-name {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pack-channel-why {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-soft);
+}
+.pack-channel button {
+  min-width: 88px;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.block-switch {
+  padding: 0 8px;
+}
+.block-names {
+  margin-top: 8px;
 }
