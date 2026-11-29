@@ -6,7 +6,8 @@
   "exports": {
     "./app": "./src/app.ts",
     "./memoryStore": "./src/memoryStore.ts",
-    "./store": "./src/store.ts"
+    "./store": "./src/store.ts",
+    "./vapid": "./src/vapid.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -14,6 +15,7 @@
     "lint": "eslint .",
     "test": "bun test",
     "dev": "bun run --hot src/index.ts",
+    "vapid:generate": "bun run scripts/generateVapidKeys.ts",
     "build:web": "VITE_SYNC_ENDPOINT=https://the-parent-app.hoboware.workers.dev bun run --cwd ../parent-web build",
     "deploy": "bun run build:web && wrangler deploy",
     "migrate:remote": "wrangler d1 migrations apply the-parent-app --remote",

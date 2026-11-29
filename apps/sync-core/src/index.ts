@@ -5,6 +5,7 @@
  */
 import { createApp } from './app';
 import { createSqliteStore } from './sqliteStore';
+import { vapidFromEnv } from './vapid';
 
 const port = Number(process.env.PORT ?? 8787);
 // Bind all IPv4 interfaces by default so the Android emulator (10.0.2.2 -> host
@@ -16,6 +17,16 @@ const dbPath = process.env.DB_PATH ?? 'the-parent-app.sqlite';
 const parentOrigin = process.env.PARENT_ORIGIN;
 const challengeKey = process.env.CHALLENGE_KEY;
 
-const app = createApp({ store: createSqliteStore(dbPath), syncEndpoint, parentOrigin, challengeKey });
+const app = createApp({
+  store: createSqliteStore(dbPath),
+  syncEndpoint,
+  parentOrigin,
+  challengeKey,
+  vapid: vapidFromEnv({
+    VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
+    VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
+    VAPID_SUBJECT: process.env.VAPID_SUBJECT,
+  }),
+});
 
 export default { port, hostname, fetch: app.fetch };
