@@ -13,14 +13,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,11 +37,13 @@ import app.theparentapp.kids.sync.SyncStatus
 import app.theparentapp.kids.ui.AppViewModel
 import app.theparentapp.kids.ui.CardAction
 import app.theparentapp.kids.ui.Chip
+import app.theparentapp.kids.ui.CollapsingTopBar
 import app.theparentapp.kids.ui.EmptyState
 import app.theparentapp.kids.ui.Kids
 import app.theparentapp.kids.ui.KidsLogo
 import app.theparentapp.kids.ui.PillButton
 import app.theparentapp.kids.ui.VideoCard
+import app.theparentapp.kids.ui.videoCardSkeletons
 
 @Composable
 fun KidsTopBar(onSearch: () -> Unit) {
@@ -66,37 +70,56 @@ fun HomeScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val videos = feed.videos.filter { selected == null || it.channelId == selected }
 
-    Column(Modifier.fillMaxSize().background(t.bg)) {
-        KidsTopBar(onSearch)
-        if (channels.isNotEmpty()) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item { Chip("All", selected == null) { selected = null } }
-                items(channels, key = { it.id }) { channel ->
-                    Chip(channel.name, selected == channel.id) { selected = if (selected == channel.id) null else channel.id }
-                }
-            }
-        }
-        if (feed.loading && feed.videos.isEmpty()) {
-            LinearProgressIndicator(Modifier.fillMaxWidth(), color = t.accent, trackColor = t.surface2)
-        }
-        PullToRefreshBox(isRefreshing = feed.loading && feed.videos.isNotEmpty(), onRefresh = vm::refreshAll, modifier = Modifier.weight(1f)) {
-            when {
-                videos.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize()) {
-                    if (status == SyncStatus.Offline) item { OfflineBanner() }
-                    items(videos, key = { it.id }) { video ->
-                        VideoCard(
-                            video = video,
-                            onClick = { onWatch(video.id) },
-                            onChannelClick = video.channelId?.let { id -> { onChannel(id) } },
-                            actions = listOf(CardAction("Download") { vm.download(video) }),
-                        )
+    val listState = rememberLazyListState()
+    val pullState = rememberPullToRefreshState()
+
+    CollapsingTopBar(
+        listState = listState,
+        header = {
+            Column {
+                KidsTopBar(onSearch)
+                if (channels.isNotEmpty()) {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item { Chip("All", selected == null) { selected = null } }
+                        items(channels, key = { it.id }) { channel ->
+                            Chip(channel.name, selected == channel.id) { selected = if (selected == channel.id) null else channel.id }
+                        }
                     }
                 }
-                !feed.loading -> LazyColumn(Modifier.fillMaxSize()) {
-                    item {
+            }
+        },
+    ) { padding ->
+        PullToRefreshBox(
+            isRefreshing = feed.loading && feed.videos.isNotEmpty(),
+            onRefresh = vm::refreshAll,
+            state = pullState,
+            modifier = Modifier.fillMaxSize().background(t.bg),
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = pullState,
+                    isRefreshing = feed.loading && feed.videos.isNotEmpty(),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = padding.calculateTopPadding()),
+                )
+            },
+        ) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = padding) {
+                when {
+                    videos.isNotEmpty() -> {
+                        if (status == SyncStatus.Offline) item { OfflineBanner() }
+                        items(videos, key = { it.id }) { video ->
+                            VideoCard(
+                                video = video,
+                                onClick = { onWatch(video.id) },
+                                onChannelClick = video.channelId?.let { id -> { onChannel(id) } },
+                                actions = listOf(CardAction("Download") { vm.download(video) }),
+                            )
+                        }
+                    }
+                    feed.loading -> videoCardSkeletons()
+                    else -> item {
                         EmptyState(
                             title = if (feed.failed) "Can't load videos" else "Nothing here yet",
                             body = if (feed.failed) {
