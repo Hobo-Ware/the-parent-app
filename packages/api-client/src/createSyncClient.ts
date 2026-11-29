@@ -13,8 +13,11 @@ import {
   PairResponseSchema,
   PasskeySignInResponseSchema,
   PullBundleResponseSchema,
+  PushConfigResponseSchema,
   SignupChallengeResponseSchema,
   type PasskeySignInResponse,
+  type PushConfigResponse,
+  type PushSubscriptionRequest,
   type AccessRequest,
   type CreateAccessRequest,
   type CreateFamilyResponse,
@@ -78,6 +81,10 @@ export interface SyncClient {
   /** WebAuthn request options as JSON, for the browser's passkey prompt. */
   passkeySignInOptions(): Promise<WebAuthnOptionsJSON>;
   passkeySignIn(input: { response: object }): Promise<PasskeySignInResponse>;
+  /** Whether the server can send push notifications, and the key a browser subscribes with. */
+  pushConfig(input: OwnerAuth): Promise<PushConfigResponse>;
+  subscribePush(input: OwnerAuth & { subscription: PushSubscriptionRequest }): Promise<void>;
+  unsubscribePush(input: OwnerAuth & { endpoint: string }): Promise<void>;
 }
 
 export type WebAuthnOptionsJSON = Record<string, unknown> & { readonly challenge: string };
@@ -139,6 +146,27 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
         body: JSON.stringify({ response }),
       });
       return PasskeySignInResponseSchema.parse(await res.json());
+    },
+
+    async pushConfig({ familyId, ownerToken }) {
+      const res = await request(`/families/${familyId}/push`, { headers: bearer(ownerToken) });
+      return PushConfigResponseSchema.parse(await res.json());
+    },
+
+    async subscribePush({ familyId, ownerToken, subscription }) {
+      await request(`/families/${familyId}/push/subscriptions`, {
+        method: 'POST',
+        headers: { ...bearer(ownerToken), 'content-type': 'application/json' },
+        body: JSON.stringify(subscription),
+      });
+    },
+
+    async unsubscribePush({ familyId, ownerToken, endpoint }) {
+      await request(`/families/${familyId}/push/subscriptions`, {
+        method: 'DELETE',
+        headers: { ...bearer(ownerToken), 'content-type': 'application/json' },
+        body: JSON.stringify({ endpoint }),
+      });
     },
 
     async inviteRequired() {

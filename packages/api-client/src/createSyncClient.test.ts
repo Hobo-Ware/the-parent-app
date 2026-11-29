@@ -97,4 +97,40 @@ describe('api-client: createSyncClient', () => {
     const client = createSyncClient({ baseUrl: 'https://sync.test', fetch });
     expect(client.listRequests({ familyId: 'f', ownerToken: 'o' })).rejects.toThrow();
   });
+
+  test('pushConfig parses an available and an unavailable server', async () => {
+    const on = createSyncClient({
+      baseUrl: 'https://sync.test',
+      fetch: stub(() => Response.json({ available: true, publicKey: 'k' })).fetch,
+    });
+    expect(await on.pushConfig({ familyId: 'f', ownerToken: 'o' })).toEqual({
+      available: true,
+      publicKey: 'k',
+    });
+
+    const { fetch, calls } = stub(() => Response.json({ available: false }));
+    const off = createSyncClient({ baseUrl: 'https://sync.test', fetch });
+    expect(await off.pushConfig({ familyId: 'f', ownerToken: 'o' })).toEqual({ available: false });
+    expect(calls.at(0)?.url).toBe('https://sync.test/families/f/push');
+    expect((calls.at(0)?.init?.headers as Record<string, string>).Authorization).toBe('Bearer o');
+  });
+
+  test('subscribePush and unsubscribePush send the subscription and the endpoint with owner auth', async () => {
+    const { fetch, calls } = stub(() => new Response(null, { status: 204 }));
+    const client = createSyncClient({ baseUrl: 'https://sync.test', fetch });
+    const subscription = {
+      endpoint: 'https://push.example.com/x',
+      keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
+    };
+
+    await client.subscribePush({ familyId: 'f', ownerToken: 'o', subscription });
+    await client.unsubscribePush({ familyId: 'f', ownerToken: 'o', endpoint: subscription.endpoint });
+
+    expect(calls.map((c) => [c.init?.method, c.url])).toEqual([
+      ['POST', 'https://sync.test/families/f/push/subscriptions'],
+      ['DELETE', 'https://sync.test/families/f/push/subscriptions'],
+    ]);
+    expect(JSON.parse(calls.at(0)?.init?.body as string)).toEqual(subscription);
+    expect(JSON.parse(calls.at(1)?.init?.body as string)).toEqual({ endpoint: subscription.endpoint });
+  });
 });
