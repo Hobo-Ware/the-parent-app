@@ -2,8 +2,6 @@ package app.theparentapp.kids.ui.screens
 
 import android.app.Activity
 import android.content.pm.ActivityInfo
-import androidx.activity.compose.BackHandler
-import androidx.annotation.OptIn
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -38,8 +35,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,16 +47,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.PlayerView
 import app.theparentapp.kids.downloads.DownloadState
+import app.theparentapp.kids.player.WatchUi
 import app.theparentapp.kids.sync.NewAccessRequest
-import app.theparentapp.kids.sync.SyncStatus
 import app.theparentapp.kids.ui.AppViewModel
 import app.theparentapp.kids.ui.Avatar
 import app.theparentapp.kids.ui.Format
@@ -70,102 +63,50 @@ import app.theparentapp.kids.youtube.VideoSummary
 import coil3.compose.AsyncImage
 
 @Composable
-fun WatchScreen(vm: AppViewModel, videoId: String, onBack: () -> Unit, onWatch: (String) -> Unit, onChannel: (String) -> Unit) {
-    val context = LocalContext.current
-    val watchVm: WatchViewModel = viewModel(key = "watch-$videoId") { WatchViewModel(context, vm.graph, videoId) }
-    val ui by watchVm.ui.collectAsState()
-    val whitelist by vm.whitelist.collectAsState()
-    val status by vm.status.collectAsState()
-    var fullscreen by rememberSaveable { mutableStateOf(false) }
-    val t = Kids.tokens
-
-    LockFullscreen(fullscreen)
-    BackHandler(enabled = fullscreen) { fullscreen = false }
-
-    val current = ui
-    if (current is WatchUi.Playing && fullscreen) {
-        Box(Modifier.fillMaxSize().background(t.mediaBg)) {
-            VideoPlayer(watchVm, fullscreen = true, onFullscreen = { fullscreen = it }, modifier = Modifier.fillMaxSize())
-        }
-        return
-    }
-
-    Column(Modifier.fillMaxSize().background(t.bg).statusBarsPadding()) {
-        when (current) {
-            WatchUi.Loading -> {
-                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(t.mediaBg), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = t.accent)
-                }
-            }
-            is WatchUi.Playing -> {
-                VideoPlayer(watchVm, fullscreen = false, onFullscreen = { fullscreen = it }, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f))
-                LazyColumn(Modifier.fillMaxSize()) {
-                    item { PlayingDetails(vm, current, onChannel) }
-                    val more = if (current.offline || status == SyncStatus.Offline) downloadedUpNext(vm, current.video) else upNext(vm, current.video)
-                    if (more.isNotEmpty()) {
-                        items(more, key = { it.id }) { video ->
-                            VideoCard(video = video, onClick = { onWatch(video.id) }, onChannelClick = video.channelId?.let { id -> { onChannel(id) } })
-                        }
-                    }
-                }
-            }
-            is WatchUi.Locked -> LockedVideo(vm, current.video, whitelist.isChannelApproved(current.video.channelId), onChannel)
-            is WatchUi.Blocked -> CenterMessage(
-                icon = { Icon(Icons.Filled.Block, null, tint = t.inkSoft, modifier = Modifier.size(48.dp)) },
-                title = "This video can't play here",
-                body = "Shorts and live videos are not part of this app.",
-                action = { PillButton("Go back", onBack) },
-            )
-            WatchUi.Failed -> CenterMessage(
-                icon = null,
-                title = "Couldn't load this video",
-                body = "Check the internet connection and try again.",
-                action = { PillButton("Try again", watchVm::load, primary = true) },
-            )
+fun WatchDetailsList(
+    vm: AppViewModel,
+    playing: WatchUi.Playing,
+    onWatch: (String) -> Unit,
+    onChannel: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val more = vm.upNext(playing)
+    LazyColumn(modifier.fillMaxSize()) {
+        item { PlayingDetails(vm, playing, onChannel) }
+        items(more, key = { it.id }) { video ->
+            VideoCard(video = video, onClick = { onWatch(video.id) }, onChannelClick = video.channelId?.let { id -> { onChannel(id) } })
         }
     }
 }
 
-private fun downloadedUpNext(vm: AppViewModel, current: VideoSummary): List<VideoSummary> =
-    vm.downloads.value.filter { it.state == DownloadState.Done && it.video.id != current.id }.map { it.video }
-
-private fun upNext(vm: AppViewModel, current: VideoSummary): List<VideoSummary> {
-    val feed = vm.feed.value.videos.filter { it.id != current.id }
-    val sameChannel = feed.filter { it.channelId != null && it.channelId == current.channelId }
-    return (sameChannel + feed).distinctBy { it.id }.take(20)
-}
-
-@OptIn(UnstableApi::class)
 @Composable
-private fun VideoPlayer(watchVm: WatchViewModel, fullscreen: Boolean, onFullscreen: (Boolean) -> Unit, modifier: Modifier) {
+fun BlockedVideo(onBack: () -> Unit) {
     val t = Kids.tokens
-    AndroidView(
-        modifier = modifier.background(t.mediaBg),
-        factory = { ctx ->
-            PlayerView(ctx).apply {
-                player = watchVm.player
-                setShowNextButton(false)
-                setShowPreviousButton(false)
-                setShowSubtitleButton(false)
-                setShowShuffleButton(false)
-                controllerShowTimeoutMs = 2500
-                setFullscreenButtonClickListener { onFullscreen(it) }
-            }
-        },
-        update = { view ->
-            view.setFullscreenButtonState(fullscreen)
-            view.setFullscreenButtonClickListener { onFullscreen(it) }
-        },
+    CenterMessage(
+        icon = { Icon(Icons.Filled.Block, null, tint = t.inkSoft, modifier = Modifier.size(48.dp)) },
+        title = "This video can't play here",
+        body = "Shorts and live videos are not part of this app.",
+        action = { PillButton("Go back", onBack) },
     )
 }
 
 @Composable
-private fun LockFullscreen(fullscreen: Boolean) {
+fun FailedVideo(onRetry: () -> Unit) {
+    CenterMessage(
+        icon = null,
+        title = "Couldn't load this video",
+        body = "Check the internet connection and try again.",
+        action = { PillButton("Try again", onRetry, primary = true) },
+    )
+}
+
+@Composable
+fun LockFullscreen(fullscreen: Boolean, lockLandscape: Boolean = true) {
     val activity = LocalContext.current as? Activity ?: return
-    DisposableEffect(fullscreen) {
+    DisposableEffect(fullscreen, lockLandscape) {
         val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
         if (fullscreen) {
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            activity.requestedOrientation = if (lockLandscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller.hide(WindowInsetsCompat.Type.systemBars())
         } else {
@@ -255,7 +196,7 @@ private fun PlayingDetails(vm: AppViewModel, state: WatchUi.Playing, onChannel: 
 }
 
 @Composable
-private fun LockedVideo(vm: AppViewModel, video: VideoSummary, channelApproved: Boolean, onChannel: (String) -> Unit) {
+fun LockedVideo(vm: AppViewModel, video: VideoSummary, channelApproved: Boolean, onChannel: (String) -> Unit) {
     val t = Kids.tokens
     val requests by vm.requests.collectAsState()
     val request = requests.firstOrNull { it.target == "video" && it.refId == video.id }
