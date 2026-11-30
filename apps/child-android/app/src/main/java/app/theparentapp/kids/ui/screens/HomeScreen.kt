@@ -119,6 +119,12 @@ fun HomeScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit
                         }
                     }
                     feed.loading -> videoCardSkeletons()
+                    status == SyncStatus.Unpaired -> item {
+                        EmptyState(
+                            title = "This phone was disconnected",
+                            body = "A parent removed this phone. Ask them to pair it again from the parent website.",
+                        )
+                    }
                     else -> item {
                         EmptyState(
                             title = if (feed.failed) "Can't load videos" else "Nothing here yet",

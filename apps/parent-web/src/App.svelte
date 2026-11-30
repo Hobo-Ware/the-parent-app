@@ -39,6 +39,7 @@
   import EntryList from './components/EntryList.svelte';
   import PairPanel from './components/PairPanel.svelte';
   import ParentLinkPanel from './components/ParentLinkPanel.svelte';
+  import DevicesPanel, { type DevicesState } from './components/DevicesPanel.svelte';
   import RequestsView from './components/RequestsView.svelte';
   import AddFromLink from './components/AddFromLink.svelte';
   import SetupCard from './components/SetupCard.svelte';
@@ -105,6 +106,7 @@
   };
   let thumbnails = $state<ThumbnailMap>(readThumbnails(thumbnailStorage));
   let watchTime = $state<WatchTimeState>({ kind: 'loading' });
+  let devices = $state<DevicesState>({ kind: 'loading' });
 
   const blockListStore = createBlockListStore({
     storage: {
@@ -132,6 +134,7 @@
 
   const POLL_MS = 20_000;
   const UNDO_MS = 8000;
+  const DEVICES_REFRESH_MS = 15_000;
   const undoTimers = new Map<string, ReturnType<typeof setTimeout>>();
   let pollTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -459,6 +462,36 @@
   };
   const lookup = (url: string) => (session ? session.lookup(url) : Promise.resolve(null));
 
+  async function loadDevices(current: CuratorSession) {
+    try {
+      devices = { kind: 'ready', devices: await current.devices() };
+    } catch {
+      if (devices.kind !== 'ready') devices = { kind: 'failed' };
+    }
+  }
+
+  async function disconnectDevice(id: string): Promise<boolean> {
+    if (!session) return false;
+    try {
+      await session.disconnectDevice(id);
+      if (devices.kind === 'ready') devices = { kind: 'ready', devices: devices.devices.filter((d) => d.id !== id) };
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  $effect(() => {
+    if (view !== 'pair' || !session) return;
+    const current = session;
+    untrack(() => {
+      if (devices.kind !== 'ready') devices = { kind: 'loading' };
+    });
+    void loadDevices(current);
+    const timer = setInterval(() => void loadDevices(current), DEVICES_REFRESH_MS);
+    return () => clearInterval(timer);
+  });
+
   $effect(() => {
     if (view !== 'allowed' || !session) return;
     const current = session;
@@ -602,6 +635,7 @@
           {:else}
             <div class="vhead"><h2 class="ytheading">Pair a child device</h2></div>
             <PairPanel {pair} />
+            <DevicesPanel list={devices} {nowMs} ondisconnect={disconnectDevice} />
             <ParentLinkPanel {parentLink} {canUsePasskeys} onaddpasskey={addPasskeyHere} />
           {/if}
         </div>

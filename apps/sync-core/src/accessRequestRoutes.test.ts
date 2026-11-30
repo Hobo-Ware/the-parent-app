@@ -79,7 +79,9 @@ describe('sync-core: access request routes', () => {
     expect((await ask(ownerToken, video)).status).toBe(403);
 
     const device = await pair();
-    await call(`/devices/${device}`, ownerToken, { method: 'DELETE' });
+    await call('/my-requests', device);
+    const { devices } = (await (await call('/devices', ownerToken)).json()) as { devices: { id: string }[] };
+    await call(`/devices/${devices.at(0)?.id}`, ownerToken, { method: 'DELETE' });
     expect((await ask(device, video)).status).toBe(403);
     expect((await call('/my-requests', device)).status).toBe(403);
   });

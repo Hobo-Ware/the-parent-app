@@ -112,7 +112,10 @@ describe('sync-core: access control', () => {
     const auth = { Authorization: `Bearer ${pairing.deviceToken}` };
     expect((await a.request(`/families/${familyId}/bundle`, { headers: auth })).status).toBe(200);
 
-    await a.request(`/families/${familyId}/devices/${pairing.deviceToken}`, {
+    const { devices } = (await (
+      await a.request(`/families/${familyId}/devices`, { headers: ownerHeaders(ownerToken) })
+    ).json()) as { devices: { id: string }[] };
+    await a.request(`/families/${familyId}/devices/${devices.at(0)?.id}`, {
       method: 'DELETE',
       headers: ownerHeaders(ownerToken),
     });

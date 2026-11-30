@@ -11,7 +11,11 @@ import kotlinx.serialization.json.Json
 
 enum class SyncStatus { Idle, Syncing, Offline, Unpaired }
 
-class WhitelistRepository(private val store: LocalStore, private val api: SyncApi) {
+class WhitelistRepository(
+    private val store: LocalStore,
+    private val api: SyncApi,
+    private val deviceName: String,
+) {
     private val json = Json { ignoreUnknownKeys = true }
 
     private val _pairing = MutableStateFlow(loadPairing())
@@ -27,6 +31,7 @@ class WhitelistRepository(private val store: LocalStore, private val api: SyncAp
         val pairing = Pairing.decode(code) ?: return false
         store.write(PAIRING, json.encodeToString(Pairing.serializer(), pairing))
         store.delete(BUNDLE)
+        store.delete(NAME_SENT)
         _whitelist.value = Whitelist.EMPTY
         _pairing.value = pairing
         return true
@@ -35,6 +40,7 @@ class WhitelistRepository(private val store: LocalStore, private val api: SyncAp
     fun unpair() {
         store.delete(PAIRING)
         store.delete(BUNDLE)
+        store.delete(NAME_SENT)
         _pairing.value = null
         _whitelist.value = Whitelist.EMPTY
     }
@@ -59,6 +65,14 @@ class WhitelistRepository(private val store: LocalStore, private val api: SyncAp
             Log.w(TAG, "sync failed", e)
             SyncStatus.Offline
         }
+        if (_status.value == SyncStatus.Idle) sendNameOnce(pairing)
+    }
+
+    private suspend fun sendNameOnce(pairing: Pairing) {
+        if (deviceName.isBlank() || store.read(NAME_SENT) != null) return
+        runCatching { api.sendDeviceName(pairing, deviceName) }
+            .onSuccess { store.write(NAME_SENT, deviceName) }
+            .onFailure { Log.w(TAG, "device name not sent", it) }
     }
 
     private fun acceptIfVerifiedAndNotOlder(raw: String, pairing: Pairing) {
@@ -85,5 +99,6 @@ class WhitelistRepository(private val store: LocalStore, private val api: SyncAp
         const val TAG = "KidsSync"
         const val PAIRING = "pairing.json"
         const val BUNDLE = "bundle.json"
+        const val NAME_SENT = "device-name-sent.txt"
     }
 }

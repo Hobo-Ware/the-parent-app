@@ -1,6 +1,6 @@
 /** In-memory FamilyStore for tests and ephemeral local runs. */
 import { compareRequests } from '@the-parent-app/sync-protocol/compareRequests';
-import { type ChannelWatchTime, type SignedBundleMessage } from '@the-parent-app/sync-protocol/messages';
+import { type ChannelWatchTime, type PairedDevice, type SignedBundleMessage } from '@the-parent-app/sync-protocol/messages';
 import {
   type Device,
   type Family,
@@ -13,6 +13,7 @@ import {
 export function createMemoryStore(): FamilyStore {
   const families = new Map<string, Family>();
   const devices = new Map<string, Device>();
+  const details = new Map<string, PairedDevice>();
   const bundles = new Map<string, SignedBundleMessage>();
   const requests = new Map<string, StoredAccessRequest>();
   const passkeys = new Map<string, StoredPasskey>();
@@ -38,10 +39,28 @@ export function createMemoryStore(): FamilyStore {
     async findDevice(familyId, token) {
       return devices.get(deviceKey(familyId, token)) ?? null;
     },
-    async revokeDevice(familyId, token) {
+    async markDeviceSeen({ familyId, token, deviceId, day }) {
       const key = deviceKey(familyId, token);
+      const known = details.get(key);
+      details.set(key, known ? { ...known, lastSeenDay: day } : { id: deviceId, name: null, pairedDay: day, lastSeenDay: day });
       const device = devices.get(key);
-      if (device) devices.set(key, { ...device, revoked: true });
+      if (device) devices.set(key, { ...device, lastSeenDay: day });
+    },
+    async nameDevice({ familyId, token, name }) {
+      const key = deviceKey(familyId, token);
+      const known = details.get(key);
+      if (known) details.set(key, { ...known, name });
+    },
+    async listDevices(familyId) {
+      return [...details.entries()]
+        .filter(([key]) => key.startsWith(`${familyId}:`) && devices.get(key)?.revoked === false)
+        .map(([, device]) => device)
+        .sort((a, b) => a.pairedDay.localeCompare(b.pairedDay) || a.id.localeCompare(b.id));
+    },
+    async revokeDeviceById(familyId, deviceId) {
+      const key = [...details.entries()].find(([k, d]) => k.startsWith(`${familyId}:`) && d.id === deviceId)?.[0];
+      const device = key ? devices.get(key) : undefined;
+      if (key && device) devices.set(key, { ...device, revoked: true });
     },
     async putBundle(familyId, signed) {
       bundles.set(familyId, signed);

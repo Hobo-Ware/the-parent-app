@@ -21,6 +21,7 @@ import { createChallengeSigner } from './challengeSigner';
 import { registerPasskeyRoutes, type WebAuthnVerifier } from './passkeyRoutes';
 import { createPushNotifier } from './pushNotifier';
 import { registerPushRoutes } from './pushRoutes';
+import { registerDeviceRoutes } from './deviceRoutes';
 import { registerWatchTimeRoutes } from './watchTimeRoutes';
 import { createSignupChallenger } from './signupChallenge';
 import { type Device, type Family, type FamilyStore } from './store';
@@ -112,6 +113,10 @@ export function createApp({
     if (!device || device.revoked) {
       return { error: 'valid device pairing required', status: 403 as const };
     }
+    const today = new Date(now()).toISOString().slice(0, 10);
+    if (device.lastSeenDay !== today) {
+      await store.markDeviceSeen({ familyId, token: device.token, deviceId: crypto.randomUUID(), day: today });
+    }
     return { device };
   }
 
@@ -148,6 +153,7 @@ export function createApp({
   });
 
   registerWatchTimeRoutes({ app, store, now, requireOwner, requireDevice });
+  registerDeviceRoutes({ app, store, requireOwner, requireDevice });
 
   app.get('/families/challenge', async (c) =>
     c.json({
@@ -199,16 +205,6 @@ export function createApp({
       createDeviceGrant({ familyId, deviceToken: device.token, syncEndpoint }),
       201,
     );
-  });
-
-  // Revoke a device (owner only).
-  app.delete('/families/:id/devices/:token', async (c) => {
-    const familyId = c.req.param('id');
-    const auth = await requireOwner(familyId, c.req.header('Authorization'));
-    if ('error' in auth) return c.json({ error: auth.error }, auth.status);
-
-    await store.revokeDevice(familyId, c.req.param('token'));
-    return c.body(null, 204);
   });
 
   // Push the latest signed whitelist bundle (owner only).
