@@ -17,6 +17,7 @@ import {
 } from './accessRequestSql';
 import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
 import { PUSH_SQL, pushParams, toPushSubscriptions, type PushSubscriptionRow } from './pushSql';
+import { DEVICE_SQL, toDevice, toPairedDevices, type DeviceRow, type PairedDeviceRow } from './deviceSql';
 import { WATCH_TIME_SQL, toChannelWatchTime, type ChannelWatchTimeRow } from './watchTimeSql';
 import { type Device, type Family, type FamilyStore } from './store';
 
@@ -43,6 +44,7 @@ export function createSqliteStore(path: string): FamilyStore {
   db.run('CREATE INDEX IF NOT EXISTS passkeys_family ON passkeys (family_id)');
   db.run(PUSH_SQL.create);
   db.run(WATCH_TIME_SQL.create);
+  db.run(DEVICE_SQL.createDetails);
 
   const requestRow = (sql: string, ...params: Param[]) =>
     toAccessRequest(db.query<AccessRequestRow, Param[]>(sql).get(...params));
@@ -69,17 +71,19 @@ export function createSqliteStore(path: string): FamilyStore {
       ]);
     },
     async findDevice(familyId: string, token: string) {
-      const row = db
-        .query<{ family_id: string; token: string; revoked: number }, [string, string]>(
-          'SELECT family_id, token, revoked FROM devices WHERE family_id = ? AND token = ?',
-        )
-        .get(familyId, token);
-      return row
-        ? { familyId: row.family_id, token: row.token, revoked: row.revoked === 1 }
-        : null;
+      return toDevice(db.query<DeviceRow, [string, string]>(DEVICE_SQL.find).get(familyId, token));
     },
-    async revokeDevice(familyId: string, token: string) {
-      db.run('UPDATE devices SET revoked = 1 WHERE family_id = ? AND token = ?', [familyId, token]);
+    async markDeviceSeen({ familyId, token, deviceId, day }) {
+      db.run(DEVICE_SQL.seen, [familyId, token, deviceId, day, day]);
+    },
+    async nameDevice({ familyId, token, name }) {
+      db.run(DEVICE_SQL.name, [name, familyId, token]);
+    },
+    async listDevices(familyId) {
+      return toPairedDevices(db.query<PairedDeviceRow, [string]>(DEVICE_SQL.list).all(familyId));
+    },
+    async revokeDeviceById(familyId, deviceId) {
+      db.run(DEVICE_SQL.revokeById, [familyId, familyId, deviceId]);
     },
     async putBundle(familyId: string, signed: SignedBundleMessage) {
       db.run('INSERT OR REPLACE INTO bundles (family_id, signed) VALUES (?, ?)', [

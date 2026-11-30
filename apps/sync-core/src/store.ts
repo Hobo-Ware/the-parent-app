@@ -9,6 +9,7 @@ import {
   type AccessRequestStatus,
   type AccessRequestTarget,
   type ChannelWatchTime,
+  type PairedDevice,
   type SignedBundleMessage,
   type WatchTimeEntry,
 } from '@the-parent-app/sync-protocol/messages';
@@ -22,6 +23,7 @@ export interface Device {
   readonly familyId: string;
   readonly token: string;
   readonly revoked: boolean;
+  readonly lastSeenDay?: string | null;
 }
 
 export interface StoredPasskey {
@@ -58,7 +60,11 @@ export interface FamilyStore {
   getFamily(id: string): Promise<Family | null>;
   addDevice(device: Device): Promise<void>;
   findDevice(familyId: string, token: string): Promise<Device | null>;
-  revokeDevice(familyId: string, token: string): Promise<void>;
+  /** Records the day a device last synced; `deviceId` is used only the first time. */
+  markDeviceSeen(input: { familyId: string; token: string; deviceId: string; day: string }): Promise<void>;
+  nameDevice(input: { familyId: string; token: string; name: string }): Promise<void>;
+  listDevices(familyId: string): Promise<readonly PairedDevice[]>;
+  revokeDeviceById(familyId: string, deviceId: string): Promise<void>;
   putBundle(familyId: string, signed: SignedBundleMessage): Promise<void>;
   getBundle(familyId: string): Promise<SignedBundleMessage | null>;
 

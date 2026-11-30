@@ -17,7 +17,8 @@ describe('sync-core: sqlite store', () => {
 
     await store.addDevice({ familyId: 'f', token: 't', revoked: false });
     expect((await store.findDevice('f', 't'))?.revoked).toBe(false);
-    await store.revokeDevice('f', 't');
+    await store.markDeviceSeen({ familyId: 'f', token: 't', deviceId: 'd', day: '2026-11-30' });
+    await store.revokeDeviceById('f', 'd');
     expect((await store.findDevice('f', 't'))?.revoked).toBe(true);
 
     await store.putBundle('f', signed);

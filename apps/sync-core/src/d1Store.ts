@@ -22,6 +22,7 @@ import {
 } from './accessRequestSql';
 import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
 import { PUSH_SQL, pushParams, toPushSubscriptions, type PushSubscriptionRow } from './pushSql';
+import { DEVICE_SQL, toDevice, toPairedDevices, type DeviceRow, type PairedDeviceRow } from './deviceSql';
 import { WATCH_TIME_SQL, toChannelWatchTime, type ChannelWatchTimeRow } from './watchTimeSql';
 import { type Device, type Family, type FamilyStore } from './store';
 
@@ -41,12 +42,6 @@ export interface D1Database {
 interface FamilyRow {
   readonly id: string;
   readonly owner_token: string;
-}
-
-interface DeviceRow {
-  readonly family_id: string;
-  readonly token: string;
-  readonly revoked: number;
 }
 
 interface BundleRow {
@@ -83,19 +78,26 @@ export function createD1Store(db: D1Database): FamilyStore {
     },
 
     async findDevice(familyId: string, token: string) {
-      const row = await db
-        .prepare('SELECT family_id, token, revoked FROM devices WHERE family_id = ? AND token = ?')
-        .bind(familyId, token)
-        .first<DeviceRow>();
-      return row ? { familyId: row.family_id, token: row.token, revoked: row.revoked === 1 } : null;
+      return toDevice(await db.prepare(DEVICE_SQL.find).bind(familyId, token).first<DeviceRow>());
     },
 
-    async revokeDevice(familyId: string, token: string) {
-      await db
-        .prepare('UPDATE devices SET revoked = 1 WHERE family_id = ? AND token = ?')
-        .bind(familyId, token)
-        .run();
+    async markDeviceSeen({ familyId, token, deviceId, day }) {
+      await db.prepare(DEVICE_SQL.seen).bind(familyId, token, deviceId, day, day).run();
     },
+
+    async nameDevice({ familyId, token, name }) {
+      await db.prepare(DEVICE_SQL.name).bind(name, familyId, token).run();
+    },
+
+    async listDevices(familyId) {
+      const { results } = await db.prepare(DEVICE_SQL.list).bind(familyId).all<PairedDeviceRow>();
+      return toPairedDevices(results);
+    },
+
+    async revokeDeviceById(familyId, deviceId) {
+      await db.prepare(DEVICE_SQL.revokeById).bind(familyId, familyId, deviceId).run();
+    },
+
 
     async putBundle(familyId: string, signed: SignedBundleMessage) {
       await db
