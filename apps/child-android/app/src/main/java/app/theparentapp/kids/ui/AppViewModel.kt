@@ -10,6 +10,7 @@ import app.theparentapp.kids.player.PlaybackController
 import app.theparentapp.kids.player.WatchUi
 import app.theparentapp.kids.sync.NewAccessRequest
 import app.theparentapp.kids.sync.SyncStatus
+import app.theparentapp.kids.sync.WatchHistory
 import app.theparentapp.kids.trust.Whitelist
 import app.theparentapp.kids.youtube.Access
 import app.theparentapp.kids.youtube.ChannelSummary
@@ -18,10 +19,13 @@ import app.theparentapp.kids.youtube.VideoSummary
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -34,6 +38,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val status = graph.whitelist.status
     val requests: StateFlow<List<AccessRequest>> = graph.requests.requests
     val downloads = graph.downloads.items
+    val history = graph.history.entries
+    val watchProgress: StateFlow<Map<String, Float>> = graph.history.entries
+        .map { entries -> entries.mapNotNull { e -> WatchHistory.progress(e)?.let { e.video.id to it } }.toMap() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     private val _feed = MutableStateFlow(FeedState(graph.youtube.cachedFeed(), loading = true))
     val feed: StateFlow<FeedState> = _feed.asStateFlow()
@@ -137,6 +145,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         graph.whitelist.unpair()
         graph.requests.clear()
         graph.watchTime.clear()
+        graph.history.clear()
         graph.downloads.retainOnly { false }
         _feed.value = FeedState(emptyList(), loading = false)
     }

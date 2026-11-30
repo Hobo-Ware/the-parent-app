@@ -65,6 +65,7 @@ fun KidsTopBar(onSearch: () -> Unit) {
 fun HomeScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit, onChannel: (String) -> Unit) {
     val t = Kids.tokens
     val feed by vm.feed.collectAsState()
+    val watchProgress by vm.watchProgress.collectAsState()
     val channels by vm.channels.collectAsState()
     val status by vm.status.collectAsState()
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -115,6 +116,7 @@ fun HomeScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit
                                 onClick = { onWatch(video.id) },
                                 onChannelClick = video.channelId?.let { id -> { onChannel(id) } },
                                 actions = listOf(CardAction("Download") { vm.download(video) }),
+                                progress = watchProgress[video.id],
                             )
                         }
                     }

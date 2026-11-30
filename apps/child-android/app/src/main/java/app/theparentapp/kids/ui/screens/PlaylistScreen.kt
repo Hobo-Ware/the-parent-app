@@ -67,6 +67,7 @@ class PlaylistViewModel(private val youtube: YouTubeRepository, private val play
 fun PlaylistScreen(vm: AppViewModel, playlistId: String, onBack: () -> Unit, onWatch: (String) -> Unit) {
     val playlistVm: PlaylistViewModel = viewModel(key = "playlist-$playlistId") { PlaylistViewModel(vm.graph.youtube, playlistId) }
     val ui by playlistVm.ui.collectAsState()
+    val watchProgress by vm.watchProgress.collectAsState()
     val title = vm.whitelist.collectAsState().value.playlists.firstOrNull { it.refId == playlistId }?.title.orEmpty()
     val t = Kids.tokens
     Column(Modifier.fillMaxSize().background(t.bg).statusBarsPadding()) {
@@ -82,7 +83,7 @@ fun PlaylistScreen(vm: AppViewModel, playlistId: String, onBack: () -> Unit, onW
             videos == null -> CenterMessage(null, "Couldn't load this playlist", "Check the internet connection and try again.") { PillButton("Try again", playlistVm::load, primary = true) }
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 item { PlaylistHeader(title, videos, onPlayAll = { videos.firstOrNull()?.let { onWatch(it.id) } }) }
-                items(videos, key = { it.id }) { video -> VideoRow(video = video, onClick = { onWatch(video.id) }) }
+                items(videos, key = { it.id }) { video -> VideoRow(video = video, onClick = { onWatch(video.id) }, progress = watchProgress[video.id]) }
             }
         }
     }

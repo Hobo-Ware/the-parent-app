@@ -123,10 +123,11 @@ fun VideoCard(
     locked: Boolean = false,
     status: String? = null,
     actions: List<CardAction> = emptyList(),
+    progress: Float? = null,
 ) {
     val t = Kids.tokens
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(bottom = 20.dp)) {
-        Thumbnail(video.thumbnailUrl, video.durationSec, locked = locked)
+        Thumbnail(video.thumbnailUrl, video.durationSec, locked = locked, progress = progress)
         Row(Modifier.fillMaxWidth().padding(start = 12.dp, top = 12.dp), verticalAlignment = Alignment.Top) {
             Avatar(
                 video.channelAvatarUrl,
@@ -158,10 +159,10 @@ fun VideoCard(
 }
 
 @Composable
-fun VideoRow(video: VideoSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun VideoRow(video: VideoSummary, onClick: () -> Unit, modifier: Modifier = Modifier, progress: Float? = null) {
     val t = Kids.tokens
     Row(modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.Top) {
-        Thumbnail(video.thumbnailUrl, video.durationSec, modifier = Modifier.width(120.dp), rounded = 8.dp)
+        Thumbnail(video.thumbnailUrl, video.durationSec, modifier = Modifier.width(120.dp), rounded = 8.dp, progress = progress)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(video.title, color = t.ink, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -49,13 +49,18 @@ class PlaybackController(
     private var info: PlayerInfo? = null
     private var job: Job? = null
 
-    private var watchedChannel: VideoSummary? = null
+    private var currentVideo: VideoSummary? = null
     private var playingSinceMs: Long? = null
 
     init {
         player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (isPlaying) startWatchClock() else stopWatchClock()
+                if (isPlaying) {
+                    startWatchClock()
+                } else {
+                    stopWatchClock()
+                    saveProgress()
+                }
             }
         })
     }
@@ -65,6 +70,7 @@ class PlaybackController(
         if (playingSinceMs == null) return
         stopWatchClock()
         startWatchClock()
+        saveProgress()
     }
 
     fun open(videoId: String) {
@@ -108,6 +114,7 @@ class PlaybackController(
     fun release() {
         job?.cancel()
         stopWatchClock()
+        saveProgress()
         player.release()
     }
 
@@ -120,25 +127,32 @@ class PlaybackController(
     }
 
     private fun startWatchClock() {
-        if (playingSinceMs == null && watchedChannel != null) playingSinceMs = SystemClock.elapsedRealtime()
+        if (playingSinceMs == null && currentVideo != null) playingSinceMs = SystemClock.elapsedRealtime()
     }
 
     private fun stopWatchClock() {
         val since = playingSinceMs ?: return
         playingSinceMs = null
-        val video = watchedChannel ?: return
+        val video = currentVideo ?: return
         val channelId = video.channelId ?: return
         graph.watchTime.add(channelId, video.channelName ?: channelId, SystemClock.elapsedRealtime() - since)
     }
 
     private fun watching(video: VideoSummary) {
-        watchedChannel = video
+        currentVideo = video
+        graph.history.record(video, player.currentPosition, player.duration)
         if (player.isPlaying) startWatchClock()
+    }
+
+    private fun saveProgress() {
+        val video = currentVideo ?: return
+        graph.history.record(video, player.currentPosition, player.duration)
     }
 
     private fun reset() {
         stopWatchClock()
-        watchedChannel = null
+        saveProgress()
+        currentVideo = null
         player.stop()
         player.clearMediaItems()
         info = null
@@ -195,7 +209,7 @@ class PlaybackController(
                 }
                 this.info = info
                 _qualities.value = graph.sources.heights(info)
-                player.setMediaSource(source)
+                player.setMediaSource(source, graph.history.resumeFrom(videoId))
                 player.prepare()
                 player.playWhenReady = true
                 watching(summary)
@@ -211,7 +225,7 @@ class PlaybackController(
         val whitelist = graph.whitelist.whitelist.value
         val access = PlaybackGate.access(video.id, video.channelId, whitelist, graph.youtube.approvedPlaylistVideoIds())
         if (access != Access.Approved) return false
-        player.setMediaSource(graph.sources.buildOffline(files.first, files.second))
+        player.setMediaSource(graph.sources.buildOffline(files.first, files.second), graph.history.resumeFrom(videoId))
         player.prepare()
         player.playWhenReady = true
         watching(video)

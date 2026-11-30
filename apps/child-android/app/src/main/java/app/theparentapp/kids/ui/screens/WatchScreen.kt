@@ -72,10 +72,11 @@ fun WatchDetailsList(
     modifier: Modifier = Modifier,
 ) {
     val more = vm.upNext(playing)
+    val watchProgress by vm.watchProgress.collectAsState()
     LazyColumn(modifier.fillMaxSize()) {
         item { PlayingDetails(vm, playing, onChannel) }
         items(more, key = { it.id }) { video ->
-            VideoCard(video = video, onClick = { onWatch(video.id) }, onChannelClick = video.channelId?.let { id -> { onChannel(id) } })
+            VideoCard(video = video, onClick = { onWatch(video.id) }, onChannelClick = video.channelId?.let { id -> { onChannel(id) } }, progress = watchProgress[video.id])
         }
     }
 }
