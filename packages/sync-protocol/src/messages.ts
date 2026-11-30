@@ -211,3 +211,21 @@ export const WatchTimeResponseSchema = z.object({
   channels: z.array(ChannelWatchTimeSchema),
 });
 export type WatchTimeResponse = z.infer<typeof WatchTimeResponseSchema>;
+
+export const DeviceNameSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+});
+export type DeviceName = z.infer<typeof DeviceNameSchema>;
+
+export const PairedDeviceSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().nullable(),
+  pairedDay: DaySchema,
+  lastSeenDay: DaySchema,
+});
+export type PairedDevice = z.infer<typeof PairedDeviceSchema>;
+
+export const PairedDeviceListSchema = z.object({
+  devices: z.array(PairedDeviceSchema),
+});
+export type PairedDeviceList = z.infer<typeof PairedDeviceListSchema>;

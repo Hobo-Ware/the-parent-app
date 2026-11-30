@@ -14,6 +14,7 @@ import {
   PasskeySignInResponseSchema,
   PullBundleResponseSchema,
   PushConfigResponseSchema,
+  PairedDeviceListSchema,
   SignupChallengeResponseSchema,
   WatchTimeResponseSchema,
   type PasskeySignInResponse,
@@ -25,6 +26,7 @@ import {
   type DecideAccessRequest,
   type LookupResponse,
   type PairResponse,
+  type PairedDevice,
   type SignedBundleMessage,
   type WatchTimeResponse,
 } from '@the-parent-app/sync-protocol/messages';
@@ -58,7 +60,8 @@ export interface SyncClient {
   /** Whether the server still knows this family and accepts the owner token. */
   familyExists(input: { familyId: string; ownerToken: string }): Promise<boolean>;
   pairDevice(input: { familyId: string; ownerToken: string }): Promise<PairResponse>;
-  revokeDevice(input: { familyId: string; ownerToken: string; token: string }): Promise<void>;
+  listDevices(input: OwnerAuth): Promise<readonly PairedDevice[]>;
+  disconnectDevice(input: OwnerAuth & { deviceId: string }): Promise<void>;
   pushBundle(input: {
     familyId: string;
     ownerToken: string;
@@ -203,8 +206,13 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
       return PairResponseSchema.parse(await res.json());
     },
 
-    async revokeDevice({ familyId, ownerToken, token }) {
-      await request(`/families/${familyId}/devices/${token}`, {
+    async listDevices({ familyId, ownerToken }) {
+      const res = await request(`/families/${familyId}/devices`, { headers: bearer(ownerToken) });
+      return PairedDeviceListSchema.parse(await res.json()).devices;
+    },
+
+    async disconnectDevice({ familyId, ownerToken, deviceId }) {
+      await request(`/families/${familyId}/devices/${encodeURIComponent(deviceId)}`, {
         method: 'DELETE',
         headers: bearer(ownerToken),
       });

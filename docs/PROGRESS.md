@@ -85,6 +85,9 @@ Ordered for one goal: the child app on a real Android phone by end of August.
 
 ## Changelog
 
+- **2026-11-30** - connected phones: the Pair device page lists each paired
+  phone (model name, paired day, last active day) with a Disconnect button.
+  The server only lists a phone after it syncs, and never shows its token.
 - **2026-11-30** - watch insights: the kids app counts play time per channel
   per day and uploads the totals; the parent's Allowed page shows a "Most
   watched" card with each channel's share over the last 30 days. Only

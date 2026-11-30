@@ -1,6 +1,7 @@
 package app.theparentapp.kids
 
 import android.content.Context
+import android.os.Build
 import app.theparentapp.kids.downloads.DownloadsRepository
 import app.theparentapp.kids.player.StreamSources
 import app.theparentapp.kids.sync.LocalStore
@@ -14,7 +15,7 @@ import okhttp3.OkHttpClient
 class AppGraph(context: Context, http: OkHttpClient) {
     val store = LocalStore(context)
     private val api = SyncApi(http)
-    val whitelist = WhitelistRepository(store, api)
+    val whitelist = WhitelistRepository(store, api, Build.MODEL.trim().take(60))
     val requests = RequestsRepository(store, api, whitelist)
     val watchTime = WatchTimeRepository(store, api, whitelist)
     val youtube = YouTubeRepository(store, http)

@@ -60,10 +60,20 @@ class SyncApi(private val client: OkHttpClient) {
         }
     }
 
+    suspend fun sendDeviceName(pairing: Pairing, name: String) = withContext(Dispatchers.IO) {
+        val body = json.encodeToString(DeviceName.serializer(), DeviceName(name)).toRequestBody(jsonType)
+        client.newCall(authorized(pairing, "device-name").put(body).build()).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("device name failed: ${response.code}")
+        }
+    }
+
     private fun authorized(pairing: Pairing, path: String): Request.Builder =
         Request.Builder()
             .url("${pairing.syncEndpoint.trimEnd('/')}/families/${pairing.familyId}/$path")
             .header("Authorization", "Bearer ${pairing.deviceToken}")
+
+    @Serializable
+    private data class DeviceName(val name: String)
 
     @Serializable
     private data class RequestEnvelope(val request: AccessRequest)
