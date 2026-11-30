@@ -118,6 +118,7 @@ fun WatchSheet(
 
     val activity = LocalContext.current as? Activity
     LockFullscreen(sheet.fullscreen, lockLandscape = !sheet.sensorDriven || !sheet.fullscreen)
+    KeepScreenOnWhilePlaying(playback.player)
     val darkStatus = videoMode && sheet.appear > 0.5f && sheet.progress < 0.3f
     val systemDark = isSystemInDarkTheme()
     DisposableEffect(darkStatus, activity) {
