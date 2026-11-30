@@ -26,6 +26,8 @@ to regulate. Treat the following as hard constraints.
 - Disclose any third-party recipients (by name or category) and the purpose.
 - **No indefinite retention.** Keep data only as long as the documented purpose
   requires, then delete. Honor a written retention policy.
+- Watch time is kept as one total per channel per day and deleted after 30
+  days (see `product-principles.md` section 4).
 
 ## Tokens & sync security
 

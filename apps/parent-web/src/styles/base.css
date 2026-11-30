@@ -1117,3 +1117,119 @@ button[aria-busy='true'] {
 .block-names {
   margin-top: 8px;
 }
+
+.watch {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.watch-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+.watch-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+}
+.watch-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.watch-sub .dot::before {
+  content: '·';
+}
+.watch-body {
+  min-height: 240px;
+}
+.watch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.watch-row {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+}
+.watch-row .avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}
+.watch-skel {
+  width: 70%;
+}
+.watch-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.watch-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.watch-name {
+  font-size: 14px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.watch-num {
+  flex: none;
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.watch-time {
+  margin-left: 8px;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.watch-bar {
+  display: block;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.watch-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+  transform-origin: left;
+  transition: transform 320ms var(--ease);
+}
+.watch-bar.other span {
+  background: var(--ink-faint);
+}
+.watch-empty {
+  margin: 0;
+  padding: 88px 16px 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.watch-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ink-faint);
+}

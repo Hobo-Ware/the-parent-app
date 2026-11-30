@@ -42,6 +42,11 @@ Telemetry is limited to anonymous health signals (sync status, playback errors).
 Never add a feature that reports a child's activity to anyone, including the
 parent, beyond what is strictly required for the guardrail to function.
 
+One exception, for insight rather than tracking: a paired device may send the
+parent its total play time per channel per day, kept for 30 days and then
+deleted. No video ids, no times of day, no searches. Anything finer than a
+per-channel total is still surveillance.
+
 ## 5. Local-first, self-hostable, no mandatory cloud
 
 The full stack must run on a home network with zero external accounts. Any
