@@ -46,6 +46,7 @@ import app.theparentapp.kids.ui.videoCardSkeletons
 fun SubscriptionsScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit, onChannel: (String) -> Unit, onPlaylist: (String) -> Unit) {
     val t = Kids.tokens
     val channels by vm.channels.collectAsState()
+    val watchProgress by vm.watchProgress.collectAsState()
     val whitelist by vm.whitelist.collectAsState()
     val feed by vm.feed.collectAsState()
     val videos = subscriptionFeed(feed.videos, channels)
@@ -90,6 +91,7 @@ fun SubscriptionsScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String
                             onClick = { onWatch(video.id) },
                             onChannelClick = video.channelId?.let { id -> { onChannel(id) } },
                             actions = listOf(CardAction("Download") { vm.download(video) }),
+                            progress = watchProgress[video.id],
                         )
                     }
                 }

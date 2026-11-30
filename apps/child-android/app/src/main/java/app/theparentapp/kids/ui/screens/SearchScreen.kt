@@ -167,6 +167,7 @@ fun hitKey(hit: SearchHit): String = when (hit) {
 fun SearchScreen(vm: AppViewModel, onBack: () -> Unit, onWatch: (String) -> Unit, onChannel: (String) -> Unit) {
     val searchVm: SearchViewModel = viewModel { SearchViewModel(vm.graph.youtube) }
     val ui by searchVm.ui.collectAsState()
+    val watchProgress by vm.watchProgress.collectAsState()
     val t = Kids.tokens
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -277,6 +278,7 @@ fun SearchScreen(vm: AppViewModel, onBack: () -> Unit, onWatch: (String) -> Unit
                                 onClick = { onWatch(v.id) },
                                 onChannelClick = v.channelId?.let { id -> { onChannel(id) } },
                                 locked = !playable,
+                                progress = watchProgress[v.id],
                                 status = if (playable) null else requestStatusText(vm.requestFor("video", v.id)),
                             )
                         }

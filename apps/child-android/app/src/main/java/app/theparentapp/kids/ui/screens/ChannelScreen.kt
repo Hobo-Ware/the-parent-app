@@ -96,6 +96,7 @@ class ChannelViewModel(private val youtube: YouTubeRepository, private val chann
 fun ChannelScreen(vm: AppViewModel, channelId: String, onBack: () -> Unit, onSearch: () -> Unit, onWatch: (String) -> Unit) {
     val channelVm: ChannelViewModel = viewModel(key = "channel-$channelId") { ChannelViewModel(vm.graph.youtube, channelId) }
     val ui by channelVm.ui.collectAsState()
+    val watchProgress by vm.watchProgress.collectAsState()
     val whitelist by vm.whitelist.collectAsState()
     vm.requests.collectAsState().value
     val approved = whitelist.isChannelApproved(channelId)
@@ -120,7 +121,7 @@ fun ChannelScreen(vm: AppViewModel, channelId: String, onBack: () -> Unit, onSea
             else -> LazyColumn(Modifier.fillMaxSize(), state = listState) {
                 item { ChannelHeader(vm, page, approved) }
                 items(page.videos, key = { it.id }) { video: VideoSummary ->
-                    VideoCard(video = video, onClick = { onWatch(video.id) }, locked = !approved && !vm.isPlayable(video.id, video.channelId))
+                    VideoCard(video = video, onClick = { onWatch(video.id) }, locked = !approved && !vm.isPlayable(video.id, video.channelId), progress = watchProgress[video.id])
                 }
                 if (page.nextPage != null) {
                     item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = t.accent) } }

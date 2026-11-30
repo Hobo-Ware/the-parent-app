@@ -2,8 +2,10 @@ package app.theparentapp.kids.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,12 +45,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.theparentapp.kids.BuildConfig
 import app.theparentapp.kids.sync.AccessRequest
+import app.theparentapp.kids.sync.HistoryEntry
+import app.theparentapp.kids.sync.WatchHistory
 import app.theparentapp.kids.sync.SyncStatus
 import app.theparentapp.kids.ui.AppViewModel
 import app.theparentapp.kids.ui.Avatar
 import app.theparentapp.kids.ui.CollapsingTopBar
 import app.theparentapp.kids.ui.Kids
 import app.theparentapp.kids.ui.StatusPill
+import app.theparentapp.kids.ui.Thumbnail
 import coil3.compose.AsyncImage
 
 @Composable
@@ -56,11 +62,18 @@ fun YouScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit,
     val requests by vm.requests.collectAsState()
     val status by vm.status.collectAsState()
     val downloads by vm.downloads.collectAsState()
+    val history by vm.history.collectAsState()
+    val whitelist by vm.whitelist.collectAsState()
+    val recent = remember(history, whitelist) {
+        history.filter { vm.isPlayable(it.video.id, it.video.channelId) }.take(HISTORY_ROW_SIZE)
+    }
     var confirmUnpair by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     CollapsingTopBar(listState = listState, header = { KidsTopBar(onSearch) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().background(t.bg), state = listState, contentPadding = padding) {
+            item { SectionHeading("History") }
+            item { HistoryRow(recent, onWatch) }
             item { SectionHeading("Your requests") }
             if (requests.isEmpty()) {
                 item {
@@ -130,6 +143,37 @@ fun YouScreen(vm: AppViewModel, onSearch: () -> Unit, onWatch: (String) -> Unit,
             confirmButton = { TextButton(onClick = { confirmUnpair = false; vm.unpair() }) { Text("Unpair") } },
             dismissButton = { TextButton(onClick = { confirmUnpair = false }) { Text("Cancel") } },
         )
+    }
+}
+
+private const val HISTORY_ROW_SIZE = 20
+
+@Composable
+private fun HistoryRow(entries: List<HistoryEntry>, onWatch: (String) -> Unit) {
+    val t = Kids.tokens
+    if (entries.isEmpty()) {
+        Text(
+            "Videos you watch show up here, so you can pick up where you left off.",
+            color = t.inkSoft,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        return
+    }
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(entries, key = { it.video.id }) { entry ->
+            Column(Modifier.width(160.dp).clip(RoundedCornerShape(8.dp)).clickable { onWatch(entry.video.id) }) {
+                Thumbnail(entry.video.thumbnailUrl, entry.video.durationSec, rounded = 8.dp, progress = WatchHistory.progress(entry))
+                Spacer(Modifier.height(8.dp))
+                Text(entry.video.title, color = t.ink, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(2.dp))
+                Text(entry.video.channelName.orEmpty(), color = t.inkSoft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 
