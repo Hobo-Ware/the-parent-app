@@ -8,7 +8,9 @@ import {
   type AccessRequest,
   type AccessRequestStatus,
   type AccessRequestTarget,
+  type ChannelWatchTime,
   type SignedBundleMessage,
+  type WatchTimeEntry,
 } from '@the-parent-app/sync-protocol/messages';
 
 export interface Family {
@@ -93,4 +95,13 @@ export interface FamilyStore {
   /** Oldest first. */
   listPushSubscriptions(familyId: string): Promise<readonly StoredPushSubscription[]>;
   deletePushSubscription(familyId: string, endpoint: string): Promise<void>;
+
+  /** Adds seconds to each (day, channel), capped at a full day, and deletes the family's days before keepFromDay. */
+  addWatchTime(input: {
+    familyId: string;
+    entries: readonly WatchTimeEntry[];
+    keepFromDay: string;
+  }): Promise<void>;
+  /** Summed per channel from fromDay on, most watched first. */
+  listWatchTime(familyId: string, fromDay: string): Promise<readonly ChannelWatchTime[]>;
 }

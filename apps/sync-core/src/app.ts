@@ -21,6 +21,7 @@ import { createChallengeSigner } from './challengeSigner';
 import { registerPasskeyRoutes, type WebAuthnVerifier } from './passkeyRoutes';
 import { createPushNotifier } from './pushNotifier';
 import { registerPushRoutes } from './pushRoutes';
+import { registerWatchTimeRoutes } from './watchTimeRoutes';
 import { createSignupChallenger } from './signupChallenge';
 import { type Device, type Family, type FamilyStore } from './store';
 import { type VapidKeys } from './vapid';
@@ -145,6 +146,8 @@ export function createApp({
     now,
     requireOwner,
   });
+
+  registerWatchTimeRoutes({ app, store, now, requireOwner, requireDevice });
 
   app.get('/families/challenge', async (c) =>
     c.json({

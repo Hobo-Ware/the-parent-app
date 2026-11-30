@@ -44,6 +44,7 @@
   import SetupCard from './components/SetupCard.svelte';
   import PasskeyOfferCard from './components/PasskeyOfferCard.svelte';
   import ConfirmReplaceCard from './components/ConfirmReplaceCard.svelte';
+  import WatchTimeCard, { type WatchTimeState } from './components/WatchTimeCard.svelte';
   import PackagesView from './components/PackagesView.svelte';
 
   let { installApp }: { installApp: InstallApp } = $props();
@@ -103,6 +104,7 @@
     },
   };
   let thumbnails = $state<ThumbnailMap>(readThumbnails(thumbnailStorage));
+  let watchTime = $state<WatchTimeState>({ kind: 'loading' });
 
   const blockListStore = createBlockListStore({
     storage: {
@@ -459,6 +461,18 @@
 
   $effect(() => {
     if (view !== 'allowed' || !session) return;
+    const current = session;
+    untrack(() => {
+      if (watchTime.kind !== 'ready') watchTime = { kind: 'loading' };
+    });
+    current.watchTime().then(
+      (data) => (watchTime = { kind: 'ready', data }),
+      () => (watchTime = { kind: 'failed' }),
+    );
+  });
+
+  $effect(() => {
+    if (view !== 'allowed' || !session) return;
     const pending = entries.filter((entry) => !lookedUp.has(entryId(entry)));
     if (pending.length === 0) return;
     pending.forEach((entry) => lookedUp.add(entryId(entry)));
@@ -571,6 +585,7 @@
             />
           {:else if view === 'allowed'}
             <div class="vhead"><h2 class="ytheading">Allowed</h2></div>
+            <WatchTimeCard state={watchTime} {thumbnails} />
             <AddFromLink {lookup} {allowedIds} onallow={addEntry} />
             <EntryList {entries} {thumbnails} {nowMs} onremove={removeId} onbrowse={() => navigate('packages')} />
           {:else if view === 'packages'}

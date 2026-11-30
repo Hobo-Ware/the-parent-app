@@ -62,6 +62,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             while (isActive) {
                 graph.whitelist.refresh()
                 graph.requests.refresh()
+                playback.checkpointWatchTime()
+                graph.watchTime.uploadIfDue()
                 delay(if (graph.requests.hasPending) FAST_POLL_MS else SLOW_POLL_MS)
             }
         }
@@ -69,6 +71,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onBackground() {
         pollJob?.cancel()
+        playback.checkpointWatchTime()
+        viewModelScope.launch { graph.watchTime.upload() }
     }
 
     fun refreshAll() {
@@ -132,6 +136,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun unpair() {
         graph.whitelist.unpair()
         graph.requests.clear()
+        graph.watchTime.clear()
         graph.downloads.retainOnly { false }
         _feed.value = FeedState(emptyList(), loading = false)
     }

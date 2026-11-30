@@ -42,6 +42,7 @@ import {
   type LookupResponse,
   type PushConfigResponse,
   type PushSubscriptionRequest,
+  type WatchTimeResponse,
 } from '@the-parent-app/sync-protocol/messages';
 
 export interface CuratorSession {
@@ -59,6 +60,7 @@ export interface CuratorSession {
   pushConfig(): Promise<PushConfigResponse>;
   subscribePush(subscription: PushSubscriptionRequest): Promise<void>;
   unsubscribePush(endpoint: string): Promise<void>;
+  watchTime(): Promise<WatchTimeResponse>;
 }
 
 interface Identity {
@@ -194,6 +196,7 @@ async function openSession(
     pushConfig: () => client.pushConfig(owner),
     subscribePush: (subscription) => client.subscribePush({ ...owner, subscription }),
     unsubscribePush: (endpoint) => client.unsubscribePush({ ...owner, endpoint }),
+    watchTime: () => client.watchTime(owner),
   };
 }
 
