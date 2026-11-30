@@ -22,6 +22,7 @@ import {
 } from './accessRequestSql';
 import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
 import { PUSH_SQL, pushParams, toPushSubscriptions, type PushSubscriptionRow } from './pushSql';
+import { WATCH_TIME_SQL, toChannelWatchTime, type ChannelWatchTimeRow } from './watchTimeSql';
 import { type Device, type Family, type FamilyStore } from './store';
 
 export type D1Value = string | number | null;
@@ -198,6 +199,19 @@ export function createD1Store(db: D1Database): FamilyStore {
 
     async deletePushSubscription(familyId, endpoint) {
       await db.prepare(PUSH_SQL.delete).bind(familyId, endpoint).run();
+    },
+    async addWatchTime({ familyId, entries, keepFromDay }) {
+      for (const e of entries) {
+        await db.prepare(WATCH_TIME_SQL.add).bind(familyId, e.day, e.channelId, e.channelTitle, e.seconds).run();
+      }
+      await db.prepare(WATCH_TIME_SQL.prune).bind(familyId, keepFromDay).run();
+    },
+    async listWatchTime(familyId, fromDay) {
+      const { results } = await db
+        .prepare(WATCH_TIME_SQL.list)
+        .bind(familyId, fromDay)
+        .all<ChannelWatchTimeRow>();
+      return toChannelWatchTime(results);
     },
   };
 }

@@ -53,6 +53,13 @@ class SyncApi(private val client: OkHttpClient) {
         }
     }
 
+    suspend fun sendWatchTime(pairing: Pairing, entries: List<WatchTimeEntry>) = withContext(Dispatchers.IO) {
+        val body = json.encodeToString(WatchTimeUpload.serializer(), WatchTimeUpload(entries)).toRequestBody(jsonType)
+        client.newCall(authorized(pairing, "watch-time").post(body).build()).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("watch time failed: ${response.code}")
+        }
+    }
+
     private fun authorized(pairing: Pairing, path: String): Request.Builder =
         Request.Builder()
             .url("${pairing.syncEndpoint.trimEnd('/')}/families/${pairing.familyId}/$path")
@@ -63,4 +70,7 @@ class SyncApi(private val client: OkHttpClient) {
 
     @Serializable
     private data class RequestList(val requests: List<AccessRequest>)
+
+    @Serializable
+    private data class WatchTimeUpload(val entries: List<WatchTimeEntry>)
 }

@@ -17,6 +17,7 @@ import {
 } from './accessRequestSql';
 import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
 import { PUSH_SQL, pushParams, toPushSubscriptions, type PushSubscriptionRow } from './pushSql';
+import { WATCH_TIME_SQL, toChannelWatchTime, type ChannelWatchTimeRow } from './watchTimeSql';
 import { type Device, type Family, type FamilyStore } from './store';
 
 type Param = string | number | null;
@@ -41,6 +42,7 @@ export function createSqliteStore(path: string): FamilyStore {
   );
   db.run('CREATE INDEX IF NOT EXISTS passkeys_family ON passkeys (family_id)');
   db.run(PUSH_SQL.create);
+  db.run(WATCH_TIME_SQL.create);
 
   const requestRow = (sql: string, ...params: Param[]) =>
     toAccessRequest(db.query<AccessRequestRow, Param[]>(sql).get(...params));
@@ -153,6 +155,17 @@ export function createSqliteStore(path: string): FamilyStore {
     },
     async deletePushSubscription(familyId, endpoint) {
       db.run(PUSH_SQL.delete, [familyId, endpoint]);
+    },
+    async addWatchTime({ familyId, entries, keepFromDay }) {
+      db.transaction(() => {
+        for (const e of entries) db.run(WATCH_TIME_SQL.add, [familyId, e.day, e.channelId, e.channelTitle, e.seconds]);
+        db.run(WATCH_TIME_SQL.prune, [familyId, keepFromDay]);
+      })();
+    },
+    async listWatchTime(familyId, fromDay) {
+      return toChannelWatchTime(
+        db.query<ChannelWatchTimeRow, [string, string]>(WATCH_TIME_SQL.list).all(familyId, fromDay),
+      );
     },
   };
 }

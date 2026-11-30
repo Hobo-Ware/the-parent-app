@@ -15,6 +15,7 @@ import {
   PullBundleResponseSchema,
   PushConfigResponseSchema,
   SignupChallengeResponseSchema,
+  WatchTimeResponseSchema,
   type PasskeySignInResponse,
   type PushConfigResponse,
   type PushSubscriptionRequest,
@@ -25,6 +26,7 @@ import {
   type LookupResponse,
   type PairResponse,
   type SignedBundleMessage,
+  type WatchTimeResponse,
 } from '@the-parent-app/sync-protocol/messages';
 import { solveSignupProof } from '@the-parent-app/core/signupProof';
 import { SyncRequestError } from './SyncRequestError';
@@ -85,6 +87,7 @@ export interface SyncClient {
   pushConfig(input: OwnerAuth): Promise<PushConfigResponse>;
   subscribePush(input: OwnerAuth & { subscription: PushSubscriptionRequest }): Promise<void>;
   unsubscribePush(input: OwnerAuth & { endpoint: string }): Promise<void>;
+  watchTime(input: OwnerAuth): Promise<WatchTimeResponse>;
 }
 
 export type WebAuthnOptionsJSON = Record<string, unknown> & { readonly challenge: string };
@@ -146,6 +149,11 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
         body: JSON.stringify({ response }),
       });
       return PasskeySignInResponseSchema.parse(await res.json());
+    },
+
+    async watchTime({ familyId, ownerToken }) {
+      const res = await request(`/families/${familyId}/watch-time`, { headers: bearer(ownerToken) });
+      return WatchTimeResponseSchema.parse(await res.json());
     },
 
     async pushConfig({ familyId, ownerToken }) {

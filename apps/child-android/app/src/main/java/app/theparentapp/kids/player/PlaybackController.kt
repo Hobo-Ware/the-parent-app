@@ -1,6 +1,7 @@
 package app.theparentapp.kids.player
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -48,6 +49,24 @@ class PlaybackController(
     private var info: PlayerInfo? = null
     private var job: Job? = null
 
+    private var watchedChannel: VideoSummary? = null
+    private var playingSinceMs: Long? = null
+
+    init {
+        player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) startWatchClock() else stopWatchClock()
+            }
+        })
+    }
+
+    /** Books the time played so far, so a killed app loses at most one poll interval. */
+    fun checkpointWatchTime() {
+        if (playingSinceMs == null) return
+        stopWatchClock()
+        startWatchClock()
+    }
+
     fun open(videoId: String) {
         val busy = _ui.value is WatchUi.Playing || _ui.value is WatchUi.Loading
         if (videoId == this.videoId && busy) return
@@ -88,6 +107,7 @@ class PlaybackController(
 
     fun release() {
         job?.cancel()
+        stopWatchClock()
         player.release()
     }
 
@@ -99,7 +119,26 @@ class PlaybackController(
         job = scope.launch { load(id) }
     }
 
+    private fun startWatchClock() {
+        if (playingSinceMs == null && watchedChannel != null) playingSinceMs = SystemClock.elapsedRealtime()
+    }
+
+    private fun stopWatchClock() {
+        val since = playingSinceMs ?: return
+        playingSinceMs = null
+        val video = watchedChannel ?: return
+        val channelId = video.channelId ?: return
+        graph.watchTime.add(channelId, video.channelName ?: channelId, SystemClock.elapsedRealtime() - since)
+    }
+
+    private fun watching(video: VideoSummary) {
+        watchedChannel = video
+        if (player.isPlaying) startWatchClock()
+    }
+
     private fun reset() {
+        stopWatchClock()
+        watchedChannel = null
         player.stop()
         player.clearMediaItems()
         info = null
@@ -159,6 +198,7 @@ class PlaybackController(
                 player.setMediaSource(source)
                 player.prepare()
                 player.playWhenReady = true
+                watching(summary)
                 _ui.value = WatchUi.Playing(summary, info.description, channel?.subscriberCount ?: -1, offline = false)
             }
         }
@@ -174,6 +214,7 @@ class PlaybackController(
         player.setMediaSource(graph.sources.buildOffline(files.first, files.second))
         player.prepare()
         player.playWhenReady = true
+        watching(video)
         _ui.value = WatchUi.Playing(video, description = "", subscribers = -1, offline = true)
         return true
     }

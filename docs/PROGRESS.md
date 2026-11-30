@@ -85,6 +85,10 @@ Ordered for one goal: the child app on a real Android phone by end of August.
 
 ## Changelog
 
+- **2026-11-30** - watch insights: the kids app counts play time per channel
+  per day and uploads the totals; the parent's Allowed page shows a "Most
+  watched" card with each channel's share over the last 30 days. Only
+  per-channel totals leave the phone; older days are deleted on each upload.
 - **2026-11-29** - parent web app is an installable PWA (manifest, app-shell
   service worker, Install app item, Add to Home Screen steps on iOS) and can send
   Web Push when a child asks to watch something: opt-in switch in settings, VAPID

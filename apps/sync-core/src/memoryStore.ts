@@ -1,6 +1,6 @@
 /** In-memory FamilyStore for tests and ephemeral local runs. */
 import { compareRequests } from '@the-parent-app/sync-protocol/compareRequests';
-import { type SignedBundleMessage } from '@the-parent-app/sync-protocol/messages';
+import { type ChannelWatchTime, type SignedBundleMessage } from '@the-parent-app/sync-protocol/messages';
 import {
   type Device,
   type Family,
@@ -20,6 +20,7 @@ export function createMemoryStore(): FamilyStore {
   const deviceKey = (familyId: string, token: string) => `${familyId}:${token}`;
   const requestKey = (familyId: string, id: string) => `${familyId}:${id}`;
   const pushKey = (familyId: string, endpoint: string) => `${familyId}:${endpoint}`;
+  const watchTime = new Map<string, { familyId: string; day: string; channelId: string; channelTitle: string; seconds: number }>();
 
   const familyRequests = (familyId: string) =>
     [...requests.values()].filter((stored) => stored.familyId === familyId);
@@ -126,6 +127,33 @@ export function createMemoryStore(): FamilyStore {
     },
     async deletePushSubscription(familyId, endpoint) {
       pushSubscriptions.delete(pushKey(familyId, endpoint));
+    },
+    async addWatchTime({ familyId, entries, keepFromDay }) {
+      for (const entry of entries) {
+        const key = `${familyId}:${entry.day}:${entry.channelId}`;
+        const seconds = Math.min(86_400, (watchTime.get(key)?.seconds ?? 0) + entry.seconds);
+        watchTime.set(key, { familyId, ...entry, seconds });
+      }
+      for (const [key, row] of watchTime) {
+        if (row.familyId === familyId && row.day < keepFromDay) watchTime.delete(key);
+      }
+    },
+    async listWatchTime(familyId, fromDay) {
+      const totals = new Map<string, ChannelWatchTime & { latestDay: string }>();
+      for (const row of watchTime.values()) {
+        if (row.familyId !== familyId || row.day < fromDay) continue;
+        const total = totals.get(row.channelId);
+        const newer = !total || row.day > total.latestDay;
+        totals.set(row.channelId, {
+          channelId: row.channelId,
+          channelTitle: newer ? row.channelTitle : total.channelTitle,
+          latestDay: newer ? row.day : total.latestDay,
+          seconds: (total?.seconds ?? 0) + row.seconds,
+        });
+      }
+      return [...totals.values()]
+        .map(({ channelId, channelTitle, seconds }) => ({ channelId, channelTitle, seconds }))
+        .sort((a, b) => b.seconds - a.seconds || a.channelId.localeCompare(b.channelId));
     },
   };
 }

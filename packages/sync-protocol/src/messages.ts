@@ -179,3 +179,35 @@ export const LookupResponseSchema = z.object({
   thumbnailUrl: ThumbnailUrlSchema,
 });
 export type LookupResponse = z.infer<typeof LookupResponseSchema>;
+
+export const DaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Seconds a child's device played one channel on one local day. No video ids, no times of day. */
+export const WatchTimeEntrySchema = z.object({
+  day: DaySchema,
+  channelId: z.string().regex(/^UC[A-Za-z0-9_-]{22}$/),
+  channelTitle: z.string().trim().min(1).max(300),
+  seconds: z.number().int().min(1).max(86_400),
+});
+export type WatchTimeEntry = z.infer<typeof WatchTimeEntrySchema>;
+
+/** Cloudflare D1 allows 50 queries per Worker call on the free plan; each entry is one. */
+export const MAX_WATCH_TIME_ENTRIES = 40;
+
+export const WatchTimeUploadSchema = z.object({
+  entries: z.array(WatchTimeEntrySchema).min(1).max(MAX_WATCH_TIME_ENTRIES),
+});
+export type WatchTimeUpload = z.infer<typeof WatchTimeUploadSchema>;
+
+export const ChannelWatchTimeSchema = z.object({
+  channelId: z.string().min(1),
+  channelTitle: z.string().min(1),
+  seconds: z.number().int().nonnegative(),
+});
+export type ChannelWatchTime = z.infer<typeof ChannelWatchTimeSchema>;
+
+export const WatchTimeResponseSchema = z.object({
+  days: z.number().int().positive(),
+  channels: z.array(ChannelWatchTimeSchema),
+});
+export type WatchTimeResponse = z.infer<typeof WatchTimeResponseSchema>;
