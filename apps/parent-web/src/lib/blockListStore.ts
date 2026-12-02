@@ -1,7 +1,4 @@
-export interface TextStorage {
-  read(): string | null;
-  write(value: string): void;
-}
+import { type TextStorage } from './TextStorage';
 
 export interface BlockListStore {
   load(): ReadonlySet<string>;

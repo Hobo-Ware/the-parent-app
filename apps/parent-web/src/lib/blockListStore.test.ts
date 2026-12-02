@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { createBlockListStore, type TextStorage } from './blockListStore';
+import { createBlockListStore } from './blockListStore';
+import { type TextStorage } from './TextStorage';
 
 function memory(initial: string | null): TextStorage & { value: string | null } {
   const box = {

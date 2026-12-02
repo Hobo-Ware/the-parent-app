@@ -18,6 +18,7 @@
   import { createCuratorStateStore, hasStoredCuratorState } from './lib/curatorStateStore';
   import { createSyncClientForPage } from './lib/createSyncClientForPage';
   import { createInviteCodeStore } from './lib/inviteCodeStore';
+  import { localTextStorage } from './lib/localTextStorage';
   import { requestToEntry } from './lib/requestToEntry';
   import {
     addPasskey,
@@ -33,7 +34,6 @@
     lookUpMissingThumbnails,
     readThumbnails,
     type ThumbnailMap,
-    type ThumbnailStorage,
   } from './lib/lookedUpThumbnails';
   import { parseWorkerMessage, WORKER_MESSAGE } from './lib/workerMessage';
   import EntryList from './components/EntryList.svelte';
@@ -87,44 +87,13 @@
 
   const onPopState = () => (view = viewFromPath(location.pathname));
 
-  const THUMBNAILS_KEY = 'tpa-thumbnails';
-  const thumbnailStorage: ThumbnailStorage = {
-    read: () => {
-      try {
-        return localStorage.getItem(THUMBNAILS_KEY);
-      } catch {
-        return null;
-      }
-    },
-    write: (value) => {
-      try {
-        localStorage.setItem(THUMBNAILS_KEY, value);
-      } catch {
-        // storage unavailable (private mode); pictures are looked up again next visit
-      }
-    },
-  };
+  const thumbnailStorage = localTextStorage('tpa-thumbnails');
   let thumbnails = $state<ThumbnailMap>(readThumbnails(thumbnailStorage));
   let watchTime = $state<WatchTimeState>({ kind: 'loading' });
   let devices = $state<DevicesState>({ kind: 'loading' });
 
   const blockListStore = createBlockListStore({
-    storage: {
-      read: () => {
-        try {
-          return localStorage.getItem('tpa-block-lists');
-        } catch {
-          return null;
-        }
-      },
-      write: (value) => {
-        try {
-          localStorage.setItem('tpa-block-lists', value);
-        } catch {
-          // storage unavailable (private mode); the switches reset next visit
-        }
-      },
-    },
+    storage: localTextStorage('tpa-block-lists'),
     knownIds: BLOCK_LISTS.map((list) => list.id),
   });
   let activeBlockIds = $state<ReadonlySet<string>>(blockListStore.load());

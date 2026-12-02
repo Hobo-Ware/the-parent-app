@@ -1,12 +1,8 @@
 import { entryId, type WhitelistEntry } from '@the-parent-app/core/entry';
 import { ThumbnailUrlSchema, type LookupResponse } from '@the-parent-app/sync-protocol/messages';
+import { type TextStorage } from './TextStorage';
 
 export type ThumbnailMap = Readonly<Record<string, string>>;
-
-export interface ThumbnailStorage {
-  read(): string | null;
-  write(value: string): void;
-}
 
 type Lookup = (url: string) => Promise<LookupResponse | null>;
 
@@ -19,7 +15,7 @@ export function entryLookupUrl(entry: WhitelistEntry): string | null {
   return null;
 }
 
-export function readThumbnails(storage: ThumbnailStorage): ThumbnailMap {
+export function readThumbnails(storage: TextStorage): ThumbnailMap {
   try {
     const parsed: unknown = JSON.parse(storage.read() ?? '{}');
     if (typeof parsed !== 'object' || parsed === null) return {};
