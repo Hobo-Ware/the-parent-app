@@ -12,6 +12,7 @@ import {
   PasskeySignInRequestSchema,
   RegisterPasskeyRequestSchema,
 } from '@the-parent-app/sync-protocol/messages';
+import { fromBase64Url, toBase64Url } from './base64Url';
 import { type ChallengeSigner } from './challengeSigner';
 import { type Family, type FamilyStore } from './store';
 
@@ -23,15 +24,6 @@ export type WebAuthnVerifier = {
   verifyRegistration: typeof verifyRegistrationResponse;
   verifyAuthentication: typeof verifyAuthenticationResponse;
 };
-
-const toBase64Url = (bytes: Uint8Array) =>
-  btoa(String.fromCharCode(...bytes))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '');
-
-const fromBase64Url = (text: string) =>
-  Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (ch) => ch.charCodeAt(0));
 
 /** WebAuthn hands the challenge back base64url-encoded; ours is the UTF-8 of the signed string. */
 const decodeChallenge = (encoded: string) => new TextDecoder().decode(fromBase64Url(encoded));
