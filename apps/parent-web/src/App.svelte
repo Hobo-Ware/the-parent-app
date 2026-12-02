@@ -20,6 +20,7 @@
   import { createInviteCodeStore } from './lib/inviteCodeStore';
   import { localTextStorage } from './lib/localTextStorage';
   import { requestToEntry } from './lib/requestToEntry';
+  import { withMember } from './lib/withMember';
   import {
     addPasskey,
     passkeyErrorMessage,
@@ -279,24 +280,15 @@
     guarded(async () => apply(await bootCurator({ client, store, hash: '' })));
 
   function markBusy(id: string, on: boolean) {
-    const next = new Set(busyIds);
-    if (on) next.add(id);
-    else next.delete(id);
-    busyIds = next;
+    busyIds = withMember(busyIds, id, on);
   }
 
   function setUndo(id: string, on: boolean) {
     const timer = undoTimers.get(id);
     if (timer) clearTimeout(timer);
     undoTimers.delete(id);
-    const next = new Set(undoIds);
-    if (on) {
-      next.add(id);
-      undoTimers.set(id, setTimeout(() => setUndo(id, false), UNDO_MS));
-    } else {
-      next.delete(id);
-    }
-    undoIds = next;
+    if (on) undoTimers.set(id, setTimeout(() => setUndo(id, false), UNDO_MS));
+    undoIds = withMember(undoIds, id, on);
   }
 
   async function withRequest(request: AccessRequest, task: (s: CuratorSession) => Promise<void>) {
@@ -337,11 +329,8 @@
   }
 
   function setBlockList(id: string, on: boolean) {
-    const next = new Set(activeBlockIds);
-    if (on) next.add(id);
-    else next.delete(id);
-    activeBlockIds = next;
-    blockListStore.save(next);
+    activeBlockIds = withMember(activeBlockIds, id, on);
+    blockListStore.save(activeBlockIds);
     if (on) void declineBlocked();
   }
 
