@@ -90,6 +90,11 @@
 
   const thumbnailStorage = localTextStorage('tpa-thumbnails');
   let thumbnails = $state<ThumbnailMap>(readThumbnails(thumbnailStorage));
+
+  function rememberThumbnails(found: ThumbnailMap) {
+    thumbnails = { ...thumbnails, ...found };
+    thumbnailStorage.write(JSON.stringify(thumbnails));
+  }
   let watchTime = $state<WatchTimeState>({ kind: 'loading' });
   let devices = $state<DevicesState>({ kind: 'loading' });
 
@@ -347,8 +352,7 @@
         channels.map((channel) => [entryId(starterEntry(channel, 0)), channel.avatarUrl]),
       );
       Object.keys(avatars).forEach((id) => lookedUp.add(id));
-      thumbnails = { ...thumbnails, ...avatars };
-      thumbnailStorage.write(JSON.stringify(thumbnails));
+      rememberThumbnails(avatars);
     } catch (e) {
       error = message(e);
     } finally {
@@ -470,8 +474,7 @@
     const known = untrack(() => thumbnails);
     void lookUpMissingThumbnails({ entries: pending, known, lookup }).then((found) => {
       if (Object.keys(found).length === 0) return;
-      thumbnails = { ...thumbnails, ...found };
-      thumbnailStorage.write(JSON.stringify(thumbnails));
+      rememberThumbnails(found);
     });
   });
   const addPasskeyHere = async (): Promise<string> => {
