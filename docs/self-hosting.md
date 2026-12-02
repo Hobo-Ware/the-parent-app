@@ -34,6 +34,12 @@ Environment:
   notification carries only the requested title, encrypted for the parent's
   browser; Google, Apple or Mozilla (the browser's push service) relays it.
 
+The parent web app's **Pair device** page links to the latest kids app from
+this repo's GitHub releases, with a download button and a QR code the child's
+phone can scan. Set the build setting `VITE_KIDS_APK_URL` to link your own
+`.apk` instead, or set it empty to hide the link; the page then tells parents to
+ask whoever runs the server for the file.
+
 ## API shape
 
 | Method | Path | Auth | Purpose |
