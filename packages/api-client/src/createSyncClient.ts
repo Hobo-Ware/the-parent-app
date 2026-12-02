@@ -96,6 +96,7 @@ export interface SyncClient {
 export type WebAuthnOptionsJSON = Record<string, unknown> & { readonly challenge: string };
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+const bearerJson = (token: string) => ({ ...bearer(token), 'content-type': 'application/json' });
 
 export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientConfig): SyncClient {
   const fetchImpl: FetchLike = fetch ?? ((input, init) => globalThis.fetch(input, init));
@@ -136,7 +137,7 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
     async registerPasskey({ familyId, ownerToken, response, vault }) {
       await request(`/families/${familyId}/passkeys`, {
         method: 'POST',
-        headers: { ...bearer(ownerToken), 'content-type': 'application/json' },
+        headers: bearerJson(ownerToken),
         body: JSON.stringify({ response, vault }),
       });
     },
@@ -167,7 +168,7 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
     async subscribePush({ familyId, ownerToken, subscription }) {
       await request(`/families/${familyId}/push/subscriptions`, {
         method: 'POST',
-        headers: { ...bearer(ownerToken), 'content-type': 'application/json' },
+        headers: bearerJson(ownerToken),
         body: JSON.stringify(subscription),
       });
     },
@@ -175,7 +176,7 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
     async unsubscribePush({ familyId, ownerToken, endpoint }) {
       await request(`/families/${familyId}/push/subscriptions`, {
         method: 'DELETE',
-        headers: { ...bearer(ownerToken), 'content-type': 'application/json' },
+        headers: bearerJson(ownerToken),
         body: JSON.stringify({ endpoint }),
       });
     },
@@ -221,7 +222,7 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
     async pushBundle({ familyId, ownerToken, signedBundle }) {
       await request(`/families/${familyId}/bundle`, {
         method: 'PUT',
-        headers: { ...bearer(ownerToken), 'content-type': 'application/json' },
+        headers: bearerJson(ownerToken),
         body: JSON.stringify({ signedBundle }),
       });
     },
@@ -241,7 +242,7 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
     async createRequest({ familyId, deviceToken, request: body }) {
       const res = await request(`/families/${familyId}/requests`, {
         method: 'POST',
-        headers: { ...bearer(deviceToken), 'content-type': 'application/json' },
+        headers: bearerJson(deviceToken),
         body: JSON.stringify(body),
       });
       const created = res.status === 201;
@@ -265,7 +266,7 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
     async decideRequest({ familyId, ownerToken, requestId, status }) {
       const res = await request(`/families/${familyId}/requests/${encodeURIComponent(requestId)}`, {
         method: 'PATCH',
-        headers: { ...bearer(ownerToken), 'content-type': 'application/json' },
+        headers: bearerJson(ownerToken),
         body: JSON.stringify({ status }),
       });
       return AccessRequestResponseSchema.parse(await res.json()).request;
