@@ -8,6 +8,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import app.theparentapp.kids.sync.JsonListFile
 import app.theparentapp.kids.sync.LocalStore
 import app.theparentapp.kids.youtube.VideoSummary
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,8 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -31,9 +30,8 @@ data class DownloadRecord(
     val bytes: Long = 0,
 )
 
-class DownloadsRepository(private val context: Context, private val store: LocalStore) {
-    private val json = Json { ignoreUnknownKeys = true }
-    private val serializer = ListSerializer(DownloadRecord.serializer())
+class DownloadsRepository(private val context: Context, store: LocalStore) {
+    private val file = JsonListFile(store, FILE, DownloadRecord.serializer())
     private val root = File(context.filesDir, "downloads").apply { mkdirs() }
 
     private val _items = MutableStateFlow(load())
@@ -91,12 +89,10 @@ class DownloadsRepository(private val context: Context, private val store: Local
         persist()
     }
 
-    private fun persist() = store.write(FILE, json.encodeToString(serializer, _items.value))
+    private fun persist() = file.write(_items.value)
 
     private fun load(): List<DownloadRecord> =
-        store.read(FILE)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }
-            ?.map { if (it.state == DownloadState.Downloading) it.copy(state = DownloadState.Queued) else it }
-            ?: emptyList()
+        file.read().map { if (it.state == DownloadState.Downloading) it.copy(state = DownloadState.Queued) else it }
 
     private fun workName(videoId: String) = "download-$videoId"
 

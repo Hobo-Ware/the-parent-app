@@ -3,18 +3,15 @@ package app.theparentapp.kids.sync
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 
 class RequestsRepository(
-    private val store: LocalStore,
+    store: LocalStore,
     private val api: SyncApi,
     private val whitelist: WhitelistRepository,
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
-    private val serializer = ListSerializer(AccessRequest.serializer())
+    private val file = JsonListFile(store, FILE, AccessRequest.serializer())
 
-    private val _requests = MutableStateFlow(load())
+    private val _requests = MutableStateFlow(file.read())
     val requests: StateFlow<List<AccessRequest>> = _requests.asStateFlow()
 
     fun find(target: String, refId: String): AccessRequest? =
@@ -35,17 +32,14 @@ class RequestsRepository(
     }
 
     fun clear() {
-        store.delete(FILE)
+        file.delete()
         _requests.value = emptyList()
     }
 
     private fun save(requests: List<AccessRequest>) {
-        store.write(FILE, json.encodeToString(serializer, requests))
+        file.write(requests)
         _requests.value = requests
     }
-
-    private fun load(): List<AccessRequest> =
-        store.read(FILE)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() } ?: emptyList()
 
     private companion object {
         const val FILE = "requests.json"

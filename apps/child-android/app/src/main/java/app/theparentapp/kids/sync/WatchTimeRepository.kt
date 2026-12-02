@@ -1,19 +1,16 @@
 package app.theparentapp.kids.sync
 
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 import java.time.LocalDate
 
 class WatchTimeRepository(
-    private val store: LocalStore,
+    store: LocalStore,
     private val api: SyncApi,
     private val whitelist: WhitelistRepository,
     private val nowMs: () -> Long = System::currentTimeMillis,
     private val today: () -> LocalDate = LocalDate::now,
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
-    private val serializer = ListSerializer(WatchTimeEntry.serializer())
-    private var pending: List<WatchTimeEntry> = load()
+    private val file = JsonListFile(store, FILE, WatchTimeEntry.serializer())
+    private var pending: List<WatchTimeEntry> = file.read()
     private var lastUploadMs = 0L
 
     fun add(channelId: String, channelTitle: String, playedMs: Long) {
@@ -34,17 +31,14 @@ class WatchTimeRepository(
     }
 
     fun clear() {
-        store.delete(FILE)
+        file.delete()
         pending = emptyList()
     }
 
     private fun save(next: List<WatchTimeEntry>) {
         pending = next
-        store.write(FILE, json.encodeToString(serializer, next))
+        file.write(next)
     }
-
-    private fun load(): List<WatchTimeEntry> =
-        store.read(FILE)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() } ?: emptyList()
 
     private companion object {
         const val FILE = "watch-time.json"
