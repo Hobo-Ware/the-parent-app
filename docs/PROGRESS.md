@@ -5,7 +5,7 @@ you finish a meaningful unit of work, add a dated line to the Changelog and tick
 the relevant status. The authoritative plan is `docs/MASTER-PLAN.md`; this is the
 "where are we" companion.
 
-_Last updated: 2026-12-02. Code lives in the private repo `Hobo-Ware/the-parent-app`._
+_Last updated: 2026-12-03. Code lives in the public repo `Hobo-Ware/the-parent-app` (public since 2026-12-03)._
 _Current goal: the child app installed on a real Android phone - reached; next is real YouTube discovery for parents._
 
 ## Snapshot
@@ -84,6 +84,10 @@ hyphens only (no em/en dashes).
 
 ## Changelog
 
+- **2026-12-03** - the repo is public, the kids app ships as a signed APK on
+  GitHub releases (v0.1.0), and a presentation site with screenshots lives in
+  `site/`, deployed by `.github/workflows/pages.yml` to
+  https://theparentapp.hoboware.dev.
 - **2026-12-02** - repo hygiene and docs: agent rules match the real apps
   (new `android.md`), CI tests and builds the Android app, local sqlite files
   untracked and purged from history, a refactor pass across sync-core,

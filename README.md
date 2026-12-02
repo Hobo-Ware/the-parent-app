@@ -2,6 +2,8 @@
 
 A free and open-source, **whitelist-first** suite of parental-control tools.
 
+Website: https://theparentapp.hoboware.dev · Kids app: [latest APK](https://github.com/Hobo-Ware/the-parent-app/releases/latest/download/kids.apk)
+
 > *Volition [Medium]:* You cannot filter the whole world. The world is too
 > large and too loud, and it was never going to ask your permission. But you can
 > build one good, quiet room inside it - and decide, with your own two hands,
