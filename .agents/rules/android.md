@@ -70,3 +70,11 @@ The code principles apply, in Kotlin terms:
   builds never allow cleartext traffic.
 - A screen or playback claim needs the app driven on an emulator or phone and
   a screenshot you looked at.
+
+## Playback and distribution
+
+- Playback, search and downloads go through NewPipe's extractor. This is the
+  owner's decision (2026-12-02): keep NewPipe, and the app is sideload only.
+- Never add a store listing, store SDK or store-only build step, and never
+  swap NewPipe for the YouTube IFrame player, unless the owner asks.
+- Releases ship as signed APKs (`assembleKidsRelease`, `assembleHughRelease`).

@@ -18,7 +18,7 @@
 
 > **What is actually built (2026-12-02).** Where the build and the plan below differ, the build wins and this list says how. `docs/PROGRESS.md` has the dated changelog.
 > - **Child app = native Android (Kotlin + Jetpack Compose)** in `apps/child-android`, not Lynx or RN/Expo. Two flavors: `kids` and `hugh` (same app, own name and icon). The RN/Expo `child-mobile` app was removed on 2026-11-29. Phone first; the Android TV pass is still to do.
-> - **Child playback and search use NewPipe's extractor on the phone**, not the YouTube IFrame player. Approved videos can be downloaded (up to 480p) for offline watching. This goes against the ToS stance in §8.1; see the open risk there.
+> - **Child playback and search use NewPipe's extractor on the phone**, not the YouTube IFrame player. Approved videos can be downloaded (up to 480p) for offline watching. **Owner decision, 2026-12-02: keep NewPipe; the child app is sideload only** (APK, no app store). See §8.1.
 > - **Child search stays (owner, 2026-12-02).** Every unapproved result is locked; the child can only tap **Ask to watch** or **Ask to subscribe**, which lands in the parent's Requests view.
 > - **Parent app = `apps/parent-web`**, a Vite + Svelte 5 SPA that installs as a PWA (Web Push for new requests). No native parent app exists yet; the Lynx parent app is still a plan.
 > - **Parent discovery today:** starter packs (`packages/packs`), "Add from YouTube link" (oEmbed and channel page lookup in `youtube-curator`), and the child's requests. No YouTube Data API, no Google OAuth and no suggestions engine yet. The Phase 3.5 `suggestions` package and the Discover view were removed on 2026-11-29.
@@ -385,13 +385,13 @@ The load-bearing precedent (verified) is **Plausible Analytics**: an **AGPL open
 | Risk | Mitigation |
 | --- | --- |
 | Data API quota (10k units/day; search = 100/call; quota is per-*project*) | **Managed shared quota + heavy caching + Packs-first discovery** (§3.1), since child playback costs 0 quota and kids content overlaps across families. Apply for a quota increase early; prefer 1-unit endpoints over search; per-account rate-limit. **BYOK optional** for power users/self-hosters. Quota is a rate cap, not a dollar cost - no infra-cost risk. |
-| ToS on playback (must use official player; no ad-strip/stream-rip) | Planned: the **official IFrame Player**, never stripping YouTube's in-player ads, no `youtube-dl`-style extraction. **Open risk (2026-12-02):** the built child app plays, searches and downloads through NewPipe's extractor, which is that kind of extraction. Fine for sideloaded family use; it blocks a Play Store listing and the managed cloud's terms until the owner decides to keep it or move to the official player. |
+| ToS on playback (official player only; no ad-strip/stream-rip) | **Decided 2026-12-02: keep NewPipe, sideload only.** The child app plays, searches and downloads through NewPipe's extractor, which YouTube's terms do not allow, so it is never listed on the Play Store or any other store; families install the APK themselves. Accepted risk: YouTube changes can break playback until NewPipe updates. The original plan (official IFrame Player, no extraction) only comes back if a store listing is ever wanted. |
 | OAuth verification for sensitive scopes | Budget for Google's verification; minimal read-only scopes; privacy policy ready. |
 | API deprecation | Isolate all YT coupling in `youtube-curator`; whitelist is platform-agnostic so a future Vimeo/podcast curator is additive. |
 
 ### 8.2 App-store restrictions
 - Apple parental-control removals → stay in "kids content player" lane, not device management; use Kids Category compliance (no third-party ads/SDKs, parental gate). OTA only for whitelist fixes, never feature-smuggling.
-- Today the child app is sideloaded as an APK (no store). A Play Store listing needs the §8.1 playback risk settled first.
+- The Android child app is sideload only (owner, 2026-12-02), so store kids-category rules do not apply to it. They still apply to any future iOS or store-listed app.
 
 ### 8.3 Data privacy & security
 - Minimal data (whitelist + pairing material only); **signed sync bundles** so a child device can't be fed an altered/expanded whitelist via MITM; short-lived, revocable, read-only, device-bound pairing tokens; secure self-host defaults (HTTPS required, LAN-bound unless opened). COPPA/CAADCA: see §5.
@@ -411,14 +411,13 @@ The load-bearing precedent (verified) is **Plausible Analytics**: an **AGPL open
 - **Monetization: open-core + managed-cloud subscription** primary; donations supplement. Validate kids-niche willingness-to-pay with a paid beta [DR].
 - **Compliance: pursue kidSAFE+ COPPA Safe Harbor early; architect to amended COPPA now; treat CAADCA as monitor-not-hardcode** [DR] (see §5).
 
-**Remaining open (need owner input, not research):** final cloud price point; whether to incorporate a foundation (à la Open Home Foundation) for donation governance; whether the child app keeps NewPipe extraction or moves to the official player (§8.1). Answered: Android ships the Child app first.
+**Remaining open (need owner input, not research):** final cloud price point; whether to incorporate a foundation (à la Open Home Foundation) for donation governance; Answered: Android ships the Child app first; it keeps NewPipe and is sideload only (§8.1).
 
 ---
 
 ## 9. Immediate Next Actions
 Phases 0-2 and the Phase 3 loop are built. The ordered next steps live in `docs/PROGRESS.md`. Still open from the original list:
-1. **Decide:** keep NewPipe extraction in the child app or move to the official player (§8.1).
-2. **Open Collective + GitHub Sponsors** set up at launch of the public repo (start the donation flywheel early) [GHS][OC].
+1. **Open Collective + GitHub Sponsors** set up at launch of the public repo (start the donation flywheel early) [GHS][OC].
 
 ---
 
