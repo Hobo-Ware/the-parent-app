@@ -16,16 +16,27 @@
 > - **Infra: Cloudflare-first, free-tier-native** - the managed cloud runs on $0 infra (Workers + SQLite Durable Objects + D1 + Pages + R2) until subscriptions cover paid usage. Local-first design keeps requests minimal; ~10k active families fit the free tier (§2.4). [DR-cf]
 > - **Target user = average parent+, zero-config by default.** YouTube discovery is **managed** (shared quota + caching + Packs-first) - no Google Cloud project or API key required. BYOK is an optional power-user/self-host escape hatch, never the default (§3.1).
 
+> **What is actually built (2026-12-02).** Where the build and the plan below differ, the build wins and this list says how. `docs/PROGRESS.md` has the dated changelog.
+> - **Child app = native Android (Kotlin + Jetpack Compose)** in `apps/child-android`, not Lynx or RN/Expo. Two flavors: `kids` and `hugh` (same app, own name and icon). The RN/Expo `child-mobile` app was removed on 2026-11-29. Phone first; the Android TV pass is still to do.
+> - **Child playback and search use NewPipe's extractor on the phone**, not the YouTube IFrame player. Approved videos can be downloaded (up to 480p) for offline watching. This goes against the ToS stance in §8.1; see the open risk there.
+> - **Child search stays (owner, 2026-12-02).** Every unapproved result is locked; the child can only tap **Ask to watch** or **Ask to subscribe**, which lands in the parent's Requests view.
+> - **Parent app = `apps/parent-web`**, a Vite + Svelte 5 SPA that installs as a PWA (Web Push for new requests). No native parent app exists yet; the Lynx parent app is still a plan.
+> - **Parent discovery today:** starter packs (`packages/packs`), "Add from YouTube link" (oEmbed and channel page lookup in `youtube-curator`), and the child's requests. No YouTube Data API, no Google OAuth and no suggestions engine yet. The Phase 3.5 `suggestions` package and the Discover view were removed on 2026-11-29.
+> - **Sync Core = one Hono app** (`apps/sync-core`): a Cloudflare Worker on D1 that also serves the parent dashboard, or Bun + SQLite for self-host. Plain SQL, no Drizzle. No Durable Objects, R2 or Pages yet.
+> - **Sync moves whole signed bundles** (Ed25519, checked on the phone). Automerge lives in `packages/core` but is not wired into sync yet.
+> - **Parent auth:** passkeys (SimpleWebAuthn, the parent link sealed with the passkey's PRF key), parent links and recovery codes, and open sign-up behind a proof of work and a per-IP limit. Child: device pairing token from a QR code.
+> - **Also built:** access requests, connected phones with Disconnect, and per-channel daily watch totals kept 30 days (see `product-principles.md` section 4).
+
 ---
 
 ## 0. Guiding Principles (non-negotiable)
 
-1. **Default-deny.** No "blocklist" exists in the data model. Empty DB = child sees nothing. No adversarial cat-and-mouse with new bad content - the opposite philosophy of every incumbent.
+1. **Default-deny.** No "blocklist" exists in the data model. Empty DB = child sees nothing. Block lists exist only to remove: the child app hides known-bad search results, and the parent can flag requests from blocked channels. A block list never grants access. No adversarial cat-and-mouse with new bad content - the opposite philosophy of every incumbent.
 2. **Curator / Consumer split.** Parent app: authenticated, write-capable, the *only* place suggestions appear. Child app: read-only against the whitelist, no path (hidden or otherwise) to unapproved content.
 3. **Suggestions never reach the consumer.** Discovery/ranking/"you might also approve" live only in the Parent app. Child app has no related rail, no algorithm, no autoplay into non-whitelisted content. It may have locked search: unapproved results never play and only offer a request to the parent (decided 2026-12-02).
 4. **No surveillance of the child.** This is the ethical and competitive differentiator. Bark's model is to read a child's texts/email/images and alert parents [SW]. We reject that. The Child app collects no behavioral data shipped to third parties. Kids deserve guardrails, not a panopticon - and teens resent monitoring, which drives them to workarounds [APL-gaps].
 5. **Local-first, self-hostable, no mandatory cloud.** Full stack must run on a home network with zero external accounts. Optional hosted sync is convenience, never a requirement. (This is also the foundation of the business model - see §9.)
-6. **Write business logic once (framework-agnostic TS core).** All domain logic - the whitelist schema, validation, sync protocol, pairing, API clients - lives in plain TypeScript packages with **zero UI-framework dependency**, consumed identically by RN/Lynx mobile and Svelte web. UI frameworks are swappable; the core is not. No domain rule may be duplicated in a UI layer. This is what makes the entire suite maintainable and what lets us pick the *best* (and lightest, and most-native) UI tech per platform without forking logic.
+6. **Write business logic once (framework-agnostic TS core).** All domain logic - the whitelist schema, validation, sync protocol, pairing, API clients - lives in plain TypeScript packages with **zero UI-framework dependency**, consumed by the Svelte web app and the Sync Core. The native Android child app does not import TypeScript; it checks the same signed bundles against test vectors generated from the TS core (`bun run vectors`), so both sides agree byte for byte. UI frameworks are swappable; the core is not. No domain rule may be duplicated in a UI layer. This is what makes the entire suite maintainable and what lets us pick the *best* (and lightest, and most-native) UI tech per platform without forking logic.
 
 ---
 
@@ -37,14 +48,14 @@ A monorepo of independent-but-composable tools, all sharing one **whitelist** an
 
 | Tool | Platform | Role | Status |
 | --- | --- | --- | --- |
-| **YT Curator** (Parent) | iOS, Android, Web | Authenticated. Browse YouTube, get suggestions, approve channels/playlists/videos. | MVP |
-| **YT Player** (Child) | iOS, Android, Android TV, tablet | Locked player. Grid of approved content, locked search with Ask to watch. No comments/Shorts/algorithm. | MVP |
+| **YT Curator** (Parent) | Web (installable PWA); native iOS/Android later | Authenticated. Starter packs, add from a YouTube link, answer the child's requests, approve channels/playlists/videos. | Built (`apps/parent-web`) |
+| **YT Player** (Child) | Android phone and tablet; Android TV and iOS later | Locked player. Home of approved content, locked search with Ask to watch, offline downloads. No comments/Shorts/live/algorithm. | Built (`apps/child-android`) |
 | **Kid Launcher** | Android (launcher replacement) | Home screen showing only parent-approved installed apps. Default-deny app access. | Phase 4 |
 | **Safe Contacts** | iOS, Android | Messaging/calls to parent-approved contacts only. Whitelist of people, not content. | Phase 5 |
-| **Browser Guard** | Chrome/Firefox/Edge (MV3) | Default-deny web navigation on a desktop browser. | Phase 4 |
+| **Browser Guard** | Chrome/Firefox/Edge (MV3) | Default-deny web navigation on a desktop browser. | Phase 4 (rule core built in `packages/web-guard`) |
 | **Net Guard** | DNS / local resolver | Network-level default-deny for unmanaged devices (TVs, consoles). | Phase 6 |
-| **Curator Packs** | Marketplace in Parent app | Community/expert-curated shareable whitelists ("Toddler STEM", "Homeschool K-2"). | Phase 7 |
-| **Sync Core** | Self-hostable backend (optional) | Authoritative whitelist store + sync fabric. | MVP |
+| **Curator Packs** | Marketplace in Parent app | Community/expert-curated shareable whitelists ("Toddler STEM", "Homeschool K-2"). | Phase 7 (built-in starter packs ship today) |
+| **Sync Core** | Self-hostable backend (optional) | Stores and relays signed whitelist bundles, pairing, requests. | Built (`apps/sync-core`, deployed on Workers) |
 
 ### 1.2 The market wedge (why this wins)
 
@@ -66,16 +77,16 @@ The 2026 parental-control market is **$1.2-1.8B, growing 11-18%/yr** toward $4-5
 ```
                          ┌──────────────────────────┐
                          │      PARENT APP           │
-   YouTube Data API ───► │   (Curator, authed)       │
-   (parent's OAuth)      │  browse + suggestions +    │
-                         │  Curator Packs marketplace │
+   YouTube link lookup ─►│   (Curator, authed)       │
+   (oEmbed, channel page)│  starter packs + links +   │
+                         │  child's access requests   │
                          │  approve → mutate whitelist│
                          └────────────┬──────────────┘
                                       │ writes (signed)
                                       ▼
                     ┌─────────────────────────────────────┐
                     │   WHITELIST (single source of truth) │
-                    │   packages/whitelist-core (Zod+CRDT) │
+                    │   packages/core (Zod, signed bundles)│
                     │   storage: LAN | self-host | cloud   │
                     └──┬─────────┬──────────┬─────────┬────┘
             read-only  │         │          │         │
@@ -85,6 +96,8 @@ The 2026 parental-control market is **$1.2-1.8B, growing 11-18%/yr** toward $4-5
                   │ (Child) │ │ (apps) │ │ Guard  │ │ (DNS)    │
                   └────────┘ └────────┘ └────────┘ └──────────┘
 ```
+
+Today only the YT Player box exists on the consumer side. Its one way back to the parent is an access request ("Ask to watch" / "Ask to subscribe"), which never grants playback by itself.
 
 The whitelist is the spine. Parent writes; every other surface reads. The schema is **content-type-agnostic** - a `WhitelistEntry` can be a YouTube channel, a website, an installed app, a contact, or a DNS domain. That polymorphism is what lets one core power the whole suite.
 
@@ -96,6 +109,8 @@ The whitelist is the spine. Parent writes; every other surface reads. The schema
 
 **Build order:** Self-hosted Sync Core first (forces a clean client/server contract); LAN-embedded = "Sync Core embedded in the Parent app"; managed cloud = the same server we operate.
 
+**Today:** self-host (Bun + SQLite) and the managed cloud (one Worker + D1) both run. LAN-embedded is not built.
+
 ---
 
 ## 2. Tech Stack Justification
@@ -105,19 +120,20 @@ The whitelist is the spine. Parent writes; every other surface reads. The schema
 | Layer | Choice | Why |
 | --- | --- | --- |
 | Monorepo | **Turborepo + Bun workspaces** | Bun is the package manager, runtime, and test runner (one fast tool, no separate Node/Vitest); Turborepo adds the cross-package task graph + caching. Nx is overkill when ~90% is TS. |
-| Mobile (Parent first, then Child/Launcher/Contacts) | **Lynx (ByteDance)**, authored in **Svelte-on-Lynx** | True native rendering (PrimJS dual-thread engine, TikTok-production-proven), web-like authoring, **supports Svelte** → unifies the UI language with the web. Consumes the same TS core. **Staged adoption (see §2.3):** pilot on the Parent app (no video/TV needs); Child player gated on resolving 2 Lynx blockers - no mature native video component yet, and **no Android TV/tvOS** (open issue #164). |
-| Mobile fallback (Child player) | **React Native (Expo)** | Documented fallback if Lynx's video + Android-TV story isn't ready by Phase 3. Mature `react-native-youtube-iframe`, Android TV, OTA via EAS. The TS core is identical either way, so this is a UI-layer swap, not a rewrite. |
-| Parent web | **Svelte 5** (MVP: Vite SPA → SvelteKit later) | Lightweight: smaller bundles, less boilerplate. The TS domain core is framework-agnostic so nothing is lost. **MVP ships as a Vite + Svelte 5 SPA** (lowest config, browser-reviewable in one command); graduates to SvelteKit when SSR, routing, or a colocated marketing site is needed. Same Svelte authoring model as Lynx mobile. |
+| Child app (built) | **Native Android: Kotlin + Jetpack Compose**, JDK 21, Gradle | Chosen over Lynx and RN/Expo once Android TV and offline video became MVP needs. Plays and searches through NewPipe's extractor; checks the parent's Ed25519 signature itself. Flavors `kids` and `hugh`. |
+| Mobile (Parent, Launcher/Contacts; not started) | **Lynx (ByteDance)**, authored in **Svelte-on-Lynx** | True native rendering (PrimJS dual-thread engine, TikTok-production-proven), web-like authoring, **supports Svelte** → unifies the UI language with the web. Consumes the same TS core. **Staged adoption (see §2.3):** pilot on the Parent app (no video/TV needs); Child player gated on resolving 2 Lynx blockers - no mature native video component yet, and **no Android TV/tvOS** (open issue #164). |
+| Mobile fallback (Child player) - superseded | **React Native (Expo)** | Tried and removed on 2026-11-29 in favor of native Android. Documented fallback if Lynx's video + Android-TV story isn't ready by Phase 3. Mature `react-native-youtube-iframe`, Android TV, OTA via EAS. The TS core is identical either way, so this is a UI-layer swap, not a rewrite. |
+| Parent web | **Svelte 5** (MVP: Vite SPA → SvelteKit later). Built as a Vite SPA and installable PWA, served by the Sync Core Worker. | Lightweight: smaller bundles, less boilerplate. The TS domain core is framework-agnostic so nothing is lost. **MVP ships as a Vite + Svelte 5 SPA** (lowest config, browser-reviewable in one command); graduates to SvelteKit when SSR, routing, or a colocated marketing site is needed. Same Svelte authoring model as Lynx mobile. |
 | Browser extension | **WXT + Svelte + TS** | MV3 **bundle size is load-bearing** (smaller content script = faster, less memory); Svelte's near-zero runtime is a genuine win here. WXT supports Svelte first-class; one codebase → Chrome/FF/Edge; reuses `whitelist-core`. |
 | Shared logic | **TypeScript packages** | One language across mobile/web/extension/backend. A schema change is one PR the type-checker propagates everywhere. **This is the real reuse axis** - framework-agnostic, so RN (mobile) + Svelte (web/ext) consume it identically. |
-| Backend | **Hono** (Cloudflare Workers + Node targets) | Same backend code runs on Workers (managed cloud) and Node/Docker (self-host). Cloudflare-first, **free-tier-native** (§2.4). |
-| Sync rooms | **Durable Objects (SQLite-backed)**, one per family | On the **free plan** (5GB total, not billed for storage); colocates the family CRDT doc + compute. WebSocket hibernation = idle connections cost nothing. |
-| DB | **D1 (cloud, cross-family metadata) + SQLite (self-host/LAN)** via **Drizzle** | Both SQLite-dialect → one schema, one query layer, two targets. D1 free tier (5GB, 100k row-writes/day) is ample - whitelist writes are rare. Per-family state lives in the DO, not D1. |
-| Static + assets | **Cloudflare Pages (SvelteKit) + R2 (bundles)** | Pages hosts the web app/docs free; R2 stores signed whitelist bundles with **zero egress fees**. KV avoided as a write store (1k writes/day cap). |
-| Whitelist data model | **Automerge (CRDT)** | Multiple parents curate offline and merge cleanly; whitelist is append-mostly → ideal for CRDTs; transport-agnostic across LAN/self-host/cloud. Scoped to the allowlist doc only. |
-| Auth | Parent: **passkeys/email-link** + Google OAuth (for YT Data API). Child: **device pairing token** (never a kid-managed password). | Minimal, passwordless, revocable. |
+| Backend | **Hono** (Cloudflare Workers + Bun targets) | Same backend code runs on Workers (managed cloud) and Bun + SQLite (self-host). Cloudflare-first, **free-tier-native** (§2.4). |
+| Sync rooms (not built) | **Durable Objects (SQLite-backed)**, one per family | On the **free plan** (5GB total, not billed for storage); colocates the family CRDT doc + compute. WebSocket hibernation = idle connections cost nothing. |
+| DB | **D1 (cloud) + SQLite (self-host/LAN)**, plain SQL with numbered migrations (no Drizzle) | Both SQLite-dialect → one schema, one query layer, two targets. D1 free tier (5GB, 100k row-writes/day) is ample - whitelist writes are rare. Per-family state lives in the DO, not D1. |
+| Static + assets | **Cloudflare Pages (SvelteKit) + R2 (bundles)**. Today the Worker's static assets serve the dashboard and D1 holds the bundles. | Pages hosts the web app/docs free; R2 stores signed whitelist bundles with **zero egress fees**. KV avoided as a write store (1k writes/day cap). |
+| Whitelist data model | **Automerge (CRDT)**. In `packages/core`, not yet used by sync, which moves whole signed bundles. | Multiple parents curate offline and merge cleanly; whitelist is append-mostly → ideal for CRDTs; transport-agnostic across LAN/self-host/cloud. Scoped to the allowlist doc only. |
+| Auth | Parent: **passkeys** (built, with PRF-sealed parent link), parent links + recovery codes; Google OAuth only once the YT Data API lands. Child: **device pairing token** (never a kid-managed password). | Minimal, passwordless, revocable. |
 | Validation | **Zod** | Single runtime+compile-time source of truth, shared everywhere. |
-| CI/Release | **GitHub Actions + Changesets** (+ EAS if RN fallback used; Lynx Rspeedy toolchain otherwise) | Standard OSS combo; mobile build tool follows the chosen mobile framework. |
+| CI/Release | **GitHub Actions + Changesets**; a CI job tests and builds the Android app with Gradle | Standard OSS combo; mobile build tool follows the chosen mobile framework. |
 
 ### 2.2 The core bet: a framework-agnostic TS core, lightest UI per platform
 
@@ -130,6 +146,8 @@ With the core insulated, the UI layer is the lightest, most-native tool per plat
 "Shared components" across the mobile/DOM boundary was always a myth (native views ≠ DOM); the genuine win is **one TS core + one UI language (Svelte)**, not shared component code.
 
 ### 2.3 Lynx adoption is staged (de-risking the flagship)
+
+> **Outcome:** the Child gate below resolved to neither Lynx nor RN/Expo. The child app is native Android (see the status note at the top). The Parent app shipped as the web PWA first; a Lynx parent app is still open.
 
 Lynx is TikTok-production-proven but its third-party ecosystem is ~1 year old. Two concrete gaps block putting the **Child video player** on it today:
 1. **No mature native video component.** The Child app's whole job is locked YouTube-IFrame playback; RN has `react-native-youtube-iframe`, Lynx does not - we'd build and own a native module.
@@ -149,7 +167,7 @@ Lynx is TikTok-production-proven but its third-party ecosystem is ~1 year old. T
 
 1. **Local-first does the work; cloud is a thin sync relay.** All CRDT merging happens on the parent device; the cloud only stores + relays signed deltas. Sync touches the cloud a handful of times/day. (YouTube discovery is the one server-routed flow - see §3.1 - but it is occasional, cached, and Packs-first, so it stays well inside budget.)
 2. **One Durable Object per family** holds the CRDT whitelist in its SQLite - free, isolated, compute colocated with data. No per-request DB round-trips.
-3. **WebSocket hibernation, never polling.** Push sync via hibernatable DO WebSockets - idle connections don't burn the request budget. Polling would blow the 100k/day cap; it's banned by design.
+3. **WebSocket hibernation, never polling.** (Not built yet: the child app pulls the bundle, and parent-web polls requests every 20 s only while the page is visible.) Push sync via hibernatable DO WebSockets - idle connections don't burn the request budget. Polling would blow the 100k/day cap; it's banned by design.
 4. **Static on Pages + R2, zero egress.** SvelteKit dashboard, docs, and downloadable signed whitelist bundles serve from Pages/R2 at no cost.
 5. **Self-host is the pressure valve.** Power users self-host (zero cost to us) and reduce load on our free-tier cloud - the AGPL + local-first design actively offloads us.
 6. **Cost-ceiling monitor.** Alert at ~70% of any free-tier limit. Crossing a limit means we have enough active families to justify enabling the paid plan - **growth itself funds the upgrade.**
@@ -180,7 +198,7 @@ The suite strategy: **win YouTube first** (clearest pain, clearest wedge vs Whit
 **Target user is the average parent, not a developer.** So the default experience requires **no Google Cloud project, no API keys, no technical setup** - open the app, search/browse, tap Approve.
 
 Key facts that make this frugal *and* simple:
-- **Child playback uses zero Data API quota** - the IFrame player streams directly from YouTube. Quota is only ever spent on *parent curation/discovery*, which is occasional.
+- **Child playback and search use zero Data API quota** - the child app streams and searches through NewPipe's extractor on the phone. Quota is only ever spent on *parent curation/discovery*, which is occasional.
 - **YouTube Data API quota is per-project, not per-user** - so OAuth sign-in alone would not isolate quota; the real levers are caching + cheap endpoints + Packs.
 
 **Three access tiers:**
@@ -191,53 +209,43 @@ Key facts that make this frugal *and* simple:
 | **Connected (optional)** | Parents who want their own subs/playlists | One-tap "Sign in with Google" (OAuth) to import their subscriptions. Still uses managed quota + cache. Zero setup beyond the tap. |
 | **BYOK (optional, advanced)** | Power users + self-hosters | Plug in your own API key for unlimited personal quota. The natural default for self-hosters (own backend + own key). **Never required.** |
 
+**Today:** no Data API calls are made. Parents add content from starter packs, a pasted YouTube link, or the child's requests.
+
 **Keeping shared quota viable:** apply for a YouTube quota increase early; cache all metadata; prefer cheap endpoints (channels/playlists/videos = 1 unit) over `search.list` (100 units); make Packs the main discovery surface; per-account search rate-limit. The shared API key lives server-side only (never in the client), so it can't be extracted/abused. *Note: YouTube quota is a rate cap, not a dollar cost - this does not affect the $0-infra promise (§2.4).*
 
 ---
 
 ## 4. Monorepo Directory Structure
 
+What exists today:
+
 ```
 the-parent-app/
-├── README.md  LICENSE  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
-├── turbo.json  package.json (Bun workspaces)  tsconfig.base.json
-├── .changeset/   .github/workflows/   .github/ISSUE_TEMPLATE/
+├── README.md  LICENSE  CONTRIBUTING.md  SECURITY.md
+├── turbo.json  package.json (Bun workspaces)  tsconfig.base.json  eslint.config.mjs
+├── .changeset/   .github/workflows/
 │
 ├── apps/
-│   ├── parent-mobile/      # Lynx (Svelte-on-Lynx) - Curator (iOS/Android)
-│   ├── parent-web/         # SvelteKit - Curator dashboard + Packs marketplace
-│   ├── child/              # Lynx if video+TV ready, else RN/Expo fallback - YT Player (phone/tablet/TV)
-│   ├── kid-launcher/       # Lynx (Android) - launcher replacement
-│   ├── safe-contacts/      # Lynx - approved-contacts messaging
-│   ├── browser-guard/      # WXT + Svelte extension (Chrome/FF/Edge)
-│   └── sync-core/          # Hono backend (Workers + Node targets)
+│   ├── parent-web/         # Vite + Svelte 5 PWA - Curator dashboard (starter packs, links, requests, pairing)
+│   ├── sync-core/          # Hono backend (Workers + D1, Bun + SQLite); also serves parent-web
+│   └── child-android/      # Kotlin + Compose kid app (flavors kids, hugh)
 │
 ├── packages/
-│   ├── whitelist-core/     # THE schema. Polymorphic WhitelistEntry, Zod, invariants, CRDT.
-│   ├── sync-protocol/      # typed client<->server contract + signed bundles
-│   ├── api-client/         # typed Sync Core client (all consumers)
-│   ├── youtube-curator/    # YouTube Data API wrapper - PARENT ONLY (boundary-enforced)
-│   ├── packs/              # Curator Packs format, signing, review/import - PARENT ONLY
-│   ├── suggestions/        # PARENT ONLY - orchestrator + sources/ (MVP: related-channels, pack-matches) + safety-filter + ranker
-│   ├── ui-mobile/          # Lynx (Svelte-on-Lynx) component kit (mobile apps)
-│   ├── ui-web/             # Svelte component kit (web + extension)
-│   ├── design-tokens/      # shared colors/spacing/type - framework-agnostic
-│   ├── core/               # ⭐ framework-agnostic TS domain core (Principle 6) - zero UI deps
-│   ├── player/             # locked-down player (no related/comments/Shorts/ads-UI we control)
-│   ├── pairing/            # QR + token device pairing
-│   └── config/             # eslint/tsconfig/prettier presets
+│   ├── core/               # framework-agnostic TS domain core (Principle 6): whitelist, entries, signed bundles, pairing, CRDT
+│   ├── sync-protocol/      # Zod wire contract
+│   ├── api-client/         # typed Sync Core client
+│   ├── youtube-curator/    # YouTube link lookup - PARENT ONLY (boundary-enforced)
+│   ├── packs/              # starter packs + block lists - PARENT ONLY
+│   ├── web-guard/          # Browser Guard default-deny rule core
+│   └── config/             # shared ESLint baseline
 │
-├── services/
-│   └── net-guard/          # DNS resolver config/recipe (Pi-hole/Unbound/AdGuard Home)
-│
-├── docs/
-│   ├── architecture.md  whitelist-model.md  sync-topologies.md
-│   ├── threat-model.md  self-hosting.md  child-safety-compliance.md
-│   └── business-model.md
-└── tools/scripts/
+├── tests/                  # headless parent -> child loop against an in-process Sync Core
+└── docs/                   # MASTER-PLAN, PROGRESS, dpia, threat-model, self-hosting, local-loop
 ```
 
-**Boundary enforced by the dependency graph:** `youtube-curator`, `packs`, and `suggestions` (search + discovery + ranking) are dependencies of `parent-*` apps **only**. The `child`/`kid-launcher` apps physically cannot import them - Turborepo tags + `eslint-plugin-boundaries` fail the build otherwise. *Principle 3 is mechanically enforced, not just documented.*
+Planned, not started: `parent-mobile`, `kid-launcher`, `safe-contacts` and `browser-guard` apps; `services/net-guard`; a parent-only `suggestions` package (a first version was built in Phase 3.5 and removed on 2026-11-29).
+
+**Boundary enforced by the dependency graph:** `youtube-curator` and `packs` (and any future `suggestions`) are dependencies of parent apps **only**. A consumer app that imports them fails lint - a default-deny `no-restricted-imports` rule in `eslint.config.mjs`. The Kotlin child app has no TypeScript dependencies at all. Locked child search is allowed (§0, Principle 3), but it ranks nothing of its own and only leads to a request. *Principle 3 is mechanically enforced, not just documented.*
 
 ---
 
@@ -303,17 +311,22 @@ Each phase ends with a verifiable goal.
 
 ### Phase 3 - Parent & Child MVP (weeks 5-9) - the headline demo
 **Goal:** parent approves a channel on their phone; within seconds the child grid shows only that channel and plays it, with no path to anything else.
+
+> **As built:** the parent side is the web PWA, the child side is the native Android app, and that loop is built: approve in the dashboard, the phone pulls the signed bundle and plays only what it allows. Discovery is starter packs, links and child requests, not the Data API. The two bullets below are the original plan.
+
 - **Parent: ships on Lynx (Svelte-on-Lynx)** - proves the Lynx + Svelte + TS-core stack on a video/TV-free surface. Google OAuth → YouTube Data API (`youtube-curator`); browse/search; **Approve** → `WhitelistEntry`; pair child (QR).
 - **Child player framework gate (decide at start of Phase 3):** ship on Lynx **iff** a production-grade Lynx YouTube/video module exists **and** Android-TV support has landed; **else ship Child on RN/Expo** (same TS core, UI-layer only). Either way: read-only consume; grid of approved content; `player` with related/comments/Shorts/up-next suppressed; offline bundle cache.
 **Verify:** fresh child device = empty grid; approve one channel → grid shows only it; no reachable UI (deep links/back-button) to unapproved content; player runs natively on the chosen framework (incl. Android TV if targeted).
 
 ### Phase 3.5 - Suggestions engine (Parent-only) (weeks 9-10)
+
+> Built on 2026-06-25, then removed with the Discover view on 2026-11-29. To be rebuilt when real discovery lands.
 Decomposed pipeline in `packages/suggestions/` (parent-only, boundary-enforced): single-responsibility **sources** behind one `(context) -> Candidate[]` interface → **safety-filter** (dedup vs approved; enforce never-surface-to-child) → **ranker** → **orchestrator** that fans the sources out and merges.
 - **MVP ships two sources only:** `related-channels` (YT relations of approved channels) + `pack-matches` (relevant Curator Packs). The interface makes `creator-expansion` and `co-approval` drop-in later, as need arises - not built up front (YAGNI).
 **Verify:** suggestions render in Parent; adding a third source touches no existing source; static analysis confirms `packages/suggestions` is absent from every Child/consumer bundle.
 
 ### Phase 4 - Browser Guard + Kid Launcher (weeks 10-14)
-- Browser Guard: WXT MV3; `declarativeNetRequest` default-deny (catch-all block + allow exceptions); YouTube content script hides search/Shorts/related; parent-account-locked settings.
+- Browser Guard: WXT MV3 (rule core in `packages/web-guard` is built; the extension shell is not); `declarativeNetRequest` default-deny (catch-all block + allow exceptions); YouTube content script hides search/Shorts/related; parent-account-locked settings.
 - Kid Launcher (Android): launcher replacement listing only approved app package IDs.
 **Verify:** one approved domain loads, all others blocked; launcher hides all non-approved apps; kid can't disable without the parent account.
 
@@ -327,7 +340,7 @@ DNS allowlist recipe (Pi-hole/Unbound/AdGuard Home) in **allow-only mode** fed b
 Shareable signed whitelist packs; in-Parent-app discovery; expert/community submission + review. **Verify:** importing a pack adds only its signed entries; packs never surface in any Child surface.
 
 ### Phase 8 - Hardening, Compliance, Launch (ongoing)
-E2E (Detox/Playwright); accessibility pass on Child app; complete `docs/`; one-command self-host; **security review + kidSAFE certification + DPIA** before public launch.
+E2E (Playwright for parent-web, device tests for the Android app); accessibility pass on Child app; complete `docs/`; one-command self-host; **security review + kidSAFE certification + DPIA** before public launch.
 
 ---
 
@@ -372,12 +385,13 @@ The load-bearing precedent (verified) is **Plausible Analytics**: an **AGPL open
 | Risk | Mitigation |
 | --- | --- |
 | Data API quota (10k units/day; search = 100/call; quota is per-*project*) | **Managed shared quota + heavy caching + Packs-first discovery** (§3.1), since child playback costs 0 quota and kids content overlaps across families. Apply for a quota increase early; prefer 1-unit endpoints over search; per-account rate-limit. **BYOK optional** for power users/self-hosters. Quota is a rate cap, not a dollar cost - no infra-cost risk. |
-| ToS on playback (must use official player; no ad-strip/stream-rip) | Use the **official IFrame Player / `react-native-youtube-iframe`**. Suppress *our* surrounding chrome (search/grid/related), **never** YouTube's in-player ads. Differentiator is *curation*, not ad-blocking. No `youtube-dl`-style extraction. |
+| ToS on playback (must use official player; no ad-strip/stream-rip) | Planned: the **official IFrame Player**, never stripping YouTube's in-player ads, no `youtube-dl`-style extraction. **Open risk (2026-12-02):** the built child app plays, searches and downloads through NewPipe's extractor, which is that kind of extraction. Fine for sideloaded family use; it blocks a Play Store listing and the managed cloud's terms until the owner decides to keep it or move to the official player. |
 | OAuth verification for sensitive scopes | Budget for Google's verification; minimal read-only scopes; privacy policy ready. |
 | API deprecation | Isolate all YT coupling in `youtube-curator`; whitelist is platform-agnostic so a future Vimeo/podcast curator is additive. |
 
 ### 8.2 App-store restrictions
-- Apple parental-control removals → stay in "kids content player" lane, not device management; use Kids Category compliance (no third-party ads/SDKs, parental gate). OTA only for JS/whitelist fixes, never feature-smuggling.
+- Apple parental-control removals → stay in "kids content player" lane, not device management; use Kids Category compliance (no third-party ads/SDKs, parental gate). OTA only for whitelist fixes, never feature-smuggling.
+- Today the child app is sideloaded as an APK (no store). A Play Store listing needs the §8.1 playback risk settled first.
 
 ### 8.3 Data privacy & security
 - Minimal data (whitelist + pairing material only); **signed sync bundles** so a child device can't be fed an altered/expanded whitelist via MITM; short-lived, revocable, read-only, device-bound pairing tokens; secure self-host defaults (HTTPS required, LAN-bound unless opened). COPPA/CAADCA: see §5.
@@ -392,20 +406,19 @@ The load-bearing precedent (verified) is **Plausible Analytics**: an **AGPL open
 
 ### 8.5 Decisions resolved (verified via deep research, 2026-06-24 - see §11)
 - **License: AGPL-3.0**, hosted cloud runs the *same* code (no feature-gated paywall). Plausible's MIT→AGPL switch (to stop corps exploiting permissive terms) + finlynq's same-code cloud are the precedents [DR]. Trade-off: deters some corporate adopters - acceptable for a consumer/family product.
-- **Framework: Lynx/Svelte-on-Lynx (native mobile, staged) + SvelteKit (web) + Svelte/WXT (extension)** on a framework-agnostic TS core (Principle 6). One Svelte authoring model end-to-end. *Caveat:* Lynx is TikTok-proven but young - no native video component and no Android TV yet (#164), so the Child player is gated behind those and falls back to RN/Expo if unmet by Phase 3 (§2.3). No verified head-to-head vs RN/Flutter on our exact workload exists - decision rests on native-fidelity + Svelte-unification, capped by the staged gate.
+- **Framework: Lynx/Svelte-on-Lynx (native mobile, staged) + SvelteKit (web) + Svelte/WXT (extension)** on a framework-agnostic TS core (Principle 6). *Superseded for the Child app:* native Android (Kotlin + Compose), see the status note at the top. One Svelte authoring model end-to-end. *Caveat:* Lynx is TikTok-proven but young - no native video component and no Android TV yet (#164), so the Child player is gated behind those and falls back to RN/Expo if unmet by Phase 3 (§2.3). No verified head-to-head vs RN/Flutter on our exact workload exists - decision rests on native-fidelity + Svelte-unification, capped by the staged gate.
 - **Sync: Automerge CRDT** for the allowlist doc, transport-agnostic across LAN/self-host/cloud; **self-hosted Sync Core built first**. *Caveat:* CRDT gives LWW convergence, not semantic merge, and at least one team (Cinapse) moved off CRDTs - so scope CRDTs to the allowlist, not all state [DR].
 - **Monetization: open-core + managed-cloud subscription** primary; donations supplement. Validate kids-niche willingness-to-pay with a paid beta [DR].
 - **Compliance: pursue kidSAFE+ COPPA Safe Harbor early; architect to amended COPPA now; treat CAADCA as monitor-not-hardcode** [DR] (see §5).
 
-**Remaining open (need owner input, not research):** final cloud price point; whether to incorporate a foundation (à la Open Home Foundation) for donation governance; which platform (iOS vs Android) ships the Child app first.
+**Remaining open (need owner input, not research):** final cloud price point; whether to incorporate a foundation (à la Open Home Foundation) for donation governance; whether the child app keeps NewPipe extraction or moves to the official player (§8.1). Answered: Android ships the Child app first.
 
 ---
 
 ## 9. Immediate Next Actions
-1. **Decide:** AGPL-3.0 (recommended) vs MIT; confirm RN/Expo; confirm sync build order.
-2. **Execute Phase 0** - repo scaffold + dependency-boundary guardrails (makes Principle 3 mechanical).
-3. **Stand up `whitelist-core`** (Phase 1) - everything depends on it; make it polymorphic from day one to serve the full suite.
-4. **Open Collective + GitHub Sponsors** set up at launch of the public repo (start the donation flywheel early) [GHS][OC].
+Phases 0-2 and the Phase 3 loop are built. The ordered next steps live in `docs/PROGRESS.md`. Still open from the original list:
+1. **Decide:** keep NewPipe extraction in the child app or move to the official player (§8.1).
+2. **Open Collective + GitHub Sponsors** set up at launch of the public repo (start the donation flywheel early) [GHS][OC].
 
 ---
 
@@ -447,7 +460,7 @@ Primary sources surfaced by the verification workflow (24/25 claims confirmed 3-
 ## 11. Verified open questions (research could not close)
 
 The deep-research pass flagged these as unresolved by evidence - decide with an owner, not more searching:
-1. **Lynx maturity for the Child player** - will a production-grade native video/YouTube module and Android-TV support (#164) land before Phase 3? This is the gate that decides Lynx vs the RN/Expo fallback for the flagship player. Track upstream + spike a video module early.
+1. **Lynx maturity for the Child player** - closed: the Child app went native Android instead. Still relevant if a Lynx parent app is built.
 2. **AGPL same-code-cloud vs feature-gated open-core** - finlynq (same code, no paid tiers) and Plausible (paid cloud) point different ways on core/cloud divergence.
 3. **CAADCA's concrete obligations + enforceability** are in active litigation (NetChoice v. Bonta) - legal review required.
 4. **Kids-niche willingness-to-pay** for a managed-cloud subscription is unproven; all $1M precedents are adjacent domains. Validate with a paid beta.
