@@ -1,6 +1,9 @@
 <script lang="ts">
-  import { type InstallApp } from '../lib/installApp';
+  import { onMount } from 'svelte';
+  import { fade } from 'svelte/transition';
+  import { type InstallApp, type InstallOffer } from '../lib/installApp';
   import { type PushController } from '../lib/pushNotifications';
+  import InstallSheet from './InstallSheet.svelte';
   import SettingsMenu from './SettingsMenu.svelte';
 
   let {
@@ -14,6 +17,21 @@
     installApp?: InstallApp;
     push?: PushController | null;
   } = $props();
+
+  let offer = $state<InstallOffer>('none');
+  let sheetOpen = $state(false);
+
+  onMount(() => {
+    if (!installApp) return;
+    const sync = () => (offer = installApp.offer());
+    sync();
+    return installApp.subscribe(sync);
+  });
+
+  function install() {
+    if (offer === 'prompt') void installApp?.install();
+    else sheetOpen = true;
+  }
 </script>
 
 <header class="ytbar">
@@ -35,6 +53,30 @@
   </div>
 
   <div class="ytbar-right">
-    <SettingsMenu {installApp} {push} />
+    {#if offer !== 'none'}
+      <button class="install-btn" onclick={install} transition:fade={{ duration: 160 }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" />
+        </svg>
+        Install app
+      </button>
+    {/if}
+    <SettingsMenu {push} />
   </div>
 </header>
+
+<InstallSheet bind:open={sheetOpen} />
+
+<style>
+  .install-btn {
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 0 14px 0 12px;
+  }
+  @media (hover: hover) {
+    .install-btn:hover:not(:disabled) {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
+  }
+</style>
