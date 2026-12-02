@@ -3,7 +3,9 @@ import {
   WatchTimeUploadSchema,
   type WatchTimeResponse,
 } from '@the-parent-app/sync-protocol/messages';
-import { type Device, type Family, type FamilyStore } from './store';
+import { type RequireDevice } from './RequireDevice';
+import { type RequireOwner } from './RequireOwner';
+import { type FamilyStore } from './store';
 
 export const WATCH_TIME_DAYS = 30;
 const DAY_MS = 86_400_000;
@@ -20,14 +22,8 @@ export function registerWatchTimeRoutes({
   app: Hono;
   store: FamilyStore;
   now: () => number;
-  requireOwner: (
-    familyId: string,
-    authHeader: string | undefined,
-  ) => Promise<{ family: Family } | { error: string; status: 401 | 404 }>;
-  requireDevice: (
-    familyId: string,
-    authHeader: string | undefined,
-  ) => Promise<{ device: Device } | { error: string; status: 403 | 404 }>;
+  requireOwner: RequireOwner;
+  requireDevice: RequireDevice;
 }): void {
   const firstKeptDay = () => utcDay(now() - (WATCH_TIME_DAYS - 1) * DAY_MS);
 

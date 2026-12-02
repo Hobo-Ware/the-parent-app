@@ -14,7 +14,8 @@ import {
 } from '@the-parent-app/sync-protocol/messages';
 import { fromBase64Url, toBase64Url } from './base64Url';
 import { type ChallengeSigner } from './challengeSigner';
-import { type Family, type FamilyStore } from './store';
+import { type RequireOwner } from './RequireOwner';
+import { type FamilyStore } from './store';
 
 const MAX_PASSKEYS_PER_FAMILY = 20;
 const SIGN_IN = 'passkey-sign-in';
@@ -42,10 +43,7 @@ export function registerPasskeyRoutes({
   signer: ChallengeSigner;
   origin: string;
   now: () => number;
-  requireOwner: (
-    familyId: string,
-    authHeader: string | undefined,
-  ) => Promise<{ family: Family } | { error: string; status: 401 | 404 }>;
+  requireOwner: RequireOwner;
   webauthn: WebAuthnVerifier;
 }): void {
   const rpID = new URL(origin).hostname;

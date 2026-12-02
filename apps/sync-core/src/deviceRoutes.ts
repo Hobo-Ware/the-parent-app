@@ -1,6 +1,8 @@
 import { type Hono } from 'hono';
 import { DeviceNameSchema, type PairedDeviceList } from '@the-parent-app/sync-protocol/messages';
-import { type Device, type Family, type FamilyStore } from './store';
+import { type RequireDevice } from './RequireDevice';
+import { type RequireOwner } from './RequireOwner';
+import { type FamilyStore } from './store';
 
 export function registerDeviceRoutes({
   app,
@@ -10,14 +12,8 @@ export function registerDeviceRoutes({
 }: {
   app: Hono;
   store: FamilyStore;
-  requireOwner: (
-    familyId: string,
-    authHeader: string | undefined,
-  ) => Promise<{ family: Family } | { error: string; status: 401 | 404 }>;
-  requireDevice: (
-    familyId: string,
-    authHeader: string | undefined,
-  ) => Promise<{ device: Device } | { error: string; status: 403 | 404 }>;
+  requireOwner: RequireOwner;
+  requireDevice: RequireDevice;
 }): void {
   app.get('/families/:id/devices', async (c) => {
     const familyId = c.req.param('id');

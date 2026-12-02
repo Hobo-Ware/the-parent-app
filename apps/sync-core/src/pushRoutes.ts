@@ -4,7 +4,8 @@ import {
   PushUnsubscribeRequestSchema,
   type PushConfigResponse,
 } from '@the-parent-app/sync-protocol/messages';
-import { type Family, type FamilyStore } from './store';
+import { type RequireOwner } from './RequireOwner';
+import { type FamilyStore } from './store';
 
 const MAX_SUBSCRIPTIONS_PER_FAMILY = 10;
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -30,10 +31,7 @@ export function registerPushRoutes({
   publicKey: string | undefined;
   allowLoopbackHttp: boolean;
   now: () => number;
-  requireOwner: (
-    familyId: string,
-    authHeader: string | undefined,
-  ) => Promise<{ family: Family } | { error: string; status: 401 | 404 }>;
+  requireOwner: RequireOwner;
 }): void {
   app.get('/families/:id/push', async (c) => {
     const auth = await requireOwner(c.req.param('id'), c.req.header('Authorization'));
