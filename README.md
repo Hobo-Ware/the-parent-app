@@ -16,8 +16,36 @@ invitation before it reaches their kid.
 Parents curate; children consume; suggestions are shown only to parents;
 children are never surveilled.
 
-> Status: early scaffolding. This commit seeds the contributor + AI-agent
-> instructions and the master plan. Code follows.
+## What's here
+
+The first tool is a whitelist-only video app for kids:
+
+- **Parent web app** (`apps/parent-web`) - the parent finds channels,
+  playlists and videos, approves them, answers the child's requests, pairs
+  phones and sees watch time.
+- **Kids app for Android** (`apps/child-android`) - plays only what the parent
+  approved, with offline downloads. The phone only trusts a whitelist signed by
+  the family's key and checks the signature itself. See its
+  [README](apps/child-android/README.md) to put it on a phone.
+- **Sync server** (`apps/sync-core`) - a thin relay for signed whitelists,
+  pairing and requests. Runs on Cloudflare Workers, or on your own machine
+  ([self-hosting](docs/self-hosting.md)).
+
+All the rules live in a shared TypeScript core (`packages/core`) that every app
+builds on. Progress is logged in [docs/PROGRESS.md](docs/PROGRESS.md).
+
+## Run it
+
+You need [bun](https://bun.sh). The Android app also needs JDK 21 and the
+Android SDK.
+
+```sh
+bun install
+bun run check     # lint + typecheck + test + build, what CI runs
+```
+
+Running the parent app, the sync server and a phone together on one computer
+is described in [docs/local-loop.md](docs/local-loop.md).
 
 ## Repository conventions
 
@@ -28,7 +56,8 @@ consumed by every assistant (Claude, Copilot, Gemini) and by humans:
   load on demand.
   - `project.md`, `product-principles.md`, `code-principles.md`,
     `implementation.md`, `testing.md` - always-on baseline.
-  - `domain-core.md`, `backend.md`, `ui.md`, `safety-compliance.md` - per-area.
+  - `domain-core.md`, `backend.md`, `ui.md`, `safety-compliance.md`,
+    `android.md` - per-area.
 - **`AGENTS.md`** - imports the core, lists the domain rules.
 - **`CLAUDE.md`** - routes a task to the right domain rule, then imports
   `AGENTS.md`.

@@ -16,21 +16,32 @@ consumable by a child until a parent explicitly curates it in. See
 
 ## Monorepo layout
 
-TypeScript-first monorepo. **Bun** is the package manager, runtime, and test
-runner; **Turborepo** orchestrates tasks across the workspace. The load-bearing
-asset is a framework-agnostic domain core that every app imports.
+TypeScript-first monorepo plus one native Android app. **Bun** is the package
+manager, runtime and test runner; **Turborepo** runs tasks across the
+workspace. Every app builds on a framework-agnostic domain core.
 
 ```
 apps/
-  parent-mobile/   # Curator app (native)
-  parent-web/      # Curator dashboard (web)
-  child/           # Consumer app - locked-down player
-  ...              # additional consumer/enforcer surfaces
-  sync-core/       # backend: Cloudflare Workers (cloud) + Node (self-host)
+  parent-web/      # curator app: Svelte 5 + Vite SPA with a service worker
+  child-android/   # consumer app: Kotlin + Jetpack Compose (Gradle, not in the bun workspace tasks)
+  sync-core/       # backend: Hono on Cloudflare Workers + D1 (cloud), Bun + SQLite (self-host)
 packages/
-  core/            # ⭐ framework-agnostic TS domain core - zero UI/runtime deps
-  ...              # shared libs (typed clients, UI kits, design tokens)
+  core/            # framework-agnostic TS domain core - zero UI/runtime deps
+  sync-protocol/   # sync message shapes
+  api-client/      # typed client for sync-core
+  packs/           # starter packs and block lists (curator-only)
+  web-guard/       # allowlist rules for websites
+  youtube-curator/ # curator-only discovery
+  config/          # shared lint and TS config
+tests/integration/ # parent-child loop tests across packages
+docs/              # MASTER-PLAN.md, PROGRESS.md, threat model, DPIA, self-hosting
 ```
+
+Consumer apps must never import curator-only packages; lint enforces it.
+
+`docs/MASTER-PLAN.md` describes the long-term plan, including apps that do not
+exist yet. The tree above is what exists today; trust the code over the plan
+when they differ, and point out the gap.
 
 - **Apps are thin shells.** Routing, composition, and platform glue live in
   apps; domain logic lives in `packages/`. An app should read like wiring, not
@@ -47,6 +58,8 @@ packages/
   `refactor:`, `test:`, `perf:`.
 - Example: `feat: add channel approval flow`, `fix: reject unpaired sync client`.
 - One logical change per commit. Keep the subject imperative and under ~50 chars.
+- Scope by app or package where it helps: `feat(child-android): ...`,
+  `fix(parent-web): ...`.
 
 ## Writing & prose style
 
@@ -70,6 +83,26 @@ boundary rule to make an import compile; move the code instead.
   (`../../../`).
 - Import from the file that owns a symbol, not through a re-export barrel
   (see `implementation.md`).
+
+## Commands
+
+```sh
+bun install
+bun run check     # lint + typecheck + test + build across the workspace (what CI runs)
+```
+
+The Android app builds with Gradle from `apps/child-android`; see
+`android.md`. CI does not build it, so run its unit tests yourself when you
+touch it or anything it mirrors.
+
+## Repo hygiene
+
+- **Stage explicit paths**, never `git add -A` or `git add .`. Check
+  `git show --name-only HEAD` before pushing.
+- Never commit secrets, keystores, local databases or `.env` files.
+- One-off scripts (a probe, a migration run once) never reach main. Commit a
+  script only when someone will run it again.
+- Never commit a raw PNG; compress committed images.
 
 ## Tooling
 

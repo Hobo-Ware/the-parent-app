@@ -18,6 +18,23 @@ applyTo: '**'
    is needed, single vs multiple calls, performance constraints, does it touch a
    consumer surface), surface both rather than picking silently.
 
+## A fix never regresses what already works
+
+Before changing behaviour, keep a set of cases known to be right (passing
+tests, flows the owner approved) next to the broken ones. Run every change
+against both: the broken cases must improve and no good case may newly fail.
+A new failure blocks the change until it is fixed or the owner accepts the
+trade.
+
+## Review bots never change the approved design
+
+An AI reviewer sees one diff at a time and does not know what the owner picked.
+Before fixing a bot finding, check it against the product principles and the
+owner's decision. A fix that removes, replaces or bypasses a mechanism the
+owner chose is not routine: reply `Leaving as-is - <reason>` or ask the owner.
+Scale findings get bounded inside the same design (paging, limits). Stop a
+review loop once a round finds no real bug.
+
 ## Naming
 
 - **PascalCase**: components, interfaces, type aliases.
@@ -38,6 +55,9 @@ applyTo: '**'
   a symbol really lives. If an existing barrel is the only public surface,
   prefer removing it over extending it.
 - Colocate tests next to source (`foo.ts` -> `foo.test.ts`).
+- **Extract only on reuse.** A step gets its own file when a second module
+  calls it, or when its edge cases deserve their own test table. Otherwise it
+  stays in its caller's file, read top-down.
 
 ## Keep orchestration thin, logic pure
 

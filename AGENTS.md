@@ -23,6 +23,8 @@ compacted.
   handlers, frugal free-tier design (`apps/sync-core`).
 - `ui.md` - app UI surfaces: thin screens, consumer-surface lockdown,
   child-appropriate design (`apps/*`).
+- `android.md` - the Kotlin child app: build, Kotlin and Compose style, trust
+  checks mirrored from the TS core (`apps/child-android`).
 - `safety-compliance.md` - child-safety + privacy constraints. Read whenever a
   change touches personal data, telemetry, a third-party SDK, or auth.
 

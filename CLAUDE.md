@@ -8,6 +8,8 @@ AGENTS.md; domain rules load on demand):
   (`apps/sync-core/**`): read `backend.md`.
 - App UI - parent/child screens, components, consumer lockdown (`apps/*/**`):
   read `ui.md`.
+- Kotlin child app (`apps/child-android/**`): read `android.md` as well as
+  `ui.md`.
 - Anything touching personal data, telemetry, a third-party SDK, or auth: read
   `safety-compliance.md` regardless of domain.
 - All other source code: `project.md`, `product-principles.md`,

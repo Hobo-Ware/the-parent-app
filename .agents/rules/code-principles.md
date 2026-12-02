@@ -73,6 +73,11 @@ export function fetchEntry({ api, id }: { api: ApiClient; id: string }) {
 }
 ```
 
+## Declaration order
+
+Declare helpers above the functions that call them. Files read top-down; never
+rely on hoisting to place a helper after its caller.
+
 ## Type safety
 
 - Strict TypeScript. No `any` - use specific or utility types.
@@ -83,6 +88,9 @@ export function fetchEntry({ api, id }: { api: ApiClient; id: string }) {
 - **Validate at boundaries with a schema, derive types from it** (schema first,
   then infer the type). Untrusted input - network responses, stored bundles,
   sync payloads - is parsed before it is trusted.
+- **Make lists of cases exhaustive.** A `Record<Union, X>` map, or a `switch`
+  whose default assigns to `never`, so adding a member breaks the build until
+  every consumer handles it.
 
 ## Simplicity
 
