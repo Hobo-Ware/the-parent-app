@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Parent App - nothing plays until you say yes</title>
+<meta name="description" content="A free, open-source parental control for YouTube on Android. Your child only sees channels and videos you approved. They can search and ask; you decide. No ads, no tracking, no spying.">
+<link rel="canonical" href="https://theparentapp.hoboware.dev/">
+<meta name="theme-color" content="#fbf8f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121114" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:site_name" content="The Parent App">
+<meta property="og:title" content="The Parent App - nothing plays until you say yes">
+<meta property="og:description" content="Free, open-source parental control for YouTube. Every channel is one you picked. Your child asks, you approve.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://theparentapp.hoboware.dev/">
+<meta property="og:image" content="https://theparentapp.hoboware.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The kids app on a phone next to the parent app's request list">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://theparentapp.hoboware.dev/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "The Parent App",
+  "description": "A whitelist-first parental control for YouTube on Android. Children see only what a parent approved, and can ask for more.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Android 8 or later",
+  "url": "https://theparentapp.hoboware.dev/",
+  "downloadUrl": "https://github.com/Hobo-Ware/the-parent-app/releases/latest/download/kids.apk",
+  "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "author": { "@type": "Organization", "name": "Hoboware", "url": "https://hoboware.dev" }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="#top"><img src="favicon.svg" alt="" width="32" height="32">The Parent App</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#install">Install</a>
+      <a class="gh" href="https://github.com/Hobo-Ware/the-parent-app">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">Free and open source · Android</p>
+      <h1>Nothing plays until you say&nbsp;yes.</h1>
+      <p class="lede">The Parent App is a free parental control for YouTube on Android, where every channel your child sees is one you picked. Your child can search and ask for more. You approve it from your own phone or computer. Everything else stays shut.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Hobo-Ware/the-parent-app/releases/latest/download/kids.apk">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>
+          Download the kids app
+        </a>
+        <a class="btn" href="#install">How to set it up</a>
+      </div>
+      <p class="fine">For Android 8 and newer. No account for your child, no ads, no tracking.</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="browser">
+        <div class="browser-bar"><span></span><span></span><span></span></div>
+        <picture>
+          <source srcset="shots/web-requests-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="shots/web-requests-light.webp" alt="" width="1600" height="1000">
+        </picture>
+      </div>
+      <div class="phone hero-phone">
+        <img src="shots/kids-02-home.webp" alt="" width="780" height="1546">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pillars">
+  <div class="wrap pillar-grid">
+    <article class="pillar">
+      <div class="pillar-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg></div>
+      <h2>Closed by default</h2>
+      <p>There's no blocklist to keep up with. A new phone shows nothing at all until you add a channel, a playlist or a single video.</p>
+    </article>
+    <article class="pillar">
+      <div class="pillar-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></div>
+      <h2>Kids ask, you decide</h2>
+      <p>Search works, but every result is locked. Your child taps <em>Ask to watch</em> and the request lands with you. One tap to approve.</p>
+    </article>
+    <article class="pillar">
+      <div class="pillar-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></div>
+      <h2>Guardrails, not spying</h2>
+      <p>No feed, no autoplay into the unknown, no Shorts. You see time per channel, never which videos or when. Searches stay on the phone.</p>
+    </article>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2 class="section-title">Two apps, one quiet room.</h2>
+    <p class="section-lede">You curate from the parent app in any browser. Your child watches in the kids app. A signed list keeps the two in step, and the phone checks the signature itself.</p>
+
+    <div class="story">
+      <div class="story-copy">
+        <span class="step">1</span>
+        <h3>Pick what's allowed</h3>
+        <p>Start with hand-picked packages like <em>Little learners</em>, <em>Science for kids</em> or <em>Space</em>, each with a suggested age. Or paste any YouTube link. Suggestions only ever show up on your side, never on your child's.</p>
+      </div>
+      <div class="story-art browser">
+        <div class="browser-bar"><span></span><span></span><span></span></div>
+        <img src="shots/web-packages-light.webp" alt="The Packages page with topic packs such as Little learners, Science for kids and Space" width="1600" height="1000" loading="lazy">
+      </div>
+    </div>
+
+    <div class="story flip">
+      <div class="story-copy">
+        <span class="step">2</span>
+        <h3>Your child watches only that</h3>
+        <p>The kids app looks familiar, so there's nothing new to learn. Home shows the newest videos from the channels you approved. Approved videos can be downloaded for car rides and flights.</p>
+      </div>
+      <div class="story-art phones">
+        <div class="phone"><img src="shots/kids-02-home.webp" alt="The kids app home feed with approved channels only" width="780" height="1546" loading="lazy"></div>
+        <div class="phone"><img src="shots/kids-03-watch.webp" alt="A video playing in the kids app" width="780" height="1546" loading="lazy"></div>
+      </div>
+    </div>
+
+    <div class="story">
+      <div class="story-copy">
+        <span class="step">3</span>
+        <h3>They ask, you answer</h3>
+        <p>When something isn't approved yet, it shows locked with an <em>Ask to watch</em> button. Nothing plays until you say yes. Turn on notifications and requests reach you right away.</p>
+      </div>
+      <div class="story-art phones">
+        <div class="phone"><img src="shots/kids-04-search.webp" alt="Search results in the kids app, all locked with Ask first labels" width="780" height="1546" loading="lazy"></div>
+        <div class="phone"><img src="shots/phone-requests-light.webp" alt="The parent app on a phone showing requests with Approve and Deny" width="780" height="1546" loading="lazy"></div>
+      </div>
+    </div>
+
+    <div class="story flip">
+      <div class="story-copy">
+        <span class="step">4</span>
+        <h3>See the big picture</h3>
+        <p>A simple total per channel for the last 30 days, so you can tell when one channel is taking over. That's all that leaves the phone, and it's deleted after 30 days.</p>
+      </div>
+      <div class="story-art browser">
+        <div class="browser-bar"><span></span><span></span><span></span></div>
+        <img src="shots/web-allowed-light.webp" alt="The Allowed page with a Most watched card showing share of time per channel" width="1600" height="1000" loading="lazy">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="gallery" aria-label="More screens">
+  <div class="wrap">
+    <div class="gallery-row">
+      <figure><div class="phone"><img src="shots/kids-05-asked.webp" alt="A locked video in the kids app showing Waiting for a parent" width="780" height="1546" loading="lazy"></div><figcaption>Waiting for a parent</figcaption></figure>
+      <figure><div class="phone"><img src="shots/kids-06-you.webp" alt="The You tab with history, the child's requests and downloads" width="780" height="1546" loading="lazy"></div><figcaption>Their requests and downloads</figcaption></figure>
+      <figure><div class="phone"><img src="shots/kids-07-home-dark.webp" alt="The kids app home feed in dark mode" width="780" height="1546" loading="lazy"></div><figcaption>Dark mode for bedtime</figcaption></figure>
+      <figure><div class="phone"><img src="shots/phone-requests-dark.webp" alt="The parent app's request list on a phone in dark mode" width="780" height="1546" loading="lazy"></div><figcaption>Approve from your phone</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section tint" id="privacy">
+  <div class="wrap">
+    <p class="eyebrow">Privacy</p>
+    <h2 class="section-title">Built for children, so we keep almost nothing.</h2>
+    <div class="facts">
+      <div class="fact"><h3>No ads, no trackers</h3><p>No analytics or ad SDKs in the kids app. Not now, not later.</p></div>
+      <div class="fact"><h3>Searches stay on the phone</h3><p>Not sent to you, to us, or to a log. A request carries only the item asked for.</p></div>
+      <div class="fact"><h3>Time per channel only</h3><p>One daily total per channel, kept 30 days, then deleted. No video list, no times of day.</p></div>
+      <div class="fact"><h3>Signed by your family</h3><p>The phone only trusts a list signed with your family's key, so it can't be swapped on the way.</p></div>
+      <div class="fact"><h3>Run it yourself</h3><p>The server is open source. Host it at home with no outside accounts at all.</p></div>
+      <div class="fact"><h3>Free, for real</h3><p>AGPL-3.0. No subscription, no premium tier, no data to sell.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="install">
+  <div class="wrap">
+    <p class="eyebrow">Install</p>
+    <h2 class="section-title">Set up in about ten minutes.</h2>
+    <div class="install-grid">
+      <ol class="install-steps">
+        <li>
+          <h3>Make your family</h3>
+          <p>Open the <a href="https://the-parent-app.hoboware.workers.dev">parent app</a> on your phone or computer and create your family. Tap <strong>Install app</strong> at the top to keep it on your home screen.</p>
+          <p class="note">The hosted parent app is invite-only during early access. <a href="https://github.com/Hobo-Ware/the-parent-app/issues/new?title=Invite%20request">Ask for an invite</a>, or <a href="https://github.com/Hobo-Ware/the-parent-app/blob/main/docs/self-hosting.md">run your own</a>.</p>
+        </li>
+        <li>
+          <h3>Put Kids on your child's phone</h3>
+          <p>Download the app on the child's phone and open the file. Android asks once to allow installs from your browser; allow it, then tap <strong>Install</strong>. If Play Protect warns you, tap <strong>More details</strong>, then <strong>Install anyway</strong>.</p>
+        </li>
+        <li>
+          <h3>Connect the two</h3>
+          <p>In the parent app, open <strong>Pair device</strong> and show the QR code. On the child's phone, open Kids, tap <strong>Scan the code</strong>. Done.</p>
+        </li>
+        <li>
+          <h3>Stuck on a step?</h3>
+          <p>Every phone brand names its settings a little differently. The <strong>Pair device</strong> page has a ready-made prompt you can paste into ChatGPT, Claude, Gemini or Copilot to get exact steps for your phone.</p>
+        </li>
+      </ol>
+      <aside class="download-card">
+        <img class="download-qr" src="download-qr.svg" alt="QR code linking to the kids app download" width="200" height="200">
+        <p class="download-hint">Scan with your child's phone camera</p>
+        <a class="btn primary wide" href="https://github.com/Hobo-Ware/the-parent-app/releases/latest/download/kids.apk">Download kids.apk</a>
+        <dl class="download-meta">
+          <div><dt>Version</dt><dd><a href="https://github.com/Hobo-Ware/the-parent-app/releases/latest">Latest release</a></dd></div>
+          <div><dt>Needs</dt><dd>Android 8 or newer</dd></div>
+          <div><dt>Signer</dt><dd><code>CN=The Parent App Kids</code></dd></div>
+        </dl>
+        <img class="guide-shot" src="shots/phone-guide-dark.webp" alt="The parent app's step-by-step guide for installing the kids app" width="780" height="1546" loading="lazy">
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="section tint" id="honest">
+  <div class="wrap narrow">
+    <p class="eyebrow">Straight talk</p>
+    <h2 class="section-title">What it can and can't do.</h2>
+    <ul class="honest">
+      <li><strong>It's not in the Play Store, on purpose.</strong> The kids app plays videos through the open-source NewPipe extractor, which YouTube's terms don't allow in store apps. When YouTube changes things, playback can break until an update ships.</li>
+      <li><strong>It guards the app, not the whole phone.</strong> Pair it with Android's own controls (like Google Family Link) to keep the browser and other apps in check. A determined teenager with a factory reset can get around any app.</li>
+      <li><strong>Android only, for now.</strong> The parent app runs in any browser, including iPhone and iPad. The kids app is Android only.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="wrap closing-inner">
+    <img src="favicon.svg" alt="" width="64" height="64">
+    <h2>One good, quiet room on the internet.</h2>
+    <p>You decide, with your own two hands, what gets to come in.</p>
+    <div class="cta center">
+      <a class="btn primary" href="https://github.com/Hobo-Ware/the-parent-app/releases/latest/download/kids.apk">Download the kids app</a>
+      <a class="btn" href="https://github.com/Hobo-Ware/the-parent-app">Read the code</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-row">
+    <p>Made by <a href="https://hoboware.dev">Hoboware</a>. Free and open source under <a href="https://github.com/Hobo-Ware/the-parent-app/blob/main/LICENSE">AGPL-3.0</a>.</p>
+    <p class="disclaimer">Not affiliated with YouTube or Google. YouTube is a trademark of Google LLC. Channel names and artwork in the screenshots belong to their owners.</p>
+  </div>
+</footer>
+
+</body>
+</html>
