@@ -1,26 +1,14 @@
 <script lang="ts">
   import { DropdownMenu } from 'bits-ui';
-  import { onMount } from 'svelte';
-  import { type InstallApp, type InstallOffer } from '../lib/installApp';
   import { type PushController, type PushStatus } from '../lib/pushNotifications';
   import { applyTheme, getStoredTheme, parseTheme, THEME_LABELS, THEMES } from '../lib/theme';
-  import InstallSheet from './InstallSheet.svelte';
 
-  let { installApp, push }: { installApp?: InstallApp; push?: PushController | null } = $props();
+  let { push }: { push?: PushController | null } = $props();
 
   let theme = $state(getStoredTheme());
-  let offer = $state<InstallOffer>('none');
-  let sheetOpen = $state(false);
   let pushStatus = $state<PushStatus>('unsupported');
   let pushBusy = $state(false);
   let pushError = $state<string | null>(null);
-
-  onMount(() => {
-    if (!installApp) return;
-    const sync = () => (offer = installApp.offer());
-    sync();
-    return installApp.subscribe(sync);
-  });
 
   $effect(() => {
     if (!push) {
@@ -40,11 +28,6 @@
   function change(value: string) {
     theme = parseTheme(value);
     applyTheme(theme);
-  }
-
-  function install() {
-    if (offer === 'prompt') void installApp?.install();
-    else sheetOpen = true;
   }
 
   async function togglePush(next: boolean) {
@@ -82,16 +65,6 @@
         {/each}
       </DropdownMenu.RadioGroup>
 
-      {#if offer !== 'none'}
-        <DropdownMenu.Separator class="menu-sep" />
-        <DropdownMenu.Item class="menu-item icon-item" onSelect={install}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" />
-          </svg>
-          Install app
-        </DropdownMenu.Item>
-      {/if}
-
       {#if showPush}
         <DropdownMenu.Separator class="menu-sep" />
         <DropdownMenu.CheckboxItem
@@ -120,4 +93,3 @@
   </DropdownMenu.Portal>
 </DropdownMenu.Root>
 
-<InstallSheet bind:open={sheetOpen} />
