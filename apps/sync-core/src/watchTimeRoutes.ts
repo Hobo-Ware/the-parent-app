@@ -6,11 +6,10 @@ import {
 import { type RequireDevice } from './RequireDevice';
 import { type RequireOwner } from './RequireOwner';
 import { type FamilyStore } from './store';
+import { utcDay } from './utcDay';
 
 export const WATCH_TIME_DAYS = 30;
 const DAY_MS = 86_400_000;
-
-const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 export function registerWatchTimeRoutes({
   app,

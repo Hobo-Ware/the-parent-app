@@ -25,6 +25,7 @@ import { registerDeviceRoutes } from './deviceRoutes';
 import { registerWatchTimeRoutes } from './watchTimeRoutes';
 import { createSignupChallenger } from './signupChallenge';
 import { type Device, type Family, type FamilyStore } from './store';
+import { utcDay } from './utcDay';
 import { type VapidKeys } from './vapid';
 
 const MAX_PENDING_REQUESTS = 50;
@@ -113,7 +114,7 @@ export function createApp({
     if (!device || device.revoked) {
       return { error: 'valid device pairing required', status: 403 as const };
     }
-    const today = new Date(now()).toISOString().slice(0, 10);
+    const today = utcDay(now());
     if (device.lastSeenDay !== today) {
       await store.markDeviceSeen({ familyId, token: device.token, deviceId: crypto.randomUUID(), day: today });
     }
