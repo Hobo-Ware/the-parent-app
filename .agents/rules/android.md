@@ -21,9 +21,9 @@ Needs JDK 21 and the Android SDK. Run from `apps/child-android`:
 ./gradlew assembleKidsRelease     # signed when keystore.properties exists
 ```
 
-CI does not build this app, so the unit tests above are your gate. Two flavors
-share one codebase: `kids` and `hugh` (own name and icon). A change must build
-for both.
+CI runs `testKidsDebugUnitTest assembleKidsDebug assembleHughDebug`. Two
+flavors share one codebase: `kids` and `hugh` (own name and icon). A change
+must build for both.
 
 `keystore.properties` and the keystore stay outside git. Without the same key,
 an update cannot install over the old app.

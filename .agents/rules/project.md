@@ -92,8 +92,8 @@ bun run check     # lint + typecheck + test + build across the workspace (what C
 ```
 
 The Android app builds with Gradle from `apps/child-android`; see
-`android.md`. CI does not build it, so run its unit tests yourself when you
-touch it or anything it mirrors.
+`android.md`. CI runs its unit tests and debug builds in a separate job; run
+them yourself too when you touch it or anything it mirrors.
 
 ## Repo hygiene
 
