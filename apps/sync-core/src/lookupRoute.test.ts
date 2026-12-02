@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createApp } from './app';
+import { createTestFamily } from './createTestFamily';
 import { type UpstreamFetch } from './lookupYouTube';
 import { createMemoryStore } from './memoryStore';
 
@@ -37,9 +38,7 @@ async function setup(routes: Record<string, () => Response>) {
     signupProofBits: 0,
     fetchUpstream: upstream.fetch,
   });
-  const { familyId, ownerToken } = (await (
-    await app.request('/families', { method: 'POST' })
-  ).json()) as { familyId: string; ownerToken: string };
+  const { familyId, ownerToken } = await createTestFamily(app);
   const lookup = (url: string, token: string | null = ownerToken) =>
     app.request(`/families/${familyId}/lookup?url=${encodeURIComponent(url)}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -137,9 +136,7 @@ describe('sync-core: lookup route', () => {
     signupProofBits: 0,
       fetchUpstream: () => Promise.reject(new Error('offline')),
     });
-    const { familyId, ownerToken } = (await (
-      await app.request('/families', { method: 'POST' })
-    ).json()) as { familyId: string; ownerToken: string };
+    const { familyId, ownerToken } = await createTestFamily(app);
     const res = await app.request(`/families/${familyId}/lookup?url=dQw4w9WgXcQ`, {
       headers: { Authorization: `Bearer ${ownerToken}` },
     });

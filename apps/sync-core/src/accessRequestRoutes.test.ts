@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { type AccessRequest } from '@the-parent-app/sync-protocol/messages';
 import { createApp } from './app';
+import { createTestFamily } from './createTestFamily';
 import { createMemoryStore } from './memoryStore';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -13,10 +14,7 @@ async function setup() {
     signupProofBits: 0,
     now: () => clock,
   });
-  const family = (await (await app.request('/families', { method: 'POST' })).json()) as {
-    familyId: string;
-    ownerToken: string;
-  };
+  const family = await createTestFamily(app);
   const pair = async () =>
     (
       (await (

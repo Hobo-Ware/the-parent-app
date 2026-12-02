@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createApp } from './app';
+import { createTestFamily } from './createTestFamily';
 import { generateBrowserPush, type FakeBrowserPush } from './fakeBrowserPush';
 import { createMemoryStore } from './memoryStore';
 import { generateVapidKeys } from './vapid';
@@ -48,10 +49,7 @@ async function setup({
     waitUntil: (promise: Promise<unknown>) => void pending.push(promise),
     passThroughOnException: () => {},
   };
-  const family = (await (await app.request('/families', { method: 'POST' })).json()) as {
-    familyId: string;
-    ownerToken: string;
-  };
+  const family = await createTestFamily(app);
   const call = (path: string, token: string | null, init: RequestInit = {}) =>
     app.request(
       `/families/${family.familyId}${path}`,
@@ -276,10 +274,7 @@ describe('sync-core: push on a new request', () => {
       vapid: { ...(await generateVapidKeys()), subject: 'mailto:parent@example.com' },
       fetchPush: () => Promise.reject(new Error('network down')),
     });
-    const family = (await (await app.request('/families', { method: 'POST' })).json()) as {
-      familyId: string;
-      ownerToken: string;
-    };
+    const family = await createTestFamily(app);
     const owner = { Authorization: `Bearer ${family.ownerToken}` };
     const browser = await generateBrowserPush();
     await app.request(`/families/${family.familyId}/push/subscriptions`, {

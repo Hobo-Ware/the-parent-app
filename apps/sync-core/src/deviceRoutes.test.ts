@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createApp } from './app';
+import { createTestFamily } from './createTestFamily';
 import { createMemoryStore } from './memoryStore';
 
 async function setup() {
@@ -10,10 +11,7 @@ async function setup() {
     signupProofBits: 0,
     now: () => nowMs,
   });
-  const family = (await (await app.request('/families', { method: 'POST' })).json()) as {
-    familyId: string;
-    ownerToken: string;
-  };
+  const family = await createTestFamily(app);
   const path = (rest: string) => `/families/${family.familyId}${rest}`;
   const owner = { Authorization: `Bearer ${family.ownerToken}` };
   const pair = async () => {

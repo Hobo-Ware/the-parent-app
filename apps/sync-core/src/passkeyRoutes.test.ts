@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createApp } from './app';
+import { createTestFamily } from './createTestFamily';
 import { createMemoryStore } from './memoryStore';
 import { type WebAuthnVerifier } from './passkeyRoutes';
 
@@ -60,9 +61,7 @@ async function setup() {
     signupProofBits: 0,
     webauthn: fakeWebAuthn,
   });
-  const { familyId, ownerToken } = (await (
-    await app.request('/families', { method: 'POST' })
-  ).json()) as { familyId: string; ownerToken: string };
+  const { familyId, ownerToken } = await createTestFamily(app);
 
   const registerOptions = async () =>
     (await (

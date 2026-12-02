@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createApp } from './app';
+import { createTestFamily } from './createTestFamily';
 import { createMemoryStore } from './memoryStore';
 
 const NOW = Date.parse('2026-11-30T12:00:00Z');
@@ -12,10 +13,7 @@ async function setup() {
     signupProofBits: 0,
     now: () => NOW,
   });
-  const family = (await (await app.request('/families', { method: 'POST' })).json()) as {
-    familyId: string;
-    ownerToken: string;
-  };
+  const family = await createTestFamily(app);
   const owner = { Authorization: `Bearer ${family.ownerToken}` };
   const grant = (await (
     await app.request(`/families/${family.familyId}/devices`, { method: 'POST', headers: owner })
