@@ -4,10 +4,7 @@
  * managed-cloud target swaps this for D1 + a per-family Durable Object.
  */
 import { Database } from 'bun:sqlite';
-import {
-  SignedBundleSchema,
-  type SignedBundleMessage,
-} from '@the-parent-app/sync-protocol/messages';
+import { type SignedBundleMessage } from '@the-parent-app/sync-protocol/messages';
 import {
   ACCESS_REQUEST_SQL,
   insertParams,
@@ -15,6 +12,8 @@ import {
   toAccessRequests,
   type AccessRequestRow,
 } from './accessRequestSql';
+import { BUNDLE_SQL, toSignedBundle, type BundleRow } from './bundleSql';
+import { FAMILY_SQL, toFamily, type FamilyRow } from './familySql';
 import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
 import { PUSH_SQL, pushParams, toPushSubscriptions, type PushSubscriptionRow } from './pushSql';
 import { DEVICE_SQL, toDevice, toPairedDevices, type DeviceRow, type PairedDeviceRow } from './deviceSql';
@@ -53,22 +52,13 @@ export function createSqliteStore(path: string): FamilyStore {
 
   return {
     async createFamily(family: Family) {
-      db.run('INSERT INTO families (id, owner_token) VALUES (?, ?)', [family.id, family.ownerToken]);
+      db.run(FAMILY_SQL.insert, [family.id, family.ownerToken]);
     },
     async getFamily(id: string) {
-      const row = db
-        .query<{ id: string; owner_token: string }, [string]>(
-          'SELECT id, owner_token FROM families WHERE id = ?',
-        )
-        .get(id);
-      return row ? { id: row.id, ownerToken: row.owner_token } : null;
+      return toFamily(db.query<FamilyRow, [string]>(FAMILY_SQL.get).get(id));
     },
     async addDevice(device: Device) {
-      db.run('INSERT OR REPLACE INTO devices (family_id, token, revoked) VALUES (?, ?, ?)', [
-        device.familyId,
-        device.token,
-        device.revoked ? 1 : 0,
-      ]);
+      db.run(DEVICE_SQL.insert, [device.familyId, device.token, device.revoked ? 1 : 0]);
     },
     async findDevice(familyId: string, token: string) {
       return toDevice(db.query<DeviceRow, [string, string]>(DEVICE_SQL.find).get(familyId, token));
@@ -86,18 +76,10 @@ export function createSqliteStore(path: string): FamilyStore {
       db.run(DEVICE_SQL.revokeById, [familyId, familyId, deviceId]);
     },
     async putBundle(familyId: string, signed: SignedBundleMessage) {
-      db.run('INSERT OR REPLACE INTO bundles (family_id, signed) VALUES (?, ?)', [
-        familyId,
-        JSON.stringify(signed),
-      ]);
+      db.run(BUNDLE_SQL.upsert, [familyId, JSON.stringify(signed)]);
     },
     async getBundle(familyId: string) {
-      const row = db
-        .query<{ signed: string }, [string]>('SELECT signed FROM bundles WHERE family_id = ?')
-        .get(familyId);
-      if (!row) return null;
-      const parsed = SignedBundleSchema.safeParse(JSON.parse(row.signed));
-      return parsed.success ? parsed.data : null;
+      return toSignedBundle(db.query<BundleRow, [string]>(BUNDLE_SQL.get).get(familyId));
     },
 
     async createRequest(stored) {

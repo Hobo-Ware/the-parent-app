@@ -16,6 +16,7 @@ export interface PairedDeviceRow {
 
 export const DEVICE_SQL = {
   createDetails: `CREATE TABLE IF NOT EXISTS device_details (family_id TEXT NOT NULL, token TEXT NOT NULL, id TEXT NOT NULL, name TEXT, first_seen_day TEXT NOT NULL, last_seen_day TEXT NOT NULL, PRIMARY KEY (family_id, token), UNIQUE (family_id, id))`,
+  insert: 'INSERT OR REPLACE INTO devices (family_id, token, revoked) VALUES (?, ?, ?)',
   find: `SELECT d.family_id, d.token, d.revoked, x.last_seen_day FROM devices d LEFT JOIN device_details x ON x.family_id = d.family_id AND x.token = d.token WHERE d.family_id = ? AND d.token = ?`,
   seen: `INSERT INTO device_details (family_id, token, id, first_seen_day, last_seen_day) VALUES (?, ?, ?, ?, ?) ON CONFLICT (family_id, token) DO UPDATE SET last_seen_day = excluded.last_seen_day`,
   name: 'UPDATE device_details SET name = ? WHERE family_id = ? AND token = ?',
