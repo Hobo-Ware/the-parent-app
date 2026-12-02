@@ -22,7 +22,7 @@
 
 1. **Default-deny.** No "blocklist" exists in the data model. Empty DB = child sees nothing. No adversarial cat-and-mouse with new bad content - the opposite philosophy of every incumbent.
 2. **Curator / Consumer split.** Parent app: authenticated, write-capable, the *only* place suggestions appear. Child app: read-only against the whitelist, no path (hidden or otherwise) to unapproved content.
-3. **Suggestions never reach the consumer.** Discovery/ranking/"you might also approve" live only in the Parent app. Child app has no search, no related rail, no algorithm, no autoplay into non-whitelisted content.
+3. **Suggestions never reach the consumer.** Discovery/ranking/"you might also approve" live only in the Parent app. Child app has no related rail, no algorithm, no autoplay into non-whitelisted content. It may have locked search: unapproved results never play and only offer a request to the parent (decided 2026-12-02).
 4. **No surveillance of the child.** This is the ethical and competitive differentiator. Bark's model is to read a child's texts/email/images and alert parents [SW]. We reject that. The Child app collects no behavioral data shipped to third parties. Kids deserve guardrails, not a panopticon - and teens resent monitoring, which drives them to workarounds [APL-gaps].
 5. **Local-first, self-hostable, no mandatory cloud.** Full stack must run on a home network with zero external accounts. Optional hosted sync is convenience, never a requirement. (This is also the foundation of the business model - see §9.)
 6. **Write business logic once (framework-agnostic TS core).** All domain logic - the whitelist schema, validation, sync protocol, pairing, API clients - lives in plain TypeScript packages with **zero UI-framework dependency**, consumed identically by RN/Lynx mobile and Svelte web. UI frameworks are swappable; the core is not. No domain rule may be duplicated in a UI layer. This is what makes the entire suite maintainable and what lets us pick the *best* (and lightest, and most-native) UI tech per platform without forking logic.
@@ -38,7 +38,7 @@ A monorepo of independent-but-composable tools, all sharing one **whitelist** an
 | Tool | Platform | Role | Status |
 | --- | --- | --- | --- |
 | **YT Curator** (Parent) | iOS, Android, Web | Authenticated. Browse YouTube, get suggestions, approve channels/playlists/videos. | MVP |
-| **YT Player** (Child) | iOS, Android, Android TV, tablet | Locked player. Grid of approved content. No search/comments/Shorts/algorithm. | MVP |
+| **YT Player** (Child) | iOS, Android, Android TV, tablet | Locked player. Grid of approved content, locked search with Ask to watch. No comments/Shorts/algorithm. | MVP |
 | **Kid Launcher** | Android (launcher replacement) | Home screen showing only parent-approved installed apps. Default-deny app access. | Phase 4 |
 | **Safe Contacts** | iOS, Android | Messaging/calls to parent-approved contacts only. Whitelist of people, not content. | Phase 5 |
 | **Browser Guard** | Chrome/Firefox/Edge (MV3) | Default-deny web navigation on a desktop browser. | Phase 4 |

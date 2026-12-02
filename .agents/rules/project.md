@@ -71,8 +71,8 @@ when they differ, and point out the gap.
 
 ## Dependency boundaries (enforced, not advisory)
 
-Curator-only capabilities (discovery, search, suggestions, anything that ranks
-or recommends content) must be importable **only** by parent/curator apps.
+Curator-only capabilities (discovery, curator search, suggestions, anything
+that ranks or recommends content) must be importable **only** by parent/curator apps.
 Consumer apps physically cannot depend on them - the build fails if they try.
 This is how `product-principles.md` is mechanically guaranteed. Never weaken a
 boundary rule to make an import compile; move the code instead.

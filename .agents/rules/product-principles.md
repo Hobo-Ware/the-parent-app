@@ -25,14 +25,27 @@ write-capable. The **child (consumer)** app is read-only against the whitelist
 and has no privileged actions. Never give a consumer surface a write path to the
 whitelist or an auth escalation.
 
-## 3. Suggestions are parent-only
+## 3. Suggestions are parent-only; the child gets locked search
 
-Discovery, search, ranking, and recommendations exist **only** in curator
-surfaces. A consumer surface has no search bar, no related/up-next rail, no
-algorithmic feed, and no autoplay into non-whitelisted content. Code that
-generates or ranks candidates must be unreachable from any consumer bundle
-enforced by dependency boundaries (`project.md`). If you can import a suggester
-from a consumer app, that is a bug, not a shortcut.
+Discovery, ranking, and recommendations exist **only** in curator surfaces. A
+consumer surface has no related/up-next rail, no algorithmic feed, and no
+autoplay into non-whitelisted content. Code that generates or ranks candidates
+must be unreachable from any consumer bundle, enforced by dependency
+boundaries (`project.md`). If you can import a suggester from a consumer app,
+that is a bug, not a shortcut.
+
+A consumer surface **may** offer locked search, so a child can find something
+and ask for it:
+
+- Every result that is not already approved shows as locked and never plays.
+  The only action on a locked result is a request to the parent ("Ask to
+  watch", "Ask to subscribe").
+- Search adds no ranking, suggestions or "more like this" of our own. A
+  blocklist may hide known-bad queries and results; it only removes, and access
+  still needs the parent's approval.
+- Shorts and live streams never appear.
+- The search text stays on the device: it is never sent to the parent, our
+  server, or logged. A request carries only the item asked for.
 
 ## 4. No surveillance of the child
 
@@ -44,7 +57,7 @@ parent, beyond what is strictly required for the guardrail to function.
 
 One exception, for insight rather than tracking: a paired device may send the
 parent its total play time per channel per day, kept for 30 days and then
-deleted. No video ids, no times of day, no searches. Anything finer than a
+deleted. No video ids, no times of day, no search text. Anything finer than a
 per-channel total is still surveillance.
 
 ## 5. Local-first, self-hostable, no mandatory cloud

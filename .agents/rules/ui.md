@@ -22,8 +22,10 @@ they do not contain business rules (those live in `packages/core`).
 ## Consumer surfaces are locked down (see product-principles.md)
 
 A consumer (child) surface:
-- has **no** search bar, related/up-next rail, algorithmic feed, comments, or
+- has **no** related/up-next rail, algorithmic feed, comments, or
   shorts-style discovery;
+- may have locked search: unapproved results show locked, never play, and
+  only offer a request to the parent (see `product-principles.md` section 3);
 - never autoplays into non-whitelisted content;
 - cannot import discovery/suggestion/curator packages - the dependency boundary
   forbids it, and that is by design;
