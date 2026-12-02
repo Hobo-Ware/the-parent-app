@@ -5,86 +5,91 @@ you finish a meaningful unit of work, add a dated line to the Changelog and tick
 the relevant status. The authoritative plan is `docs/MASTER-PLAN.md`; this is the
 "where are we" companion.
 
-_Last updated: 2026-07-31. Code lives in the private repo `Hobo-Ware/the-parent-app`._
-_Current goal: the child app installed on a real Android phone (target: end of August 2026)._
+_Last updated: 2026-12-02. Code lives in the private repo `Hobo-Ware/the-parent-app`._
+_Current goal: the child app installed on a real Android phone - reached; next is real YouTube discovery for parents._
 
 ## Snapshot
 
-- **Pipeline:** `bun run check` green (47 turbo tasks). **83 tests** across the
-  headless packages/apps, incl. a full parent -> child loop integration suite.
+- **Pipeline:** `bun run check` green (39 turbo tasks). **373 TypeScript tests**
+  across the packages and apps, incl. a full parent -> child loop integration
+  suite, plus **82 Android unit tests**. CI runs both on every push.
 - **Toolchain:** Bun (pm + runtime + `bun test`) + Turborepo. Web = Vite + Svelte
-  5. Kid app = native Android (Kotlin). Backend = Hono.
-- **Verified live:** parent-web in the browser.
+  5 PWA. Kid app = native Android (Kotlin + Compose, JDK 21). Backend = Hono.
+- **Live:** one Worker, `the-parent-app`, serves the dashboard and the API on
+  https://the-parent-app.hoboware.workers.dev with D1. The kid app is sideloaded
+  as an APK.
 
 ## Phase status
 
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 0 | Monorepo scaffold + default-deny boundary lint | ✅ done |
-| 1 | `core`: whitelist, Zod entries, signed bundles, pairing, Automerge CRDT | ✅ done |
-| 2 | `sync-core`: Hono relay, pairing auth, in-mem + sqlite stores | ✅ done |
-| 3 | Parent web dashboard (YouTube-style) | ✅ done |
-| 3 | Parent session persistence (durable family + signing key) | ✅ done + tested |
-| 3 | Child app: native Android kid app (`apps/child-android`) | ✅ pair, verify signed whitelists, offline downloads, kid screens |
+| 1 | `core`: whitelist, Zod entries, signed bundles, pairing, Automerge CRDT | ✅ done (CRDT not yet used by sync) |
+| 2 | `sync-core`: Hono relay, pairing auth, in-mem + sqlite + D1 stores | ✅ done |
+| 3 | Parent web dashboard (YouTube-style PWA, passkeys, requests, Web Push) | ✅ done |
+| 3 | Child app: native Android (`apps/child-android`) | ✅ pair, signed whitelists, locked search with Ask to watch, offline downloads |
+| 3.5 | Suggestions engine | ⬜ removed 2026-11-29 with Discover; rebuild with real discovery |
 | 4 | `web-guard`: default-deny DNR rule core | ✅ rule core done (extension shell pending) |
 | 4 | Browser Guard extension shell (WXT) | ⬜ not started |
 | 4 | Kid Launcher (Android) | ⬜ not started |
 | 5 | Safe Contacts | ⬜ not started |
 | 6 | Net Guard (DNS) | ⬜ not started |
-| 7 | Curator Packs marketplace | ⬜ not started |
-| - | Managed cloud deploy (Workers + D1) | 🟡 code + D1 ready, deploy blocked on a Cloudflare API outage |
+| 7 | Curator Packs marketplace | 🟡 built-in starter packs and block lists only |
+| - | Managed cloud deploy (Workers + D1) | ✅ deployed |
 | - | kidSAFE + COPPA compliance work | ⬜ not started (docs stubs exist) |
 
 ## Packages & apps
 
 | Path | What | Tests |
 | --- | --- | --- |
-| `packages/core` | framework-agnostic domain core (whitelist, entries, bundles, pairing, curator state, CRDT) | 28 |
-| `packages/sync-protocol` | Zod wire contract | - |
-| `packages/api-client` | typed Sync Core client | 6 |
+| `packages/core` | framework-agnostic domain core (whitelist, entries, bundles, pairing, curator state, CRDT) | 104 |
+| `packages/sync-protocol` | Zod wire contract | 9 |
+| `packages/api-client` | typed Sync Core client | 10 |
 | `packages/web-guard` | Browser Guard DNR rule core | 5 |
 | `packages/youtube-curator` | curator-only YouTube link lookup (channel page and oEmbed parsing) | 7 |
+| `packages/packs` | curator-only starter packs and block lists | 5 |
 | `packages/config` | shared ESLint baseline | - |
-| `apps/sync-core` | Hono backend (Workers + D1, and Node + sqlite) | 12 |
-| `apps/parent-web` | curator dashboard, YouTube-style, themed, durable session | 11 |
-| `apps/child-android` | native Kotlin kid app (Gradle build; no CI tasks) | on-device |
+| `apps/sync-core` | Hono backend (Workers + D1, and Bun + sqlite) | 128 |
+| `apps/parent-web` | curator dashboard PWA, YouTube-style, passkeys, requests, pairing | 94 |
+| `apps/child-android` | native Kotlin kid app, flavors `kids` and `hugh` | 82 (Gradle, in CI) |
 | `tests/` | headless parent -> child loop + restart durability (in-process Sync Core) | 11 |
 
 ## Key resolved decisions
 
-See the decisions banner in `docs/MASTER-PLAN.md` for rationale. In short:
-AGPL-3.0 (same-code cloud); framework = Lynx (Svelte-on-Lynx) for the Parent app
-+ SvelteKit(→Vite SPA MVP) for web + **native Android (Kotlin) for the Child app** (Android TV is
-an MVP need); Automerge CRDT; open-core + managed-cloud subscription; kidSAFE
-COPPA Safe Harbor; Cloudflare free-tier-first; managed YouTube discovery (BYOK
-optional); house style = plain hyphens only (no em/en dashes).
+See the decisions banner and the "What is actually built" note in
+`docs/MASTER-PLAN.md`. In short: AGPL-3.0 (same-code cloud); parent = Vite +
+Svelte 5 PWA (a Lynx phone app is still a plan); **child = native Android
+(Kotlin)**; **the child keeps locked search** (owner, 2026-12-02); **the child
+keeps NewPipe and is sideload only, never in a store** (owner, 2026-12-02);
+signed bundle sync (Automerge in core, not wired in); open-core +
+managed-cloud subscription; kidSAFE COPPA Safe Harbor; Cloudflare
+free-tier-first; managed YouTube discovery (BYOK optional); house style = plain
+hyphens only (no em/en dashes).
 
 ## Next steps
 
-Ordered for one goal: the child app on a real Android phone by end of August.
-
-1. **Deploy the Worker.** `bun run --filter @the-parent-app/sync-core deploy`,
-   then set `SYNC_ENDPOINT` in `wrangler.jsonc` to the resulting public URL and
-   `wrangler secret put SIGNUP_SECRET`. Blocked 2026-07-31 by a Cloudflare API
-   outage (Workers endpoints returning 52x); the D1 database and schema are live.
-2. **First APK.** Build the debug APK of `apps/child-android` with Gradle. Install on the phone
-   and pair against the deployed endpoint with a hand-added real video id, which
-   proves the whole path before any content work.
-3. **Real YouTube discovery** - replace the `youtube-curator` fixtures (fake ids,
-   nothing plays) with the Data API behind the same `Candidate` shape. Cache from
-   the start: search costs 100 units of a 10,000/day quota.
-4. **Curate-time expansion** for channels and playlists, so approving a container
-   materialises videos in the whitelist. Until this lands the child feed is
-   video-only by design.
-5. Harden curator key storage: non-extractable IndexedDB `CryptoKey`. Swaps
+1. **Real YouTube discovery for parents** - the Data API behind
+   `youtube-curator`, cached from the start (search costs 100 units of a
+   10,000/day quota). Today parents add content from starter packs, a pasted
+   link, or the child's requests.
+2. Bring back parent-only suggestions on top of real discovery (Phase 3.5).
+3. Harden curator key storage: non-extractable IndexedDB `CryptoKey`. Swaps
    `apps/parent-web/src/lib/curatorStateStore.ts` only.
-6. Android-TV pass for the child (the `Google_TV_1080p` AVD).
-7. Browser Guard extension shell (WXT) - opens Phase 4 proper.
-8. ✅ Parent session persistence (2026-07-26).
-9. ✅ Pushed to the private repo `Hobo-Ware/the-parent-app` (2026-07-25).
+4. Android TV pass for the child app (the `Google_TV_1080p` AVD).
+5. Browser Guard extension shell (WXT) - opens Phase 4 proper.
+6. ✅ Worker deployed and the child app on a real phone (2026-11).
+7. ✅ Channels and playlists: the phone plays any video from an approved
+   channel or playlist (`PlaybackGate.kt`), so curate-time expansion is no
+   longer needed.
 
 ## Changelog
 
+- **2026-12-02** - repo hygiene and docs: agent rules match the real apps
+  (new `android.md`), CI tests and builds the Android app, local sqlite files
+  untracked and purged from history, a refactor pass across sync-core,
+  parent-web, api-client and child-android with no behavior change, and the
+  master plan updated to what is built. Owner decisions: the child keeps
+  locked search, keeps NewPipe, and is sideload only.
 - **2026-11-30** - connected phones: the Pair device page lists each paired
   phone (model name, paired day, last active day) with a Disconnect button.
   The server only lists a phone after it syncs, and never shows its token.
