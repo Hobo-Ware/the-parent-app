@@ -84,6 +84,12 @@ hyphens only (no em/en dashes).
 
 ## Changelog
 
+- **2026-12-03** - parent web: the install button sits in the top bar instead
+  of the settings menu, and **Pair device** gets a step-by-step guide for
+  putting the kids app on the child's phone, with a download link and QR code
+  for the latest kids APK on GitHub releases (v0.1.0 published; override with
+  `VITE_KIDS_APK_URL`) and a copyable prompt parents can paste into any
+  AI assistant for phone-specific help.
 - **2026-12-03** - the repo is public, the kids app ships as a signed APK on
   GitHub releases (v0.1.0), and a presentation site with screenshots lives in
   `site/`, deployed by `.github/workflows/pages.yml` to

@@ -48,8 +48,12 @@
   import ConfirmReplaceCard from './components/ConfirmReplaceCard.svelte';
   import WatchTimeCard, { type WatchTimeState } from './components/WatchTimeCard.svelte';
   import PackagesView from './components/PackagesView.svelte';
+  import KidsAppGuide from './components/KidsAppGuide.svelte';
 
   let { installApp }: { installApp: InstallApp } = $props();
+
+  const OFFICIAL_KIDS_APK_URL = 'https://github.com/Hobo-Ware/the-parent-app/releases/latest/download/kids.apk';
+  const kidsApkUrl = (import.meta.env.VITE_KIDS_APK_URL ?? OFFICIAL_KIDS_APK_URL) || undefined;
 
   const client = createSyncClientForPage();
   const store = createCuratorStateStore();
@@ -595,6 +599,7 @@
             />
           {:else}
             <div class="vhead"><h2 class="ytheading">Pair a child device</h2></div>
+            <KidsAppGuide apkUrl={kidsApkUrl} />
             <PairPanel {pair} />
             <DevicesPanel list={devices} {nowMs} ondisconnect={disconnectDevice} />
             <ParentLinkPanel {parentLink} {canUsePasskeys} onaddpasskey={addPasskeyHere} />
