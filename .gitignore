@@ -29,3 +29,8 @@ coverage/
 
 # Expo
 .expo/
+
+# Local databases
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
