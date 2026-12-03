@@ -428,11 +428,11 @@ img[data-fade][data-loaded] {
   flex: none;
   display: block;
 }
-.brand-mark rect {
-  fill: var(--brand);
+.brand-shield {
+  fill: var(--coral-mark);
 }
-.brand-mark path {
-  fill: var(--on-brand);
+.brand-heart {
+  fill: var(--neutral-0);
 }
 .ytbar-right {
   display: flex;

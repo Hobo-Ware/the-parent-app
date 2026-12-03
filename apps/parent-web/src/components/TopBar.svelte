@@ -44,9 +44,9 @@
       </button>
     {/if}
     <div class="brand">
-      <svg class="brand-mark" width="29" height="20" viewBox="0 0 29 20" aria-hidden="true">
-        <rect width="29" height="20" rx="5.5" />
-        <path d="M11.5 14.3V5.7l7.4 4.3z" />
+      <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="brand-shield" d="M12 2.3c2.3 1 4.7 1.6 7.3 1.8.3.3.5.7.5 1.1v5.8c0 4.7-3.3 7.9-7.8 9.7-4.5-1.8-7.8-5-7.8-9.7V5.2c0-.4.2-.8.5-1.1 2.6-.2 5-.8 7.3-1.8z" />
+        <path class="brand-heart" d="M12 16.4s-4.3-2.7-4.3-5.6c0-1.3 1-2.4 2.3-2.4.8 0 1.5.4 2 1 .5-.6 1.2-1 2-1 1.3 0 2.3 1.1 2.3 2.4 0 2.9-4.3 5.6-4.3 5.6z" />
       </svg>
       <span>The Parent App</span>
     </div>
