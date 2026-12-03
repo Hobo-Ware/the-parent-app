@@ -84,6 +84,10 @@ hyphens only (no em/en dashes).
 
 ## Changelog
 
+- **2026-12-03** - new logo: a coral shield with a white heart replaces the
+  red play-button mark in both apps' top bars, the parent web icons and
+  favicon, the kids app launcher icon, and the site's favicon, preview image
+  and screenshots. The HughTube flavor keeps its own launcher icon.
 - **2026-12-03** - parent web: the install button sits in the top bar instead
   of the settings menu, and **Pair device** gets a step-by-step guide for
   putting the kids app on the child's phone, with a download link and QR code
