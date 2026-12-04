@@ -8,6 +8,11 @@ describe('parent-web: parentFragment', () => {
     expect(new URL(url).hash).toBe('#parent=abc_DEF-1');
   });
 
+  test('should keep the link inside the app when the app lives under a path', () => {
+    const url = parentLinkUrl('https://theparentapp.hoboware.dev/app/', 'abc');
+    expect(url).toBe('https://theparentapp.hoboware.dev/app/#parent=abc');
+  });
+
   test.each([
     ['#parent=abc_DEF-1', 'abc_DEF-1'],
     ['https://x.example/#parent=abc', 'abc'],

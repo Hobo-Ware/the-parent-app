@@ -1,7 +1,8 @@
 const PREFIX = '#parent=';
 
-export function parentLinkUrl(origin: string, code: string): string {
-  return `${origin}/${PREFIX}${code}`;
+export function parentLinkUrl(appUrl: string, code: string): string {
+  const root = appUrl.endsWith('/') ? appUrl : `${appUrl}/`;
+  return `${root}${PREFIX}${code}`;
 }
 
 /** Accepts a `#parent=` fragment, a whole pasted link, or a bare recovery code. */

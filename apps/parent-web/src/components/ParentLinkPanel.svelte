@@ -32,7 +32,7 @@
   async function ensureCode() {
     if (code) return;
     code = encodeParentLink(await parentLink());
-    linkUrl = parentLinkUrl(location.origin, code);
+    linkUrl = parentLinkUrl(new URL(import.meta.env.BASE_URL, location.origin).href, code);
     qrDataUrl = await QRCode.toDataURL(linkUrl, { margin: 4, width: 600, errorCorrectionLevel: 'L' });
   }
 

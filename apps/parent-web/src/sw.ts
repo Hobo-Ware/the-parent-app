@@ -51,9 +51,10 @@ interface WorkerScope {
 const worker = self as unknown as WorkerScope;
 const CACHE_PREFIX = 'app-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}${__CACHE_VERSION__}`;
-const SHELL_URL = '/index.html';
-const ICON_URL = '/icons/icon-192.png';
-const BADGE_URL = '/icons/badge-96.png';
+const APP_BASE = new URL('./', worker.location.href).pathname;
+const SHELL_URL = `${APP_BASE}index.html`;
+const ICON_URL = `${APP_BASE}icons/icon-192.png`;
+const BADGE_URL = `${APP_BASE}icons/badge-96.png`;
 const precached = new Set(__PRECACHE_URLS__);
 
 // A new worker waits for the next load instead of calling skipWaiting, so a page
@@ -131,7 +132,7 @@ worker.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     worker.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windows) => {
       const open = windows.find((client) => new URL(client.url).origin === worker.location.origin);
-      if (!open) return worker.clients.openWindow('/');
+      if (!open) return worker.clients.openWindow(APP_BASE);
       await open.focus();
       open.postMessage(workerMessage(WORKER_MESSAGE.showRequests));
     }),
