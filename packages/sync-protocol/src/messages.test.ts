@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   CreateAccessRequestSchema,
+  FamilyEmailConsentRequestSchema,
   PushConfigResponseSchema,
   PushSubscriptionRequestSchema,
 } from './messages';
@@ -82,5 +83,19 @@ describe('sync-protocol: push subscription', () => {
     expect(PushConfigResponseSchema.safeParse({ available: true, publicKey: 'k' }).success).toBe(
       true,
     );
+  });
+});
+
+describe('sync-protocol: family email consent request', () => {
+  test('should accept one or both consents', () => {
+    expect(FamilyEmailConsentRequestSchema.safeParse({ newsOptIn: true }).success).toBe(true);
+    expect(
+      FamilyEmailConsentRequestSchema.safeParse({ recoveryOptIn: false, newsOptIn: true }).success,
+    ).toBe(true);
+  });
+
+  test('should reject an empty patch and non-boolean values', () => {
+    expect(FamilyEmailConsentRequestSchema.safeParse({}).success).toBe(false);
+    expect(FamilyEmailConsentRequestSchema.safeParse({ newsOptIn: 'yes' }).success).toBe(false);
   });
 });

@@ -229,3 +229,28 @@ export const PairedDeviceListSchema = z.object({
   devices: z.array(PairedDeviceSchema),
 });
 export type PairedDeviceList = z.infer<typeof PairedDeviceListSchema>;
+
+export const FamilyEmailResponseSchema = z.object({
+  email: z.string().nullable(),
+  verified: z.boolean(),
+  recoveryOptIn: z.boolean(),
+  newsOptIn: z.boolean(),
+});
+export type FamilyEmailResponse = z.infer<typeof FamilyEmailResponseSchema>;
+
+export const FamilyEmailRequestSchema = z.object({ email: z.string().max(320) });
+export type FamilyEmailRequest = z.infer<typeof FamilyEmailRequestSchema>;
+
+export const VerifyFamilyEmailRequestSchema = z.object({
+  email: z.string().max(320),
+  code: z.string().max(16),
+});
+export type VerifyFamilyEmailRequest = z.infer<typeof VerifyFamilyEmailRequestSchema>;
+
+export const FamilyEmailConsentRequestSchema = z
+  .object({
+    recoveryOptIn: z.boolean().optional(),
+    newsOptIn: z.boolean().optional(),
+  })
+  .refine((patch) => patch.recoveryOptIn !== undefined || patch.newsOptIn !== undefined);
+export type FamilyEmailConsentRequest = z.infer<typeof FamilyEmailConsentRequestSchema>;

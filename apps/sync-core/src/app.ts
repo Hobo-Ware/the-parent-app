@@ -18,6 +18,8 @@ import {
 import { SIGNUP_PROOF_BITS } from '@the-parent-app/core/signupProof';
 import { lookupYouTube, type UpstreamFetch } from './lookupYouTube';
 import { createChallengeSigner } from './challengeSigner';
+import { type EmailSender } from './EmailSender';
+import { registerEmailRoutes } from './emailRoutes';
 import { registerPasskeyRoutes, type WebAuthnVerifier } from './passkeyRoutes';
 import { createPushNotifier } from './pushNotifier';
 import { registerPushRoutes } from './pushRoutes';
@@ -52,6 +54,10 @@ export interface AppConfig {
   readonly webauthn?: WebAuthnVerifier;
   /** Resolves false when this client has opened too many families lately. */
   readonly limitSignup?: (clientKey: string) => Promise<boolean>;
+  /** Without a sender the email routes answer 503; self-host never has one. */
+  readonly emailSender?: EmailSender;
+  /** Resolves false when this client has asked for too many email codes lately. */
+  readonly limitEmailCode?: (clientKey: string) => Promise<boolean>;
   /** Without VAPID keys push notifications are off and the parent app hides the switch. */
   readonly vapid?: VapidKeys;
   /** Lets local runs and tests point a subscription at an http loopback push endpoint. */
@@ -79,6 +85,8 @@ export function createApp({
     verifyAuthentication: verifyAuthenticationResponse,
   },
   limitSignup,
+  emailSender,
+  limitEmailCode,
   vapid,
   allowLoopbackPush = false,
   now = () => Date.now(),
@@ -155,6 +163,8 @@ export function createApp({
     now,
     requireOwner,
   });
+
+  registerEmailRoutes({ app, store, sender: emailSender, limitEmailCode, now, requireOwner });
 
   registerWatchTimeRoutes({ app, store, now, requireOwner, requireDevice });
   registerDeviceRoutes({ app, store, requireOwner, requireDevice });

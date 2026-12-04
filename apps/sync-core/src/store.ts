@@ -4,6 +4,7 @@
  * (tests), bun:sqlite (self-host), or a Cloudflare binding (managed cloud). See
  * .agents/rules/backend.md.
  */
+import { type FamilyContact } from '@the-parent-app/core/familyContact';
 import {
   type AccessRequest,
   type AccessRequestStatus,
@@ -101,6 +102,19 @@ export interface FamilyStore {
   /** Oldest first. */
   listPushSubscriptions(familyId: string): Promise<readonly StoredPushSubscription[]>;
   deletePushSubscription(familyId: string, endpoint: string): Promise<void>;
+
+  /** Null when the family never started an email. */
+  getFamilyContact(familyId: string): Promise<FamilyContact | null>;
+  putFamilyContact(familyId: string, contact: FamilyContact): Promise<void>;
+  /** Removes the family's email, consents and any pending code. */
+  deleteFamilyContact(familyId: string): Promise<void>;
+  /**
+   * Counts one verification attempt in a single write and returns the contact with it
+   * counted, or null when there is no pending code or the attempts are used up.
+   */
+  claimCodeAttempt(input: { familyId: string; maxAttempts: number }): Promise<FamilyContact | null>;
+  /** Drops expired pending codes and rows left with nothing to keep. */
+  pruneFamilyContacts(nowMs: number): Promise<void>;
 
   /** Adds seconds to each (day, channel), capped at a full day, and deletes the family's days before keepFromDay. */
   addWatchTime(input: {

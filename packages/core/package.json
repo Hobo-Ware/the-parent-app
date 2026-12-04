@@ -14,7 +14,10 @@
     "./youtubeRef": "./src/youtubeRef.ts",
     "./isYouTubeShorts": "./src/isYouTubeShorts.ts",
     "./signupProof": "./src/signupProof.ts",
-    "./parentVault": "./src/parentVault.ts"
+    "./parentVault": "./src/parentVault.ts",
+    "./familyContact": "./src/familyContact.ts",
+    "./normalizeEmail": "./src/normalizeEmail.ts",
+    "./verificationCode": "./src/verificationCode.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
