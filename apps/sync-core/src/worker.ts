@@ -8,6 +8,7 @@
  */
 import { type ExecutionContext } from 'hono';
 import { createApp } from './app';
+import { createCloudflareEmailSender, type EmailBinding } from './cloudflareEmailSender';
 import { createD1Store, type D1Database } from './d1Store';
 import { APP_BASE, routeRequest, SITE_ORIGIN } from './routeRequest';
 import { vapidFromEnv } from './vapid';
@@ -30,6 +31,10 @@ export interface Env {
   readonly VAPID_PUBLIC_KEY?: string;
   readonly VAPID_PRIVATE_KEY?: string;
   readonly VAPID_SUBJECT?: string;
+  /** Cloudflare Email Service `send_email` binding; email stays off unless EMAIL_FROM is set too. */
+  readonly EMAIL?: EmailBinding;
+  /** Sender address on a domain onboarded to Email Service. */
+  readonly EMAIL_FROM?: string;
   readonly SIGNUP_LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
 }
 
@@ -88,6 +93,11 @@ function apiResponse(
     challengeKey: env.SIGNUP_PROOF_KEY,
     vapid: vapidFromEnv(env),
     limitSignup: limiter ? async (key) => (await limiter.limit({ key })).success : undefined,
+    limitEmailCode: limiter ? async (key) => (await limiter.limit({ key })).success : undefined,
+    emailSender:
+      env.EMAIL && env.EMAIL_FROM
+        ? createCloudflareEmailSender({ binding: env.EMAIL, from: env.EMAIL_FROM })
+        : undefined,
   });
   return app.fetch(request, env, ctx);
 }

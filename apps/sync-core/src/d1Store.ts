@@ -18,6 +18,12 @@ import {
   type AccessRequestRow,
 } from './accessRequestSql';
 import { BUNDLE_SQL, toSignedBundle, type BundleRow } from './bundleSql';
+import {
+  FAMILY_CONTACT_SQL,
+  contactParams,
+  toFamilyContact,
+  type FamilyContactRow,
+} from './familyContactSql';
 import { FAMILY_SQL, toFamily, type FamilyRow } from './familySql';
 import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
 import { PUSH_SQL, pushParams, toPushSubscriptions, type PushSubscriptionRow } from './pushSql';
@@ -176,6 +182,35 @@ export function createD1Store(db: D1Database): FamilyStore {
     async deletePushSubscription(familyId, endpoint) {
       await db.prepare(PUSH_SQL.delete).bind(familyId, endpoint).run();
     },
+
+    async getFamilyContact(familyId) {
+      return toFamilyContact(
+        await db.prepare(FAMILY_CONTACT_SQL.get).bind(familyId).first<FamilyContactRow>(),
+      );
+    },
+
+    async putFamilyContact(familyId, contact) {
+      await db.prepare(FAMILY_CONTACT_SQL.upsert).bind(...contactParams(familyId, contact)).run();
+    },
+
+    async deleteFamilyContact(familyId) {
+      await db.prepare(FAMILY_CONTACT_SQL.delete).bind(familyId).run();
+    },
+
+    async claimCodeAttempt({ familyId, maxAttempts }) {
+      return toFamilyContact(
+        await db
+          .prepare(FAMILY_CONTACT_SQL.claimAttempt)
+          .bind(familyId, maxAttempts)
+          .first<FamilyContactRow>(),
+      );
+    },
+
+    async pruneFamilyContacts(nowMs) {
+      await db.prepare(FAMILY_CONTACT_SQL.clearExpiredCodes).bind(nowMs).run();
+      await db.prepare(FAMILY_CONTACT_SQL.deleteEmpty).run();
+    },
+
     async addWatchTime({ familyId, entries, keepFromDay }) {
       for (const e of entries) {
         await db.prepare(WATCH_TIME_SQL.add).bind(familyId, e.day, e.channelId, e.channelTitle, e.seconds).run();

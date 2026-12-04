@@ -13,6 +13,12 @@ import {
   type AccessRequestRow,
 } from './accessRequestSql';
 import { BUNDLE_SQL, toSignedBundle, type BundleRow } from './bundleSql';
+import {
+  FAMILY_CONTACT_SQL,
+  contactParams,
+  toFamilyContact,
+  type FamilyContactRow,
+} from './familyContactSql';
 import { FAMILY_SQL, toFamily, type FamilyRow } from './familySql';
 import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
 import { PUSH_SQL, pushParams, toPushSubscriptions, type PushSubscriptionRow } from './pushSql';
@@ -44,6 +50,7 @@ export function createSqliteStore(path: string): FamilyStore {
   db.run(PUSH_SQL.create);
   db.run(WATCH_TIME_SQL.create);
   db.run(DEVICE_SQL.createDetails);
+  db.run(FAMILY_CONTACT_SQL.create);
 
   const requestRow = (sql: string, ...params: Param[]) =>
     toAccessRequest(db.query<AccessRequestRow, Param[]>(sql).get(...params));
@@ -141,6 +148,24 @@ export function createSqliteStore(path: string): FamilyStore {
     },
     async deletePushSubscription(familyId, endpoint) {
       db.run(PUSH_SQL.delete, [familyId, endpoint]);
+    },
+    async getFamilyContact(familyId) {
+      return toFamilyContact(db.query<FamilyContactRow, [string]>(FAMILY_CONTACT_SQL.get).get(familyId));
+    },
+    async putFamilyContact(familyId, contact) {
+      db.run(FAMILY_CONTACT_SQL.upsert, [...contactParams(familyId, contact)]);
+    },
+    async deleteFamilyContact(familyId) {
+      db.run(FAMILY_CONTACT_SQL.delete, [familyId]);
+    },
+    async claimCodeAttempt({ familyId, maxAttempts }) {
+      return toFamilyContact(
+        db.query<FamilyContactRow, [string, number]>(FAMILY_CONTACT_SQL.claimAttempt).get(familyId, maxAttempts),
+      );
+    },
+    async pruneFamilyContacts(nowMs) {
+      db.run(FAMILY_CONTACT_SQL.clearExpiredCodes, [nowMs]);
+      db.run(FAMILY_CONTACT_SQL.deleteEmpty);
     },
     async addWatchTime({ familyId, entries, keepFromDay }) {
       db.transaction(() => {

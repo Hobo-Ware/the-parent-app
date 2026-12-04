@@ -1,4 +1,5 @@
 /** In-memory FamilyStore for tests and ephemeral local runs. */
+import { type FamilyContact } from '@the-parent-app/core/familyContact';
 import { compareRequests } from '@the-parent-app/sync-protocol/compareRequests';
 import { type ChannelWatchTime, type PairedDevice, type SignedBundleMessage } from '@the-parent-app/sync-protocol/messages';
 import {
@@ -18,6 +19,7 @@ export function createMemoryStore(): FamilyStore {
   const requests = new Map<string, StoredAccessRequest>();
   const passkeys = new Map<string, StoredPasskey>();
   const pushSubscriptions = new Map<string, StoredPushSubscription>();
+  const contacts = new Map<string, FamilyContact>();
   const deviceKey = (familyId: string, token: string) => `${familyId}:${token}`;
   const requestKey = (familyId: string, id: string) => `${familyId}:${id}`;
   const pushKey = (familyId: string, endpoint: string) => `${familyId}:${endpoint}`;
@@ -146,6 +148,30 @@ export function createMemoryStore(): FamilyStore {
     },
     async deletePushSubscription(familyId, endpoint) {
       pushSubscriptions.delete(pushKey(familyId, endpoint));
+    },
+    async getFamilyContact(familyId) {
+      return contacts.get(familyId) ?? null;
+    },
+    async putFamilyContact(familyId, contact) {
+      contacts.set(familyId, contact);
+    },
+    async deleteFamilyContact(familyId) {
+      contacts.delete(familyId);
+    },
+    async claimCodeAttempt({ familyId, maxAttempts }) {
+      const contact = contacts.get(familyId);
+      if (!contact?.pending || contact.pending.attempts >= maxAttempts) return null;
+      const counted = { ...contact, pending: { ...contact.pending, attempts: contact.pending.attempts + 1 } };
+      contacts.set(familyId, counted);
+      return counted;
+    },
+    async pruneFamilyContacts(nowMs) {
+      for (const [familyId, contact] of contacts) {
+        const expired = contact.pending !== null && contact.pending.expiresAtMs <= nowMs;
+        const kept = expired ? { ...contact, pending: null } : contact;
+        if (kept.email === null && kept.pending === null) contacts.delete(familyId);
+        else contacts.set(familyId, kept);
+      }
     },
     async addWatchTime({ familyId, entries, keepFromDay }) {
       for (const entry of entries) {

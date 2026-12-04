@@ -33,6 +33,9 @@ Environment:
   reports push as unavailable and the parent app hides the switch. The
   notification carries only the requested title, encrypted for the parent's
   browser; Google, Apple or Mozilla (the browser's push service) relays it.
+- Email (contact address and its two opt-ins) is managed-cloud only. This server
+  has no mail sender, so the `/families/:id/email` routes that send or verify a
+  code answer 503; stored data can still be read, changed and deleted.
 
 The parent web app's **Pair device** page links to the latest kids app from
 this repo's GitHub releases, with a download button and a QR code the child's
