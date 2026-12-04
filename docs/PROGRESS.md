@@ -84,6 +84,11 @@ hyphens only (no em/en dashes).
 
 ## Changelog
 
+- **2026-12-04** - the parent app moves to https://theparentapp.hoboware.dev/app/.
+  The Worker serves the API, the app under `/app/`, and proxies the website from
+  GitHub Pages. The workers.dev host keeps working (it sends old links to `/app/`),
+  since paired kid phones sync there and passkeys stay bound to the host they
+  were made on.
 - **2026-12-03** - new logo: a coral shield with a white heart replaces the
   red play-button mark in both apps' top bars, the parent web icons and
   favicon, the kids app launcher icon, and the site's favicon, preview image

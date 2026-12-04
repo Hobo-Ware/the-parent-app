@@ -1,20 +1,26 @@
 export type View = 'requests' | 'allowed' | 'packages' | 'pair';
 
-const VIEW_PATHS: Record<View, string> = {
-  requests: '/',
-  allowed: '/allowed',
-  packages: '/packages',
-  pair: '/pair',
+const VIEW_SEGMENTS: Record<View, string> = {
+  requests: '',
+  allowed: 'allowed',
+  packages: 'packages',
+  pair: 'pair',
 };
 
-export function viewPath(view: View): string {
-  return VIEW_PATHS[view];
+function withTrailingSlash(base: string): string {
+  return base.endsWith('/') ? base : `${base}/`;
 }
 
-export function viewFromPath(path: string): View {
-  const trimmed = path.length > 1 ? path.replace(/\/+$/, '') : path;
-  if (trimmed === VIEW_PATHS.allowed) return 'allowed';
-  if (trimmed === VIEW_PATHS.packages) return 'packages';
-  if (trimmed === VIEW_PATHS.pair) return 'pair';
+export function viewPath(view: View, base = '/'): string {
+  return `${withTrailingSlash(base)}${VIEW_SEGMENTS[view]}`;
+}
+
+export function viewFromPath(path: string, base = '/'): View {
+  const root = withTrailingSlash(base);
+  const rest = path.startsWith(root) ? path.slice(root.length) : '';
+  const segment = rest.replace(/\/+$/, '');
+  if (segment === VIEW_SEGMENTS.allowed) return 'allowed';
+  if (segment === VIEW_SEGMENTS.packages) return 'packages';
+  if (segment === VIEW_SEGMENTS.pair) return 'pair';
   return 'requests';
 }

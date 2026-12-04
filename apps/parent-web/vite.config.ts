@@ -20,18 +20,20 @@ function filesUnder(dir: string): string[] {
 function serviceWorker(): Plugin {
   let root = '';
   let outDir = '';
+  let base = '/';
   return {
     name: 'service-worker',
     apply: 'build',
     configResolved(config) {
       root = config.root;
       outDir = resolve(config.root, config.build.outDir);
+      base = config.base;
     },
     async closeBundle() {
       const files = filesUnder(outDir)
         .filter((file) => !SKIPPED_FROM_PRECACHE.test(file))
         .sort();
-      const urls = files.map((file) => `/${relative(outDir, file).split(sep).join('/')}`);
+      const urls = files.map((file) => `${base}${relative(outDir, file).split(sep).join('/')}`);
       const version = createHash('sha256');
       files.forEach((file, index) => version.update(urls[index] ?? '').update(readFileSync(file)));
 
@@ -59,5 +61,7 @@ function serviceWorker(): Plugin {
 }
 
 export default defineConfig({
+  base: '/app/',
+  build: { outDir: 'dist/app' },
   plugins: [svelte(), serviceWorker()],
 });

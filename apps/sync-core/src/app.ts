@@ -44,8 +44,11 @@ export interface AppConfig {
   readonly signupProofBits?: number;
   /** HMAC key for sign-up and passkey challenges. Every instance serving the API must share it. */
   readonly challengeKey?: string;
-  /** Origin of the parent web app; passkeys are bound to its host name. */
-  readonly parentOrigin?: string;
+  /**
+   * Origins the parent web app is served from, primary first. A passkey is bound to the
+   * host it was made on, so every host parents have used must stay listed.
+   */
+  readonly parentOrigins?: readonly [string, ...string[]];
   readonly webauthn?: WebAuthnVerifier;
   /** Resolves false when this client has opened too many families lately. */
   readonly limitSignup?: (clientKey: string) => Promise<boolean>;
@@ -70,7 +73,7 @@ export function createApp({
   signupSecret,
   signupProofBits = SIGNUP_PROOF_BITS,
   challengeKey = generateDeviceToken(),
-  parentOrigin = new URL(syncEndpoint).origin,
+  parentOrigins = [new URL(syncEndpoint).origin],
   webauthn = {
     verifyRegistration: verifyRegistrationResponse,
     verifyAuthentication: verifyAuthenticationResponse,
@@ -138,7 +141,7 @@ export function createApp({
     app,
     store,
     signer,
-    origin: parentOrigin,
+    origins: parentOrigins,
     now,
     requireOwner,
     webauthn,

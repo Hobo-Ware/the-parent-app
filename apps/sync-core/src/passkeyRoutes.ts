@@ -1,4 +1,4 @@
-import { type Hono } from 'hono';
+import { type Context, type Hono } from 'hono';
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -33,7 +33,7 @@ export function registerPasskeyRoutes({
   app,
   store,
   signer,
-  origin,
+  origins,
   now,
   requireOwner,
   webauthn,
@@ -41,12 +41,16 @@ export function registerPasskeyRoutes({
   app: Hono;
   store: FamilyStore;
   signer: ChallengeSigner;
-  origin: string;
+  origins: readonly [string, ...string[]];
   now: () => number;
   requireOwner: RequireOwner;
   webauthn: WebAuthnVerifier;
 }): void {
-  const rpID = new URL(origin).hostname;
+  const relyingParty = (c: Context) => {
+    const asked = c.req.header('Origin') ?? new URL(c.req.url).origin;
+    const origin = origins.find((allowed) => allowed === asked) ?? origins[0];
+    return { origin, rpID: new URL(origin).hostname };
+  };
   const expectedChallenge = (purpose: string) => async (encoded: string) => {
     try {
       return (await signer.verify(decodeChallenge(encoded), purpose, now())) !== null;
@@ -64,7 +68,7 @@ export function registerPasskeyRoutes({
     return c.json(
       await generateRegistrationOptions({
         rpName: 'The Parent App',
-        rpID,
+        rpID: relyingParty(c).rpID,
         userName: 'Parent',
         userDisplayName: 'Parent',
         userID: new TextEncoder().encode(familyId),
@@ -87,6 +91,7 @@ export function registerPasskeyRoutes({
       return c.json({ error: 'this family has too many passkeys' }, 409);
     }
 
+    const { origin, rpID } = relyingParty(c);
     const result = await webauthn
       .verifyRegistration({
         response: parsed.data.response as unknown as RegistrationResponseJSON,
@@ -117,7 +122,7 @@ export function registerPasskeyRoutes({
   app.get('/families/sign-in/options', async (c) =>
     c.json(
       await generateAuthenticationOptions({
-        rpID,
+        rpID: relyingParty(c).rpID,
         challenge: await signer.issue(SIGN_IN, now()),
         userVerification: 'preferred',
       }),
@@ -131,6 +136,7 @@ export function registerPasskeyRoutes({
     const passkey = await store.findPasskey(parsed.data.response.id);
     if (!passkey) return c.json({ error: 'this passkey is not known here' }, 401);
 
+    const { origin, rpID } = relyingParty(c);
     const result = await webauthn
       .verifyAuthentication({
         response: parsed.data.response as unknown as AuthenticationResponseJSON,

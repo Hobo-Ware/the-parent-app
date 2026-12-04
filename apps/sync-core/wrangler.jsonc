@@ -10,15 +10,17 @@
     // The worker's own public URL. It travels in the pairing payload, so a child
     // device pulls from here - if it is wrong, pairing fails on the phone with no
     // visible cause. Verify it after any rename or route change.
-    "SYNC_ENDPOINT": "https://the-parent-app.hoboware.workers.dev"
+    "SYNC_ENDPOINT": "https://the-parent-app.hoboware.workers.dev",
+    // Where parents open the app. Passkeys made on the workers.dev host keep working there.
+    "PARENT_ORIGIN": "https://theparentapp.hoboware.dev"
   },
-  // The parent dashboard is served from the same origin as the API. API paths
-  // must reach the worker first, or SPA fallback would answer them with index.html.
+  "routes": [{ "pattern": "theparentapp.hoboware.dev", "custom_domain": true }],
+  // The worker routes every request: the API, the app under /app/, and the
+  // website, which it proxies from GitHub Pages (src/routeRequest.ts).
   "assets": {
     "directory": "../parent-web/dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/families", "/families/*"]
+    "run_worker_first": true
   },
   // Per-IP cap on new families, on top of the proof of work.
   "ratelimits": [

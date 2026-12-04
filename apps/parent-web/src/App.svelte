@@ -82,15 +82,15 @@
   let undoIds = $state<ReadonlySet<string>>(new Set());
   let nowMs = $state(Date.now());
 
-  let view = $state<View>(viewFromPath(location.pathname));
+  let view = $state<View>(viewFromPath(location.pathname, import.meta.env.BASE_URL));
 
   function navigate(next: View) {
     view = next;
-    const path = viewPath(next);
+    const path = viewPath(next, import.meta.env.BASE_URL);
     if (location.pathname !== path) history.pushState(null, '', path);
   }
 
-  const onPopState = () => (view = viewFromPath(location.pathname));
+  const onPopState = () => (view = viewFromPath(location.pathname, import.meta.env.BASE_URL));
 
   const thumbnailStorage = localTextStorage('tpa-thumbnails');
   let thumbnails = $state<ThumbnailMap>(readThumbnails(thumbnailStorage));
