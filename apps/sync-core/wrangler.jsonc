@@ -14,6 +14,8 @@
     // Where parents open the app. Passkeys made on the workers.dev host keep working there.
     "PARENT_ORIGIN": "https://theparentapp.hoboware.dev"
   },
+  // Paired kid phones sync through workers.dev, and Wrangler turns it off when routes are set.
+  "workers_dev": true,
   "routes": [{ "pattern": "theparentapp.hoboware.dev", "custom_domain": true }],
   // The worker routes every request: the API, the app under /app/, and the
   // website, which it proxies from GitHub Pages (src/routeRequest.ts).
