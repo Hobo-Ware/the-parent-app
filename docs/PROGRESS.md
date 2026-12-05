@@ -84,6 +84,14 @@ hyphens only (no em/en dashes).
 
 ## Changelog
 
+- **2026-12-05** - the hosted parent app signs in with hobopass. Families have
+  an owner (`families.owner_user_id`, migration 0007), set when a signed-in
+  parent creates one or when a browser holding the parent link claims it. The
+  parent link is sealed with the PRF key of the hobopass passkey and stored per
+  family and credential (`vaults`, migration 0008). The app's own passkey
+  routes and client code are gone (the old `passkeys` table stays, unused). A
+  signed account-deleted notice deletes every family the account owns.
+
 - **2026-12-04** - the parent app moves to https://theparentapp.hoboware.dev/app/.
   The Worker serves the API, the app under `/app/`, and proxies the website from
   GitHub Pages. The workers.dev host keeps working (it sends old links to `/app/`),

@@ -60,11 +60,19 @@ parent its total play time per channel per day, kept for 30 days and then
 deleted. No video ids, no times of day, no search text. Anything finer than a
 per-channel total is still surveillance.
 
-## 5. Local-first, self-hostable, no mandatory cloud
+## 5. Hosted sign-in, open source code
 
-The full stack must run on a home network with zero external accounts. Any
-hosted/cloud feature is optional convenience, never a requirement. Never make a
-core capability depend on a service the family cannot self-host.
+The hosted parent app signs in with hobopass, the shared Hoboware sign-in
+server, and every family is owned by a hobopass account. Owner, 2026-12-05:
+"Shared server for all three". On self-hosting: "As I said I don't understand
+why we're worrying about self hosted that is something people can do themselves".
+Earlier, self-hosting is "just open source, we build for our Cloudflare hosting".
+
+- The code is open source (AGPL-3.0). Anyone can adapt it to run elsewhere, but
+  we do not promise or maintain a self-host path.
+- The child side never needs hobopass: pairing, syncing and the kids app work
+  with only a pairing token.
+- The parent link and recovery code still open a family without a passkey.
 
 ## 6. Write business logic once
 

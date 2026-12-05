@@ -24,7 +24,7 @@
 > - **Parent discovery today:** starter packs (`packages/packs`), "Add from YouTube link" (oEmbed and channel page lookup in `youtube-curator`), and the child's requests. No YouTube Data API, no Google OAuth and no suggestions engine yet. The Phase 3.5 `suggestions` package and the Discover view were removed on 2026-11-29.
 > - **Sync Core = one Hono app** (`apps/sync-core`): a Cloudflare Worker on D1 that also serves the parent dashboard, or Bun + SQLite for self-host. Plain SQL, no Drizzle. No Durable Objects, R2 or Pages yet.
 > - **Sync moves whole signed bundles** (Ed25519, checked on the phone). Automerge lives in `packages/core` but is not wired into sync yet.
-> - **Parent auth:** passkeys (SimpleWebAuthn, the parent link sealed with the passkey's PRF key), parent links and recovery codes, and open sign-up behind a proof of work and a per-IP limit. Child: device pairing token from a QR code.
+> - **Parent auth:** sign-in with hobopass (families owned by the hobopass user id, the parent link sealed with the PRF key of the hobopass passkey), parent links and recovery codes, and open sign-up behind a proof of work and a per-IP limit. Child: device pairing token from a QR code.
 > - **Also built:** access requests, connected phones with Disconnect, and per-channel daily watch totals kept 30 days (see `product-principles.md` section 4).
 
 ---
@@ -131,7 +131,7 @@ The whitelist is the spine. Parent writes; every other surface reads. The schema
 | DB | **D1 (cloud) + SQLite (self-host/LAN)**, plain SQL with numbered migrations (no Drizzle) | Both SQLite-dialect → one schema, one query layer, two targets. D1 free tier (5GB, 100k row-writes/day) is ample - whitelist writes are rare. Per-family state lives in the DO, not D1. |
 | Static + assets | **Cloudflare Pages (SvelteKit) + R2 (bundles)**. Today the Worker's static assets serve the dashboard and D1 holds the bundles. | Pages hosts the web app/docs free; R2 stores signed whitelist bundles with **zero egress fees**. KV avoided as a write store (1k writes/day cap). |
 | Whitelist data model | **Automerge (CRDT)**. In `packages/core`, not yet used by sync, which moves whole signed bundles. | Multiple parents curate offline and merge cleanly; whitelist is append-mostly → ideal for CRDTs; transport-agnostic across LAN/self-host/cloud. Scoped to the allowlist doc only. |
-| Auth | Parent: **passkeys** (built, with PRF-sealed parent link), parent links + recovery codes; Google OAuth only once the YT Data API lands. Child: **device pairing token** (never a kid-managed password). | Minimal, passwordless, revocable. |
+| Auth | Parent: **hobopass sign-in** (built, with the parent link sealed by the hobopass passkey PRF), parent links + recovery codes; Google OAuth only once the YT Data API lands. Child: **device pairing token** (never a kid-managed password). | Minimal, passwordless, revocable. |
 | Validation | **Zod** | Single runtime+compile-time source of truth, shared everywhere. |
 | CI/Release | **GitHub Actions + Changesets**; a CI job tests and builds the Android app with Gradle | Standard OSS combo; mobile build tool follows the chosen mobile framework. |
 

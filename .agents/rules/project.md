@@ -24,7 +24,7 @@ workspace. Every app builds on a framework-agnostic domain core.
 apps/
   parent-web/      # curator app: Svelte 5 + Vite SPA with a service worker
   child-android/   # consumer app: Kotlin + Jetpack Compose (Gradle, not in the bun workspace tasks)
-  sync-core/       # backend: Hono on Cloudflare Workers + D1 (cloud), Bun + SQLite (self-host)
+  sync-core/       # backend: Hono on Cloudflare Workers + D1 (cloud), Bun + SQLite (local runs and tests)
 packages/
   core/            # framework-agnostic TS domain core - zero UI/runtime deps
   sync-protocol/   # sync message shapes
