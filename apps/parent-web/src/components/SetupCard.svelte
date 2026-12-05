@@ -1,12 +1,14 @@
 <script lang="ts">
-  let { initialCode, inviteRequired, canUsePasskeys, notice, busy, oncreate, onrestore, onpasskey }: {
+  let { initialCode, inviteRequired, signedIn, canUsePasskeys, notice, busy, oncreate, onrestore, onsignin, onpasskey }: {
     initialCode: string;
     inviteRequired: boolean;
+    signedIn: boolean;
     canUsePasskeys: boolean;
     notice: string | null;
     busy: boolean;
     oncreate: (inviteCode: string) => void;
     onrestore: (recovery: string) => void;
+    onsignin: () => void;
     onpasskey: () => void;
   } = $props();
 
@@ -36,29 +38,37 @@
   {#if notice}<p class="notice" role="alert">{notice}</p>{/if}
 
   <div class="setup-card">
-    <h2>Start a new family</h2>
-    <p class="sub">
-      First time here? Create your family, then pair your child's phone with a QR code. No account
-      or email needed.
-    </p>
-    <form onsubmit={create}>
-      {#if inviteRequired}
-        <label>
-          <span>Invite code</span>
-          <input
-            id="invite-code"
-            bind:value={inviteCode}
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            placeholder="Paste the invite code you were given"
-          />
-        </label>
-      {/if}
-      <button class="primary" type="submit" disabled={!canCreate}>
-        {busy ? 'Setting up your family…' : 'Create my family'}
-      </button>
-    </form>
+    {#if signedIn}
+      <h2>Start a new family</h2>
+      <p class="sub">
+        First time here? Create your family, then pair your child's phone with a QR code. It is saved
+        to your Hoboware account.
+      </p>
+      <form onsubmit={create}>
+        {#if inviteRequired}
+          <label>
+            <span>Invite code</span>
+            <input
+              id="invite-code"
+              bind:value={inviteCode}
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Paste the invite code you were given"
+            />
+          </label>
+        {/if}
+        <button class="primary" type="submit" disabled={!canCreate}>
+          {busy ? 'Setting up your family…' : 'Create my family'}
+        </button>
+      </form>
+    {:else}
+      <h2>Sign in</h2>
+      <p class="sub">
+        Sign in with your Hoboware account to start a family, or to open the one you already have.
+      </p>
+      <button class="primary" type="button" onclick={onsignin} disabled={busy}>Sign in</button>
+    {/if}
   </div>
 
   <p class="or" aria-hidden="true">or</p>
@@ -66,12 +76,16 @@
   <div class="setup-card">
     <h2>Join your family</h2>
     <p class="sub">
-      Already set it up on another computer or phone? Sign in with your passkey, or paste the parent
-      link or recovery code you saved there.
+      Already set it up on another computer or phone?
+      {#if signedIn && canUsePasskeys}
+        Open it with your passkey, or paste the parent link or recovery code you saved there.
+      {:else}
+        Paste the parent link or recovery code you saved there.
+      {/if}
     </p>
-    {#if canUsePasskeys}
+    {#if signedIn && canUsePasskeys}
       <button class="primary passkey" type="button" onclick={onpasskey} disabled={busy}>
-        Sign in with passkey
+        Open with my passkey
       </button>
     {/if}
     <form onsubmit={restore}>

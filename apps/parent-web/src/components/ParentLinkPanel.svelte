@@ -6,21 +6,21 @@
 
   let {
     parentLink,
-    canUsePasskeys,
-    onaddpasskey,
+    canSaveToAccount,
+    onsavetoaccount,
   }: {
     parentLink: () => Promise<ParentLink>;
-    canUsePasskeys: boolean;
-    onaddpasskey: () => Promise<string>;
+    canSaveToAccount: boolean;
+    onsavetoaccount: () => Promise<string>;
   } = $props();
 
-  let passkeyBusy = $state(false);
-  let passkeyNote = $state('');
+  let saveBusy = $state(false);
+  let saveNote = $state('');
 
-  async function addPasskey() {
-    passkeyBusy = true;
-    passkeyNote = await onaddpasskey();
-    passkeyBusy = false;
+  async function saveToAccount() {
+    saveBusy = true;
+    saveNote = await onsavetoaccount();
+    saveBusy = false;
   }
 
   let code = $state('');
@@ -55,15 +55,15 @@
     browser is cleared.
   </p>
   <div class="plink-actions">
-    {#if canUsePasskeys}
-      <button onclick={addPasskey} disabled={passkeyBusy} aria-busy={passkeyBusy}>Add a passkey</button>
+    {#if canSaveToAccount}
+      <button onclick={saveToAccount} disabled={saveBusy} aria-busy={saveBusy}>Save to my account</button>
     {/if}
     <button aria-pressed={shown === 'link'} onclick={() => show('link')}>Link another parent device</button>
     <button aria-pressed={shown === 'recovery'} onclick={() => show('recovery')}>Save recovery code</button>
   </div>
 
-  {#if passkeyNote}
-    <p class="hint" role="status" transition:slide={{ duration: 180 }}>{passkeyNote}</p>
+  {#if saveNote}
+    <p class="hint" role="status" transition:slide={{ duration: 180 }}>{saveNote}</p>
   {/if}
 
   {#if shown !== 'none'}
