@@ -17,6 +17,8 @@ is structural: collect almost nothing.
 | Whitelist entries | Core function | While the family uses the product | No third parties |
 | Device pairing token | Authorize a child device | Until revoked / rotated | No third parties |
 | Access requests (what the child asked to watch or subscribe to: YouTube id, title, channel name, thumbnail URL, status, timestamps, asking device) | Let the parent approve or deny | 30 days from creation, then deleted on the next list call | No third parties |
+| Family owner (the hobopass user id, nothing else about the account) | Tie a family to a signed-in parent and delete it with the account | Until the hobopass account is deleted, then every family it owns is deleted | hobopass (the shared Hoboware sign-in server) |
+| Sealed parent vault (the parent link encrypted in the browser with a passkey key the server never sees) | Open the family on another device | Until the account or family is deleted | No third parties |
 | Health telemetry (anonymous) | Sync/playback reliability | Short, aggregate | No third parties |
 
 ## Principles applied
@@ -25,6 +27,15 @@ is structural: collect almost nothing.
 - No biometrics, no government identifiers, no behavioral profiling of a child.
 - Separate parental consent before any third-party sharing; no indefinite
   retention; written retention policy.
+
+## Sign-in
+
+Parents sign in with hobopass, the shared Hoboware sign-in server. hobopass holds
+the parent's email address; this app stores only the hobopass user id on the
+family. The app never receives or stores the email, and the child apps use no
+sign-in at all. When a parent deletes their hobopass account, hobopass notifies
+the app and every family the account owns is deleted with its devices, whitelist
+bundle, access requests, push subscriptions, watch totals and sealed vaults.
 
 ## Access requests
 

@@ -18,7 +18,7 @@ AGENTS.md; domain rules load on demand):
 
 The non-negotiable product rules live in `product-principles.md` - when a task
 seems to conflict with one (default-deny, curator/consumer split, parent-only
-suggestions, no child surveillance, local-first, write-logic-once), stop and
+suggestions, no child surveillance, hosted sign-in, write-logic-once), stop and
 surface the conflict instead of coding around it.
 
 @AGENTS.md

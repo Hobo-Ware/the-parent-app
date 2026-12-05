@@ -30,8 +30,9 @@ The first tool is a whitelist-only video app for kids:
   the family's key and checks the signature itself. See its
   [README](apps/child-android/README.md) to put it on a phone.
 - **Sync server** (`apps/sync-core`) - a thin relay for signed whitelists,
-  pairing and requests. Runs on Cloudflare Workers, or on your own machine
-  ([self-hosting](docs/self-hosting.md)).
+  pairing and requests. Runs on Cloudflare Workers. The hosted parent app signs
+  in with hobopass, the shared Hoboware sign-in server. Running it elsewhere
+  means adapting the open source code ([notes](docs/self-hosting.md)).
 
 All the rules live in a shared TypeScript core (`packages/core`) that every app
 builds on. Progress is logged in [docs/PROGRESS.md](docs/PROGRESS.md).

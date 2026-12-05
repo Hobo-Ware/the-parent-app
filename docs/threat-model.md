@@ -11,7 +11,8 @@
 
 ## Trust boundaries
 
-- Parent (curator) - authenticated, write-capable.
+- Parent (curator) - authenticated, write-capable. A family is owned by a
+  hobopass account; the owner token stays the credential for every owner route.
 - Child (consumer) - read-only, no privileged actions.
 - Sync transport (LAN / self-host / managed cloud) - untrusted in transit;
   bundles are signed.
@@ -39,6 +40,28 @@ A parent link (`#parent=...`) or recovery code carries the family id, the owner
 token, and the signing key. Whoever holds one can rewrite the child's
 whitelist, so the UI warns before showing it. It travels in the URL fragment,
 which browsers never send to the server, and the page strips it from the
-address bar once read. Trade-off: there is no account to recover, so a parent
-who loses every browser and the recovery code must create a new family and
-pair each child device again.
+address bar once read.
+
+## Account, vault and recovery
+
+The hosted app signs parents in with hobopass, the shared Hoboware sign-in
+server. A family has an optional owner, the hobopass user id. It is set when a
+signed-in parent creates the family, or when a browser that already holds the
+parent link claims it while signed in. A family with an owner cannot be claimed
+by another account. The sign-in session never replaces the owner token: it only
+decides who may claim a family, store a vault and list vaults.
+
+The parent link is sealed in the browser with the PRF output of the parent's
+hobopass passkey (AES-GCM, key derived with HKDF) and stored per family and
+credential. The server holds only the sealed text and never sees the PRF output
+or the signing key. A new browser signs in, fetches the sealed vaults of the
+families the account owns, asks the passkey for the PRF output and opens the
+vault locally. Whoever controls the hobopass account and holds the passkey can
+open the family, so the account is part of the trust base. Browsers without PRF
+keep the parent link and recovery code, which open a family with no account at
+all. A parent who loses every browser, the passkey and the recovery code must
+create a new family and pair each child device again.
+
+When a hobopass account is deleted, hobopass sends a signed notice (HMAC over
+the timestamp and body, five minute tolerance) and the app deletes every family
+the account owns with all of its data.
