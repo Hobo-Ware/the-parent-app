@@ -14,7 +14,7 @@ import {
 } from './accessRequestSql';
 import { BUNDLE_SQL, toSignedBundle, type BundleRow } from './bundleSql';
 import { FAMILY_SQL, toFamily, type FamilyRow } from './familySql';
-import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
+import { VAULT_SQL, toVaults, vaultParams, type VaultRow } from './vaultSql';
 import { PUSH_SQL, pushParams, toPushSubscriptions, type PushSubscriptionRow } from './pushSql';
 import { DEVICE_SQL, toDevice, toPairedDevices, type DeviceRow, type PairedDeviceRow } from './deviceSql';
 import { WATCH_TIME_SQL, toChannelWatchTime, type ChannelWatchTimeRow } from './watchTimeSql';
@@ -25,7 +25,14 @@ type Param = string | number | null;
 export function createSqliteStore(path: string): FamilyStore {
   const db = new Database(path);
   db.exec('PRAGMA journal_mode = WAL;');
-  db.run('CREATE TABLE IF NOT EXISTS families (id TEXT PRIMARY KEY, owner_token TEXT NOT NULL)');
+  db.run(
+    'CREATE TABLE IF NOT EXISTS families (id TEXT PRIMARY KEY, owner_token TEXT NOT NULL, owner_user_id TEXT)',
+  );
+  const familyColumns = db.query<{ name: string }, []>('PRAGMA table_info(families)').all();
+  if (!familyColumns.some((column) => column.name === 'owner_user_id')) {
+    db.run('ALTER TABLE families ADD COLUMN owner_user_id TEXT');
+  }
+  db.run('CREATE INDEX IF NOT EXISTS families_owner ON families (owner_user_id)');
   db.run(
     'CREATE TABLE IF NOT EXISTS devices (family_id TEXT, token TEXT, revoked INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (family_id, token))',
   );
@@ -41,6 +48,7 @@ export function createSqliteStore(path: string): FamilyStore {
     'CREATE TABLE IF NOT EXISTS passkeys (credential_id TEXT PRIMARY KEY, family_id TEXT NOT NULL, public_key TEXT NOT NULL, counter INTEGER NOT NULL, transports TEXT NOT NULL, vault TEXT NOT NULL, created_at_ms INTEGER NOT NULL)',
   );
   db.run('CREATE INDEX IF NOT EXISTS passkeys_family ON passkeys (family_id)');
+  db.run(VAULT_SQL.create);
   db.run(PUSH_SQL.create);
   db.run(WATCH_TIME_SQL.create);
   db.run(DEVICE_SQL.createDetails);
@@ -52,10 +60,18 @@ export function createSqliteStore(path: string): FamilyStore {
 
   return {
     async createFamily(family: Family) {
-      db.run(FAMILY_SQL.insert, [family.id, family.ownerToken]);
+      db.run(FAMILY_SQL.insert, [family.id, family.ownerToken, family.ownerUserId ?? null]);
     },
     async getFamily(id: string) {
       return toFamily(db.query<FamilyRow, [string]>(FAMILY_SQL.get).get(id));
+    },
+    async claimFamily(familyId, userId) {
+      db.run(FAMILY_SQL.claim, [userId, familyId]);
+    },
+    async deleteFamiliesOwnedBy(userId) {
+      db.transaction(() => {
+        for (const sql of FAMILY_SQL.deleteOwned) db.run(sql, [userId]);
+      })();
     },
     async addDevice(device: Device) {
       db.run(DEVICE_SQL.insert, [device.familyId, device.token, device.revoked ? 1 : 0]);
@@ -118,20 +134,11 @@ export function createSqliteStore(path: string): FamilyStore {
     async pruneRequests(createdBeforeMs) {
       db.run(ACCESS_REQUEST_SQL.prune, [createdBeforeMs]);
     },
-    async addPasskey(passkey) {
-      db.run(PASSKEY_SQL.insert, [...passkeyParams(passkey)]);
+    async putVault(vault) {
+      db.run(VAULT_SQL.upsert, [...vaultParams(vault)]);
     },
-    async findPasskey(credentialId) {
-      return toPasskey(db.query<PasskeyRow, [string]>(PASSKEY_SQL.find).get(credentialId));
-    },
-    async listPasskeyIds(familyId) {
-      return db
-        .query<{ credential_id: string }, [string]>(PASSKEY_SQL.listIds)
-        .all(familyId)
-        .map((row) => row.credential_id);
-    },
-    async updatePasskeyCounter(credentialId, counter) {
-      db.run(PASSKEY_SQL.updateCounter, [counter, credentialId]);
+    async listVaultsForUser(userId) {
+      return toVaults(db.query<VaultRow, [string]>(VAULT_SQL.listForUser).all(userId));
     },
     async addPushSubscription(subscription) {
       db.run(PUSH_SQL.upsert, [...pushParams(subscription)]);

@@ -10,10 +10,10 @@
     // The worker's own public URL. It travels in the pairing payload, so a child
     // device pulls from here - if it is wrong, pairing fails on the phone with no
     // visible cause. Verify it after any rename or route change.
-    "SYNC_ENDPOINT": "https://the-parent-app.hoboware.workers.dev",
-    // Where parents open the app. Passkeys made on the workers.dev host keep working there.
-    "PARENT_ORIGIN": "https://theparentapp.hoboware.dev"
+    "SYNC_ENDPOINT": "https://the-parent-app.hoboware.workers.dev"
   },
+  // The shared sign-in server. Parents sign in there and the worker asks it who they are.
+  "services": [{ "binding": "HOBOPASS", "service": "hobopass", "entrypoint": "Hobopass" }],
   // Paired kid phones sync through workers.dev, and Wrangler turns it off when routes are set.
   "workers_dev": true,
   "routes": [{ "pattern": "theparentapp.hoboware.dev", "custom_domain": true }],

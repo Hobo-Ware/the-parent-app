@@ -9,6 +9,7 @@
 import { type ExecutionContext } from 'hono';
 import { createApp } from './app';
 import { createD1Store, type D1Database } from './d1Store';
+import { type HobopassBinding } from './HobopassBinding';
 import { APP_BASE, routeRequest, SITE_ORIGIN } from './routeRequest';
 import { vapidFromEnv } from './vapid';
 
@@ -20,11 +21,12 @@ export interface Env {
   readonly DB: D1Database;
   readonly ASSETS: AssetFetcher;
   readonly SYNC_ENDPOINT: string;
-  /** Public origin parents open the app on; SYNC_ENDPOINT's origin stays accepted for older passkeys. */
-  readonly PARENT_ORIGIN?: string;
+  readonly HOBOPASS: HobopassBinding;
+  /** Secret (`wrangler secret put APP_HOOK_SECRET`) that verifies the account-deleted notice. */
+  readonly APP_HOOK_SECRET?: string;
   /** Set as a secret (`wrangler secret put SIGNUP_SECRET`) to gate family creation. */
   readonly SIGNUP_SECRET?: string;
-  /** Secret HMAC key for sign-up and passkey challenges; every isolate must share it. */
+  /** Secret HMAC key for sign-up challenges; every isolate must share it. */
   readonly SIGNUP_PROOF_KEY?: string;
   /** Web Push keys (`bun run vapid:generate`); push stays off unless all three are set as secrets. */
   readonly VAPID_PUBLIC_KEY?: string;
@@ -43,12 +45,6 @@ self.addEventListener('activate', (event) => {
   );
 });
 `;
-
-function parentOrigins(env: Env): readonly [string, ...string[]] {
-  const syncOrigin = new URL(env.SYNC_ENDPOINT).origin;
-  if (!env.PARENT_ORIGIN || env.PARENT_ORIGIN === syncOrigin) return [syncOrigin];
-  return [env.PARENT_ORIGIN, syncOrigin];
-}
 
 async function appResponse(request: Request, assets: AssetFetcher): Promise<Response> {
   const response = await assets.fetch(request);
@@ -83,7 +79,8 @@ function apiResponse(
   app ??= createApp({
     store: createD1Store(env.DB),
     syncEndpoint: env.SYNC_ENDPOINT,
-    parentOrigins: parentOrigins(env),
+    hobopass: env.HOBOPASS,
+    hobopassHookSecret: env.APP_HOOK_SECRET,
     signupSecret: env.SIGNUP_SECRET,
     challengeKey: env.SIGNUP_PROOF_KEY,
     vapid: vapidFromEnv(env),

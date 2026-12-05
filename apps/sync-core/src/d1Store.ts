@@ -19,7 +19,7 @@ import {
 } from './accessRequestSql';
 import { BUNDLE_SQL, toSignedBundle, type BundleRow } from './bundleSql';
 import { FAMILY_SQL, toFamily, type FamilyRow } from './familySql';
-import { PASSKEY_SQL, passkeyParams, toPasskey, type PasskeyRow } from './passkeySql';
+import { VAULT_SQL, toVaults, vaultParams, type VaultRow } from './vaultSql';
 import { PUSH_SQL, pushParams, toPushSubscriptions, type PushSubscriptionRow } from './pushSql';
 import { DEVICE_SQL, toDevice, toPairedDevices, type DeviceRow, type PairedDeviceRow } from './deviceSql';
 import { WATCH_TIME_SQL, toChannelWatchTime, type ChannelWatchTimeRow } from './watchTimeSql';
@@ -46,11 +46,22 @@ export function createD1Store(db: D1Database): FamilyStore {
 
   return {
     async createFamily(family: Family) {
-      await db.prepare(FAMILY_SQL.insert).bind(family.id, family.ownerToken).run();
+      await db
+        .prepare(FAMILY_SQL.insert)
+        .bind(family.id, family.ownerToken, family.ownerUserId ?? null)
+        .run();
     },
 
     async getFamily(id: string) {
       return toFamily(await db.prepare(FAMILY_SQL.get).bind(id).first<FamilyRow>());
+    },
+
+    async claimFamily(familyId, userId) {
+      await db.prepare(FAMILY_SQL.claim).bind(userId, familyId).run();
+    },
+
+    async deleteFamiliesOwnedBy(userId) {
+      for (const sql of FAMILY_SQL.deleteOwned) await db.prepare(sql).bind(userId).run();
     },
 
     async addDevice(device: Device) {
@@ -141,24 +152,13 @@ export function createD1Store(db: D1Database): FamilyStore {
       await db.prepare(ACCESS_REQUEST_SQL.prune).bind(createdBeforeMs).run();
     },
 
-    async addPasskey(passkey) {
-      await db.prepare(PASSKEY_SQL.insert).bind(...passkeyParams(passkey)).run();
+    async putVault(vault) {
+      await db.prepare(VAULT_SQL.upsert).bind(...vaultParams(vault)).run();
     },
 
-    async findPasskey(credentialId) {
-      return toPasskey(await db.prepare(PASSKEY_SQL.find).bind(credentialId).first<PasskeyRow>());
-    },
-
-    async listPasskeyIds(familyId) {
-      const { results } = await db
-        .prepare(PASSKEY_SQL.listIds)
-        .bind(familyId)
-        .all<{ credential_id: string }>();
-      return results.map((row) => row.credential_id);
-    },
-
-    async updatePasskeyCounter(credentialId, counter) {
-      await db.prepare(PASSKEY_SQL.updateCounter).bind(counter, credentialId).run();
+    async listVaultsForUser(userId) {
+      const { results } = await db.prepare(VAULT_SQL.listForUser).bind(userId).all<VaultRow>();
+      return toVaults(results);
     },
 
     async addPushSubscription(subscription) {

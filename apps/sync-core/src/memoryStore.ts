@@ -6,7 +6,7 @@ import {
   type Family,
   type FamilyStore,
   type StoredAccessRequest,
-  type StoredPasskey,
+  type StoredVault,
   type StoredPushSubscription,
 } from './store';
 
@@ -16,10 +16,11 @@ export function createMemoryStore(): FamilyStore {
   const details = new Map<string, PairedDevice>();
   const bundles = new Map<string, SignedBundleMessage>();
   const requests = new Map<string, StoredAccessRequest>();
-  const passkeys = new Map<string, StoredPasskey>();
+  const vaults = new Map<string, StoredVault>();
   const pushSubscriptions = new Map<string, StoredPushSubscription>();
   const deviceKey = (familyId: string, token: string) => `${familyId}:${token}`;
   const requestKey = (familyId: string, id: string) => `${familyId}:${id}`;
+  const vaultKey = (familyId: string, credentialId: string) => `${familyId}:${credentialId}`;
   const pushKey = (familyId: string, endpoint: string) => `${familyId}:${endpoint}`;
   const watchTime = new Map<string, { familyId: string; day: string; channelId: string; channelTitle: string; seconds: number }>();
 
@@ -28,10 +29,25 @@ export function createMemoryStore(): FamilyStore {
 
   return {
     async createFamily(family) {
-      families.set(family.id, family);
+      families.set(family.id, { ...family, ownerUserId: family.ownerUserId ?? null });
     },
     async getFamily(id) {
       return families.get(id) ?? null;
+    },
+    async claimFamily(familyId, userId) {
+      const family = families.get(familyId);
+      if (family && !family.ownerUserId) families.set(familyId, { ...family, ownerUserId: userId });
+    },
+    async deleteFamiliesOwnedBy(userId) {
+      const owned = new Set([...families.values()].filter((f) => f.ownerUserId === userId).map((f) => f.id));
+      const inOwned = (key: string) => owned.has(key.slice(0, key.indexOf(':')));
+      for (const id of owned) {
+        families.delete(id);
+        bundles.delete(id);
+      }
+      for (const map of [devices, details, requests, vaults, pushSubscriptions, watchTime]) {
+        for (const key of [...map.keys()]) if (inOwned(key)) map.delete(key);
+      }
     },
     async addDevice(device) {
       devices.set(deviceKey(device.familyId, device.token), device);
@@ -116,22 +132,19 @@ export function createMemoryStore(): FamilyStore {
         if (stored.request.createdAtMs < createdBeforeMs) requests.delete(key);
       }
     },
-    async addPasskey(passkey) {
-      if (passkeys.has(passkey.credentialId)) throw new Error('passkey already registered');
-      passkeys.set(passkey.credentialId, passkey);
+    async putVault(vault) {
+      const key = vaultKey(vault.familyId, vault.credentialId);
+      vaults.set(key, { ...vault, createdAtMs: vaults.get(key)?.createdAtMs ?? vault.createdAtMs });
     },
-    async findPasskey(credentialId) {
-      return passkeys.get(credentialId) ?? null;
-    },
-    async listPasskeyIds(familyId) {
-      return [...passkeys.values()]
-        .filter((passkey) => passkey.familyId === familyId)
-        .sort((a, b) => a.createdAtMs - b.createdAtMs)
-        .map((passkey) => passkey.credentialId);
-    },
-    async updatePasskeyCounter(credentialId, counter) {
-      const passkey = passkeys.get(credentialId);
-      if (passkey) passkeys.set(credentialId, { ...passkey, counter });
+    async listVaultsForUser(userId) {
+      return [...vaults.values()]
+        .filter((vault) => families.get(vault.familyId)?.ownerUserId === userId)
+        .sort(
+          (a, b) =>
+            a.createdAtMs - b.createdAtMs ||
+            a.familyId.localeCompare(b.familyId) ||
+            a.credentialId.localeCompare(b.credentialId),
+        );
     },
     async addPushSubscription(subscription) {
       pushSubscriptions.set(pushKey(subscription.familyId, subscription.endpoint), subscription);
