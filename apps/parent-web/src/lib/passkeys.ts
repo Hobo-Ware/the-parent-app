@@ -1,11 +1,4 @@
-import {
-  base64URLStringToBuffer,
-  browserSupportsWebAuthn,
-  startAuthentication,
-  startRegistration,
-  type PublicKeyCredentialCreationOptionsJSON,
-  type PublicKeyCredentialRequestOptionsJSON,
-} from '@simplewebauthn/browser';
+import { base64URLStringToBuffer, bufferToBase64URLString } from '@simplewebauthn/browser';
 import { type SyncClient } from '@the-parent-app/api-client';
 import { type ParentLink } from '@the-parent-app/core/parentLink';
 import {
@@ -14,91 +7,99 @@ import {
   sealParentLink,
 } from '@the-parent-app/core/parentVault';
 
-export type AddPasskeyResult = 'added' | 'unsupported';
-export type PasskeySignInResult =
-  { kind: 'signed-in'; link: ParentLink } | { kind: 'unsupported' } | { kind: 'failed' };
+const RP_ID = 'hoboware.dev';
+const CHALLENGE_BYTES = 32;
 
-const prfInput = { prf: { eval: { first: PARENT_VAULT_PRF_SALT } } };
+type Credentials = Pick<CredentialsContainer, 'get'>;
+type VaultClient = Pick<SyncClient, 'claimFamily' | 'storeVault' | 'listVaults'>;
+
+export type SaveFamilyResult = 'saved' | 'unsupported';
+export type OpenFamilyResult =
+  | { readonly kind: 'unlocked'; readonly link: ParentLink }
+  | { readonly kind: 'no-vaults' }
+  | { readonly kind: 'unsupported' }
+  | { readonly kind: 'failed' };
 
 interface PrfResults {
   prf?: { results?: { first?: ArrayBuffer } };
 }
 
-const prfOutput = (results: object) => (results as PrfResults).prf?.results?.first ?? null;
-
-/** The PRF output is the vault key; it must never reach the server. */
-function withoutExtensionResults<T extends { clientExtensionResults: object }>(response: T): T {
-  return { ...response, clientExtensionResults: {} };
+interface PrfKey {
+  readonly credentialId: string;
+  readonly secret: ArrayBuffer;
 }
 
-export async function passkeysSupported(): Promise<boolean> {
-  if (!browserSupportsWebAuthn()) return false;
-  const capabilities = await (
-    PublicKeyCredential as unknown as {
-      getClientCapabilities?: () => Promise<Record<string, boolean>>;
-    }
-  )
-    .getClientCapabilities?.()
-    .catch(() => undefined);
-  return capabilities?.['extension:prf'] ?? true;
+export function passkeysSupported(): boolean {
+  return typeof PublicKeyCredential !== 'undefined' && typeof navigator.credentials?.get === 'function';
 }
 
-async function prfFromNewPasskey(rpId: string, rawId: string): Promise<ArrayBuffer | null> {
-  const credential = (await navigator.credentials.get({
+async function prfKey({
+  credentials,
+  credentialIds,
+}: {
+  credentials: Credentials;
+  credentialIds: readonly string[];
+}): Promise<PrfKey | null> {
+  const credential = (await credentials.get({
     publicKey: {
-      challenge: crypto.getRandomValues(new Uint8Array(32)),
-      rpId,
-      allowCredentials: [{ type: 'public-key', id: base64URLStringToBuffer(rawId) }],
+      rpId: RP_ID,
+      challenge: crypto.getRandomValues(new Uint8Array(CHALLENGE_BYTES)),
       userVerification: 'preferred',
-      extensions: prfInput,
+      allowCredentials: credentialIds.map((id) => ({
+        type: 'public-key',
+        id: base64URLStringToBuffer(id),
+      })),
+      extensions: { prf: { eval: { first: PARENT_VAULT_PRF_SALT } } },
     },
   })) as PublicKeyCredential | null;
-  return credential ? prfOutput(credential.getClientExtensionResults()) : null;
+  const secret = (credential?.getClientExtensionResults() as PrfResults | undefined)?.prf?.results?.first;
+  if (!credential || !secret) return null;
+  return { credentialId: bufferToBase64URLString(credential.rawId), secret };
 }
 
-export async function addPasskey({
+export async function saveFamilyToAccount({
   client,
   link,
+  credentials = navigator.credentials,
 }: {
-  client: SyncClient;
+  client: VaultClient;
   link: ParentLink;
-}): Promise<AddPasskeyResult> {
-  const { familyId, ownerToken } = link;
-  const options = (await client.passkeyRegistrationOptions({
-    familyId,
-    ownerToken,
-  })) as unknown as PublicKeyCredentialCreationOptionsJSON;
-  const registration = await startRegistration({
-    optionsJSON: { ...options, extensions: { ...options.extensions, ...prfInput } },
-  });
-  const secret =
-    prfOutput(registration.clientExtensionResults) ??
-    (await prfFromNewPasskey(options.rp.id ?? location.hostname, registration.rawId));
-  if (!secret) return 'unsupported';
+  credentials?: Credentials;
+}): Promise<SaveFamilyResult> {
+  await client.claimFamily(link);
+  const key = await prfKey({ credentials, credentialIds: [] });
+  if (!key) return 'unsupported';
 
-  await client.registerPasskey({
-    familyId,
-    ownerToken,
-    response: withoutExtensionResults(registration),
-    vault: await sealParentLink(link, secret),
+  await client.storeVault({
+    familyId: link.familyId,
+    ownerToken: link.ownerToken,
+    credentialId: key.credentialId,
+    vault: await sealParentLink(link, key.secret),
   });
-  return 'added';
+  return 'saved';
 }
 
-export async function signInWithPasskey(client: SyncClient): Promise<PasskeySignInResult> {
-  const options =
-    (await client.passkeySignInOptions()) as unknown as PublicKeyCredentialRequestOptionsJSON;
-  const authentication = await startAuthentication({
-    optionsJSON: { ...options, extensions: { ...options.extensions, ...prfInput } },
-  });
-  const secret = prfOutput(authentication.clientExtensionResults);
-  if (!secret) return { kind: 'unsupported' };
+export async function openFamilyFromAccount({
+  client,
+  credentials = navigator.credentials,
+}: {
+  client: VaultClient;
+  credentials?: Credentials;
+}): Promise<OpenFamilyResult> {
+  const vaults = await client.listVaults();
+  if (vaults.length === 0) return { kind: 'no-vaults' };
 
-  const { vault } = await client.passkeySignIn({
-    response: withoutExtensionResults(authentication),
+  const key = await prfKey({
+    credentials,
+    credentialIds: [...new Set(vaults.map((vault) => vault.credentialId))],
   });
-  const link = await openParentLink(vault, secret);
-  return link ? { kind: 'signed-in', link } : { kind: 'failed' };
+  if (!key) return { kind: 'unsupported' };
+
+  for (const vault of vaults.filter((v) => v.credentialId === key.credentialId)) {
+    const link = await openParentLink(vault.vault, key.secret);
+    if (link) return { kind: 'unlocked', link };
+  }
+  return { kind: 'failed' };
 }
 
 export function passkeyErrorMessage(error: unknown): string {
@@ -106,6 +107,5 @@ export function passkeyErrorMessage(error: unknown): string {
   if (name === 'NotAllowedError' || name === 'AbortError') {
     return 'The passkey prompt was closed. Try again when you are ready.';
   }
-  if (name === 'InvalidStateError') return 'This device already has a passkey for this family.';
   return 'Something went wrong with the passkey. Try again in a moment.';
 }

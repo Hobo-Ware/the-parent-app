@@ -9,19 +9,19 @@
 
 <section class="setup">
   <div class="setup-card">
-    <h1>Add a passkey</h1>
+    <h1>Save to your account</h1>
     <p class="sub">
-      A passkey lets you open your family on another computer or phone. It uses your fingerprint,
-      face or screen lock, with no password to remember.
+      Your Hoboware passkey lets you open your family on another computer or phone. It uses your
+      fingerprint, face or screen lock, with no password to remember.
     </p>
     {#if notice}<p class="notice" role="alert">{notice}</p>{/if}
     <div class="actions">
       <button class="primary" onclick={oncreate} disabled={busy}>
-        {busy ? 'Waiting for your passkey…' : 'Create passkey'}
+        {busy ? 'Waiting for your passkey…' : 'Use my passkey'}
       </button>
       <button onclick={onskip} disabled={busy}>Not now</button>
     </div>
-    <p class="hint">You can add one later from Pair device.</p>
+    <p class="hint">You can do this later from Pair device.</p>
   </div>
 </section>
 

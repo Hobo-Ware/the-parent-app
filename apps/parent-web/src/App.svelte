@@ -21,12 +21,13 @@
   import { localTextStorage } from './lib/localTextStorage';
   import { requestToEntry } from './lib/requestToEntry';
   import { withMember } from './lib/withMember';
+  import { hobopassSignInUrl } from './lib/hobopassSignInUrl';
   import {
-    addPasskey,
+    openFamilyFromAccount,
     passkeyErrorMessage,
     passkeysSupported,
-    signInWithPasskey,
-    type PasskeySignInResult,
+    saveFamilyToAccount,
+    type OpenFamilyResult,
   } from './lib/passkeys';
   import TopBar from './components/TopBar.svelte';
   import Sidebar from './components/Sidebar.svelte';
@@ -68,7 +69,7 @@
 
   let phase = $state<Phase>({ kind: 'loading' });
   let inviteRequired = $state(false);
-  let canUsePasskeys = $state(false);
+  let signedIn = $state(false);
   let busy = $state(false);
   let session = $state<CuratorSession | null>(null);
   let push = $state<PushController | null>(null);
@@ -118,7 +119,7 @@
   let pollTimer: ReturnType<typeof setInterval> | null = null;
 
   const returning = hasStoredCuratorState();
-  const passkeySupport = passkeysSupported();
+  const canUsePasskeys = passkeysSupported();
 
   let allowedIds = $derived(new Set(entries.map(entryId)));
   let showProgress = $derived(busy || busyIds.size > 0);
@@ -178,28 +179,39 @@
     startPolling();
   }
 
+  async function claimQuietly(ready: CuratorSession) {
+    try {
+      await client.claimFamily(await ready.parentLink());
+    } catch {
+      return;
+    }
+  }
+
   async function apply(result: BootResult) {
-    if (result.kind === 'ready') return enter(result.session);
+    if (result.kind === 'ready') {
+      if (signedIn) void claimQuietly(result.session);
+      return enter(result.session);
+    }
     if (result.kind === 'confirm-replace') {
       phase = { kind: 'confirm-replace', link: result.link };
       return;
     }
-    [inviteRequired, canUsePasskeys] = await Promise.all([
-      client.inviteRequired().catch(() => false),
-      passkeySupport,
-    ]);
+    inviteRequired = await client.inviteRequired().catch(() => false);
     phase = { kind: 'setup', notice: result.notice ?? null };
   }
 
-  async function signInResult(result: PasskeySignInResult): Promise<void> {
-    if (result.kind === 'signed-in') return apply(await adoptLink({ client, store, link: result.link }));
-    phase = {
-      kind: 'setup',
-      notice:
-        result.kind === 'unsupported'
-          ? 'This browser cannot open your family with a passkey yet. Use your parent link or recovery code.'
-          : 'That passkey belongs to a different family or was replaced. Use your parent link or recovery code.',
-    };
+  const UNLOCK_NOTICE = {
+    'no-vaults':
+      'No family is saved to your account yet. Open it on the device that has it and press Save to my account, or use your parent link or recovery code.',
+    unsupported:
+      'This browser cannot open your family with a passkey yet. Use your parent link or recovery code.',
+    failed:
+      'That passkey could not open your family. Use your parent link or recovery code.',
+  } as const;
+
+  async function unlockResult(result: OpenFamilyResult): Promise<void> {
+    if (result.kind === 'unlocked') return apply(await adoptLink({ client, store, link: result.link }));
+    phase = { kind: 'setup', notice: UNLOCK_NOTICE[result.kind] };
   }
 
   async function guarded(task: () => Promise<void>) {
@@ -219,10 +231,10 @@
     window.addEventListener('focus', onFocus);
     window.addEventListener('popstate', onPopState);
     navigator.serviceWorker?.addEventListener('message', onWorkerMessage);
-    void passkeySupport.then((supported) => (canUsePasskeys = supported));
     const hash = location.hash;
     stripParentFragment();
     void guarded(async () => {
+      signedIn = await client.signedIn();
       try {
         await apply(await bootCurator({ client, store, hash }));
       } catch (e) {
@@ -247,7 +259,7 @@
         phase = { kind: 'setup', notice: result.error };
         return;
       }
-      if (canUsePasskeys) {
+      if (signedIn && canUsePasskeys) {
         phase = { kind: 'offer-passkey', session: result.session, notice: null };
         return;
       }
@@ -257,8 +269,8 @@
   const onCreatePasskey = (ready: CuratorSession) =>
     guarded(async () => {
       try {
-        const added = await addPasskey({ client, link: await ready.parentLink() });
-        if (added === 'added') return enter(ready);
+        const saved = await saveFamilyToAccount({ client, link: await ready.parentLink() });
+        if (saved === 'saved') return enter(ready);
         phase = {
           kind: 'offer-passkey',
           session: ready,
@@ -270,14 +282,17 @@
       }
     });
 
-  const onSignInWithPasskey = () =>
+  const onUnlockWithPasskey = () =>
     guarded(async () => {
       try {
-        await signInResult(await signInWithPasskey(client));
+        await unlockResult(await openFamilyFromAccount({ client }));
       } catch (e) {
         phase = { kind: 'setup', notice: passkeyErrorMessage(e) };
       }
     });
+
+  const onSignIn = () =>
+    location.assign(hobopassSignInUrl(new URL(import.meta.env.BASE_URL, location.origin).href));
 
   const onRestore = (input: string) =>
     guarded(async () => apply(await adoptCode({ client, store, input })));
@@ -481,11 +496,11 @@
       rememberThumbnails(found);
     });
   });
-  const addPasskeyHere = async (): Promise<string> => {
+  const saveToAccount = async (): Promise<string> => {
     try {
-      const added = await addPasskey({ client, link: await parentLink() });
-      return added === 'added'
-        ? 'Passkey added. Use Sign in with passkey on another device.'
+      const saved = await saveFamilyToAccount({ client, link: await parentLink() });
+      return saved === 'saved'
+        ? 'Saved to your account. Sign in and use your passkey on another device to open this family.'
         : 'This browser cannot lock your family with a passkey yet. Save your recovery code instead.';
     } catch (e) {
       return passkeyErrorMessage(e);
@@ -536,12 +551,14 @@
   <SetupCard
     initialCode={inviteCodes.load()}
     {inviteRequired}
+    {signedIn}
     {canUsePasskeys}
     notice={phase.notice}
     {busy}
     oncreate={onCreate}
     onrestore={onRestore}
-    onpasskey={onSignInWithPasskey}
+    onsignin={onSignIn}
+    onpasskey={onUnlockWithPasskey}
   />
 {:else if phase.kind === 'offer-passkey'}
   {@const offered = phase.session}
@@ -602,7 +619,7 @@
             <KidsAppGuide apkUrl={kidsApkUrl} />
             <PairPanel {pair} />
             <DevicesPanel list={devices} {nowMs} ondisconnect={disconnectDevice} />
-            <ParentLinkPanel {parentLink} {canUsePasskeys} onaddpasskey={addPasskeyHere} />
+            <ParentLinkPanel {parentLink} canSaveToAccount={signedIn && canUsePasskeys} onsavetoaccount={saveToAccount} />
           {/if}
         </div>
       {/key}
