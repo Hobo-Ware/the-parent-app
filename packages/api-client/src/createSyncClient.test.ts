@@ -133,4 +133,65 @@ describe('api-client: createSyncClient', () => {
     expect(JSON.parse(calls.at(0)?.init?.body as string)).toEqual(subscription);
     expect(JSON.parse(calls.at(1)?.init?.body as string)).toEqual({ endpoint: subscription.endpoint });
   });
+
+  test('signedIn reads the session and treats any failure as signed out', async () => {
+    const signedIn = (response: () => Response) =>
+      createSyncClient({ baseUrl: 'https://sync.test', fetch: stub(response).fetch }).signedIn();
+    expect(await signedIn(() => Response.json({ signedIn: true }))).toBe(true);
+    expect(await signedIn(() => Response.json({ signedIn: false }))).toBe(false);
+    expect(await signedIn(() => new Response('nope', { status: 500 }))).toBe(false);
+    expect(await signedIn(() => Response.json({ other: 1 }))).toBe(false);
+    const offline = createSyncClient({
+      baseUrl: 'https://sync.test',
+      fetch: async () => {
+        throw new Error('offline');
+      },
+    });
+    expect(await offline.signedIn()).toBe(false);
+  });
+
+  test('claimFamily posts the owner token and surfaces a 409', async () => {
+    const { fetch, calls } = stub(() => new Response(null, { status: 204 }));
+    await createSyncClient({ baseUrl: 'https://sync.test', fetch }).claimFamily({
+      familyId: 'f',
+      ownerToken: 'o',
+    });
+    expect(calls.at(0)?.url).toBe('https://sync.test/families/f/claim');
+    expect(calls.at(0)?.init?.method).toBe('POST');
+    expect((calls.at(0)?.init?.headers as Record<string, string>).Authorization).toBe('Bearer o');
+
+    const taken = createSyncClient({
+      baseUrl: 'https://sync.test',
+      fetch: stub(() => new Response(null, { status: 409 })).fetch,
+    });
+    expect(taken.claimFamily({ familyId: 'f', ownerToken: 'o' })).rejects.toMatchObject({ status: 409 });
+  });
+
+  test('storeVault puts the credential id and sealed vault', async () => {
+    const { fetch, calls } = stub(() => new Response(null, { status: 204 }));
+    await createSyncClient({ baseUrl: 'https://sync.test', fetch }).storeVault({
+      familyId: 'f',
+      ownerToken: 'o',
+      credentialId: 'cred',
+      vault: 'v1.sealed',
+    });
+    expect(calls.at(0)?.url).toBe('https://sync.test/families/f/vault');
+    expect(calls.at(0)?.init?.method).toBe('PUT');
+    expect(JSON.parse(calls.at(0)?.init?.body as string)).toEqual({ credentialId: 'cred', vault: 'v1.sealed' });
+  });
+
+  test('listVaults validates the response', async () => {
+    const vaults = [{ familyId: 'f', credentialId: 'cred', vault: 'v1.sealed' }];
+    const ok = createSyncClient({
+      baseUrl: 'https://sync.test',
+      fetch: stub(() => Response.json({ vaults })).fetch,
+    });
+    expect(await ok.listVaults()).toEqual(vaults);
+
+    const bad = createSyncClient({
+      baseUrl: 'https://sync.test',
+      fetch: stub(() => Response.json({ vaults: [{ familyId: 'f', credentialId: 'c', vault: 'plain' }] })).fetch,
+    });
+    expect(bad.listVaults()).rejects.toThrow();
+  });
 });

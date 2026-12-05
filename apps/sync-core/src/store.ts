@@ -17,6 +17,8 @@ import {
 export interface Family {
   readonly id: string;
   readonly ownerToken: string;
+  /** The hobopass user that owns the family; null until a signed-in parent claims it. */
+  readonly ownerUserId?: string | null;
 }
 
 export interface Device {
@@ -26,14 +28,11 @@ export interface Device {
   readonly lastSeenDay?: string | null;
 }
 
-export interface StoredPasskey {
-  readonly credentialId: string;
+export interface StoredVault {
   readonly familyId: string;
-  /** COSE public key, base64url. */
-  readonly publicKey: string;
-  readonly counter: number;
-  readonly transports: readonly string[];
-  /** The parent link sealed with this passkey's PRF output; opaque to the server. */
+  /** The hobopass passkey whose PRF output sealed it, base64url. */
+  readonly credentialId: string;
+  /** The parent link sealed with that passkey's PRF output; opaque to the server. */
   readonly vault: string;
   readonly createdAtMs: number;
 }
@@ -58,6 +57,10 @@ export interface StoredAccessRequest {
 export interface FamilyStore {
   createFamily(family: Family): Promise<void>;
   getFamily(id: string): Promise<Family | null>;
+  /** Sets the owner only while the family has none. */
+  claimFamily(familyId: string, userId: string): Promise<void>;
+  /** Removes every family the user owns and all data stored for them. */
+  deleteFamiliesOwnedBy(userId: string): Promise<void>;
   addDevice(device: Device): Promise<void>;
   findDevice(familyId: string, token: string): Promise<Device | null>;
   /** Records the day a device last synced; `deviceId` is used only the first time. */
@@ -91,10 +94,10 @@ export interface FamilyStore {
   deleteRequest(familyId: string, id: string): Promise<void>;
   pruneRequests(createdBeforeMs: number): Promise<void>;
 
-  addPasskey(passkey: StoredPasskey): Promise<void>;
-  findPasskey(credentialId: string): Promise<StoredPasskey | null>;
-  listPasskeyIds(familyId: string): Promise<readonly string[]>;
-  updatePasskeyCounter(credentialId: string, counter: number): Promise<void>;
+  /** Replaces the vault the family already has for the same credential. */
+  putVault(vault: StoredVault): Promise<void>;
+  /** Oldest first, across every family the user owns. */
+  listVaultsForUser(userId: string): Promise<readonly StoredVault[]>;
 
   /** Replaces the family's subscription for the same endpoint. */
   addPushSubscription(subscription: StoredPushSubscription): Promise<void>;

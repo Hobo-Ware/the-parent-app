@@ -5,7 +5,6 @@
  * call the store, and respond. See .agents/rules/backend.md.
  */
 import { Hono, type Context } from 'hono';
-import { verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server';
 import { cors } from 'hono/cors';
 import { generateDeviceToken, createDeviceGrant } from '@the-parent-app/core/pairing';
 import {
@@ -18,12 +17,14 @@ import {
 import { SIGNUP_PROOF_BITS } from '@the-parent-app/core/signupProof';
 import { lookupYouTube, type UpstreamFetch } from './lookupYouTube';
 import { createChallengeSigner } from './challengeSigner';
-import { registerPasskeyRoutes, type WebAuthnVerifier } from './passkeyRoutes';
+import { type HobopassBinding } from './HobopassBinding';
+import { registerHobopassRoutes } from './hobopassRoutes';
 import { createPushNotifier } from './pushNotifier';
 import { registerPushRoutes } from './pushRoutes';
 import { registerDeviceRoutes } from './deviceRoutes';
 import { registerWatchTimeRoutes } from './watchTimeRoutes';
 import { createSignupChallenger } from './signupChallenge';
+import { signedInUserId } from './signedInUserId';
 import { type Device, type Family, type FamilyStore } from './store';
 import { utcDay } from './utcDay';
 import { type VapidKeys } from './vapid';
@@ -42,14 +43,15 @@ export interface AppConfig {
   readonly signupSecret?: string;
   /** Proof-of-work difficulty for new families; 0 turns the check off. */
   readonly signupProofBits?: number;
-  /** HMAC key for sign-up and passkey challenges. Every instance serving the API must share it. */
+  /** HMAC key for sign-up challenges. Every instance serving the API must share it. */
   readonly challengeKey?: string;
   /**
-   * Origins the parent web app is served from, primary first. A passkey is bound to the
-   * host it was made on, so every host parents have used must stay listed.
+   * The shared sign-in service. When set, creating a family needs a signed-in parent, who
+   * becomes its owner. Without it (local runs, tests) families are created unowned.
    */
-  readonly parentOrigins?: readonly [string, ...string[]];
-  readonly webauthn?: WebAuthnVerifier;
+  readonly hobopass?: HobopassBinding;
+  /** Verifies the sign-in service's account-deleted notice; without it the notice answers 503. */
+  readonly hobopassHookSecret?: string;
   /** Resolves false when this client has opened too many families lately. */
   readonly limitSignup?: (clientKey: string) => Promise<boolean>;
   /** Without VAPID keys push notifications are off and the parent app hides the switch. */
@@ -73,11 +75,8 @@ export function createApp({
   signupSecret,
   signupProofBits = SIGNUP_PROOF_BITS,
   challengeKey = generateDeviceToken(),
-  parentOrigins = [new URL(syncEndpoint).origin],
-  webauthn = {
-    verifyRegistration: verifyRegistrationResponse,
-    verifyAuthentication: verifyAuthenticationResponse,
-  },
+  hobopass,
+  hobopassHookSecret,
   limitSignup,
   vapid,
   allowLoopbackPush = false,
@@ -137,14 +136,13 @@ export function createApp({
     }
   }
 
-  registerPasskeyRoutes({
+  registerHobopassRoutes({
     app,
     store,
-    signer,
-    origins: parentOrigins,
+    hobopass,
+    hookSecret: hobopassHookSecret,
     now,
     requireOwner,
-    webauthn,
   });
 
   registerPushRoutes({
@@ -173,6 +171,9 @@ export function createApp({
       return c.json({ error: 'family creation is restricted' }, 401);
     }
 
+    const ownerUserId = hobopass ? await signedInUserId(hobopass, c.req.header('Cookie')) : null;
+    if (hobopass && !ownerUserId) return c.json({ error: 'sign in required' }, 401);
+
     const clientKey = c.req.header('CF-Connecting-IP');
     if (limitSignup && clientKey && !(await limitSignup(clientKey))) {
       return c.json({ error: 'too many new families from this network, try again later' }, 429);
@@ -182,7 +183,7 @@ export function createApp({
     if (!familyId) return c.json({ error: 'sign-up check failed, reload and try again' }, 403);
     if (await store.getFamily(familyId)) return c.json({ error: 'challenge already used' }, 409);
 
-    const family: Family = { id: familyId, ownerToken: generateDeviceToken() };
+    const family: Family = { id: familyId, ownerToken: generateDeviceToken(), ownerUserId };
     await store.createFamily(family);
     return c.json({ familyId: family.id, ownerToken: family.ownerToken }, 201);
   });

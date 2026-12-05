@@ -32,25 +32,26 @@ export const CreateFamilyRequestSchema = z.object({
 });
 export type CreateFamilyRequest = z.infer<typeof CreateFamilyRequestSchema>;
 
-/** A WebAuthn response as JSON; the server's WebAuthn library checks the rest. */
-const WebAuthnResponseSchema = z.object({ id: z.string().min(1).max(1024) }).passthrough();
+export const SessionResponseSchema = z.object({ signedIn: z.boolean() });
+export type SessionResponse = z.infer<typeof SessionResponseSchema>;
 
-export const PasskeyVaultSchema = z.string().startsWith('v1.').max(4096);
+export const VaultSealSchema = z.string().startsWith('v1.').max(4096);
 
-export const RegisterPasskeyRequestSchema = z.object({
-  response: WebAuthnResponseSchema,
-  vault: PasskeyVaultSchema,
+export const StoreVaultRequestSchema = z.object({
+  credentialId: z.string().min(1).max(1024),
+  vault: VaultSealSchema,
 });
-export type RegisterPasskeyRequest = z.infer<typeof RegisterPasskeyRequestSchema>;
+export type StoreVaultRequest = z.infer<typeof StoreVaultRequestSchema>;
 
-export const PasskeySignInRequestSchema = z.object({ response: WebAuthnResponseSchema });
-export type PasskeySignInRequest = z.infer<typeof PasskeySignInRequestSchema>;
-
-export const PasskeySignInResponseSchema = z.object({
+export const StoredVaultSchema = z.object({
   familyId: z.string().min(1),
-  vault: PasskeyVaultSchema,
+  credentialId: z.string().min(1).max(1024),
+  vault: VaultSealSchema,
 });
-export type PasskeySignInResponse = z.infer<typeof PasskeySignInResponseSchema>;
+export type StoredVaultMessage = z.infer<typeof StoredVaultSchema>;
+
+export const VaultListResponseSchema = z.object({ vaults: z.array(StoredVaultSchema) });
+export type VaultListResponse = z.infer<typeof VaultListResponseSchema>;
 
 const Base64UrlSchema = z.string().regex(/^[A-Za-z0-9_-]+$/);
 const PushEndpointSchema = z.string().url().max(2048);

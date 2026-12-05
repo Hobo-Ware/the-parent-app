@@ -14,6 +14,13 @@ describe('sync-core: routeRequest', () => {
     });
   });
 
+  test('should send the sign-in service notice to the API', () => {
+    expect(route('https://theparentapp.hoboware.dev/hobopass/account-deleted')).toEqual({
+      kind: 'api',
+    });
+    expect(route('https://theparentapp.hoboware.dev/hobopass/session')).toEqual({ kind: 'api' });
+  });
+
   test('should serve the app under /app/', () => {
     expect(route('https://theparentapp.hoboware.dev/app/')).toEqual({
       kind: 'app',

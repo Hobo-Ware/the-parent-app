@@ -15,6 +15,7 @@ function isLegacyAppHost(hostname: string): boolean {
 export function routeRequest(url: URL): RequestRoute {
   const path = url.pathname;
   if (path === '/families' || path.startsWith('/families/')) return { kind: 'api' };
+  if (path.startsWith('/hobopass/')) return { kind: 'api' };
   if (path === APP_BASE) return { kind: 'redirect', location: `${APP_BASE}/${url.search}` };
   if (path.startsWith(`${APP_BASE}/`)) return { kind: 'app' };
   if (path === '/sw.js') return { kind: 'retire-worker' };

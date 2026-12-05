@@ -11,13 +11,13 @@ import {
   CreateFamilyResponseSchema,
   LookupResponseSchema,
   PairResponseSchema,
-  PasskeySignInResponseSchema,
   PullBundleResponseSchema,
   PushConfigResponseSchema,
   PairedDeviceListSchema,
+  SessionResponseSchema,
   SignupChallengeResponseSchema,
+  VaultListResponseSchema,
   WatchTimeResponseSchema,
-  type PasskeySignInResponse,
   type PushConfigResponse,
   type PushSubscriptionRequest,
   type AccessRequest,
@@ -28,6 +28,7 @@ import {
   type PairResponse,
   type PairedDevice,
   type SignedBundleMessage,
+  type StoredVaultMessage,
   type WatchTimeResponse,
 } from '@the-parent-app/sync-protocol/messages';
 import { solveSignupProof } from '@the-parent-app/core/signupProof';
@@ -80,20 +81,20 @@ export interface SyncClient {
   deleteRequest(input: OwnerAuth & { requestId: string }): Promise<void>;
   /** Null when the server could not resolve the link (422). */
   lookup(input: OwnerAuth & { url: string }): Promise<LookupResponse | null>;
-  /** WebAuthn creation options as JSON, for the browser's passkey prompt. */
-  passkeyRegistrationOptions(input: OwnerAuth): Promise<WebAuthnOptionsJSON>;
-  registerPasskey(input: OwnerAuth & { response: object; vault: string }): Promise<void>;
-  /** WebAuthn request options as JSON, for the browser's passkey prompt. */
-  passkeySignInOptions(): Promise<WebAuthnOptionsJSON>;
-  passkeySignIn(input: { response: object }): Promise<PasskeySignInResponse>;
+  /** Whether the browser's hobopass session cookie is signed in; false on any failure. */
+  signedIn(): Promise<boolean>;
+  /** Makes the signed-in account the family's owner; fails with 409 when another account owns it. */
+  claimFamily(input: OwnerAuth): Promise<void>;
+  /** Saves the parent link sealed with a hobopass passkey; the family must already be claimed. */
+  storeVault(input: OwnerAuth & { credentialId: string; vault: string }): Promise<void>;
+  /** The sealed vaults of every family the signed-in account owns. */
+  listVaults(): Promise<readonly StoredVaultMessage[]>;
   /** Whether the server can send push notifications, and the key a browser subscribes with. */
   pushConfig(input: OwnerAuth): Promise<PushConfigResponse>;
   subscribePush(input: OwnerAuth & { subscription: PushSubscriptionRequest }): Promise<void>;
   unsubscribePush(input: OwnerAuth & { endpoint: string }): Promise<void>;
   watchTime(input: OwnerAuth): Promise<WatchTimeResponse>;
 }
-
-export type WebAuthnOptionsJSON = Record<string, unknown> & { readonly challenge: string };
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 const bearerJson = (token: string) => ({ ...bearer(token), 'content-type': 'application/json' });
@@ -126,33 +127,30 @@ export function createSyncClient({ baseUrl, fetch, signupSecret }: SyncClientCon
       return CreateFamilyResponseSchema.parse(await res.json());
     },
 
-    async passkeyRegistrationOptions({ familyId, ownerToken }) {
-      const res = await request(`/families/${familyId}/passkeys/options`, {
-        method: 'POST',
-        headers: bearer(ownerToken),
-      });
-      return (await res.json()) as WebAuthnOptionsJSON;
+    async signedIn() {
+      try {
+        const res = await fetchImpl(`${baseUrl}/hobopass/session`);
+        return res.ok && SessionResponseSchema.parse(await res.json()).signedIn;
+      } catch {
+        return false;
+      }
     },
 
-    async registerPasskey({ familyId, ownerToken, response, vault }) {
-      await request(`/families/${familyId}/passkeys`, {
-        method: 'POST',
+    async claimFamily({ familyId, ownerToken }) {
+      await request(`/families/${familyId}/claim`, { method: 'POST', headers: bearer(ownerToken) });
+    },
+
+    async storeVault({ familyId, ownerToken, credentialId, vault }) {
+      await request(`/families/${familyId}/vault`, {
+        method: 'PUT',
         headers: bearerJson(ownerToken),
-        body: JSON.stringify({ response, vault }),
+        body: JSON.stringify({ credentialId, vault }),
       });
     },
 
-    async passkeySignInOptions() {
-      return (await (await request('/families/sign-in/options')).json()) as WebAuthnOptionsJSON;
-    },
-
-    async passkeySignIn({ response }) {
-      const res = await request('/families/sign-in', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ response }),
-      });
-      return PasskeySignInResponseSchema.parse(await res.json());
+    async listVaults() {
+      const res = await request('/families/vaults');
+      return VaultListResponseSchema.parse(await res.json()).vaults;
     },
 
     async watchTime({ familyId, ownerToken }) {
