@@ -22,6 +22,7 @@
   import { requestToEntry } from './lib/requestToEntry';
   import { withMember } from './lib/withMember';
   import { hobopassSignInUrl } from './lib/hobopassSignInUrl';
+  import { hobopassSignOutUrl } from './lib/hobopassSignOutUrl';
   import {
     openFamilyFromAccount,
     passkeyErrorMessage,
@@ -291,8 +292,11 @@
       }
     });
 
-  const onSignIn = () =>
-    location.assign(hobopassSignInUrl(new URL(import.meta.env.BASE_URL, location.origin).href));
+  const appUrl = () => new URL(import.meta.env.BASE_URL, location.origin).href;
+
+  const onSignIn = () => location.assign(hobopassSignInUrl(appUrl()));
+
+  const onSignOut = () => location.assign(hobopassSignOutUrl(appUrl()));
 
   const onRestore = (input: string) =>
     guarded(async () => apply(await adoptCode({ client, store, input })));
@@ -619,7 +623,14 @@
             <KidsAppGuide apkUrl={kidsApkUrl} />
             <PairPanel {pair} />
             <DevicesPanel list={devices} {nowMs} ondisconnect={disconnectDevice} />
-            <ParentLinkPanel {parentLink} canSaveToAccount={signedIn && canUsePasskeys} onsavetoaccount={saveToAccount} />
+            <ParentLinkPanel
+              {parentLink}
+              canSaveToAccount={signedIn && canUsePasskeys}
+              onsavetoaccount={saveToAccount}
+              {signedIn}
+              onsignin={onSignIn}
+              onsignout={onSignOut}
+            />
           {/if}
         </div>
       {/key}

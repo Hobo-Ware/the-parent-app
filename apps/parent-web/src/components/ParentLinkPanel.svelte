@@ -8,10 +8,16 @@
     parentLink,
     canSaveToAccount,
     onsavetoaccount,
+    signedIn,
+    onsignin,
+    onsignout,
   }: {
     parentLink: () => Promise<ParentLink>;
     canSaveToAccount: boolean;
     onsavetoaccount: () => Promise<string>;
+    signedIn: boolean;
+    onsignin: () => void;
+    onsignout: () => void;
   } = $props();
 
   let saveBusy = $state(false);
@@ -60,6 +66,11 @@
     {/if}
     <button aria-pressed={shown === 'link'} onclick={() => show('link')}>Link another parent device</button>
     <button aria-pressed={shown === 'recovery'} onclick={() => show('recovery')}>Save recovery code</button>
+    {#if signedIn}
+      <button onclick={onsignout}>Sign out</button>
+    {:else}
+      <button onclick={onsignin}>Sign in</button>
+    {/if}
   </div>
 
   {#if saveNote}

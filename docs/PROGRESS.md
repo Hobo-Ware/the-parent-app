@@ -92,6 +92,11 @@ hyphens only (no em/en dashes).
   routes and client code are gone (the old `passkeys` table stays, unused). A
   signed account-deleted notice deletes every family the account owns.
 
+- **2026-12-06** - parent web: "Other parent devices" has a Sign in button for
+  an open family that is signed out, and a Sign out button when signed in. Sign
+  out goes through the hobopass sign-out page and back to the app; the family
+  stored in the browser stays.
+
 - **2026-12-04** - the parent app moves to https://theparentapp.hoboware.dev/app/.
   The Worker serves the API, the app under `/app/`, and proxies the website from
   GitHub Pages. The workers.dev host keeps working (it sends old links to `/app/`),
